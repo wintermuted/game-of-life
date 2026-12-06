@@ -40,6 +40,9 @@ function compose(...args) {
       join(source, 'compose.examples.yaml'),
       '-f',
       join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
+      ...(process.env.LIFE_CI === '1'
+        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
+        : []),
       ...args,
     ],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },

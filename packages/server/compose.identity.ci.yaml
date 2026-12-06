@@ -1,0 +1,9 @@
+# Linux runners need an explicit route from the BFF containers to host Vite.
+# Keep Docker Desktop's native host resolution unchanged in local runs.
+services:
+  app-a:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+  app-b:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'

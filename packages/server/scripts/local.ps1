@@ -2,9 +2,11 @@ param(
     [ValidateSet('setup','start','stop','verify')][string] $Action = 'setup',
     [string] $StateDirectory,
     [ValidateRange(0,65535)][int] $UiPort = 0,
+    [switch] $Ci,
     [switch] $RemoveOwnedState
 )
 $ErrorActionPreference = 'Stop'
+if ($Ci -and $Action -ne 'verify') { throw 'CI mode is only supported for disposable verification.' }
 $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $server = Join-Path $root 'packages\server'
 if (-not $StateDirectory) { $StateDirectory = Join-Path $root 'tmp\life-identity-local' }
@@ -12,7 +14,9 @@ $state = [System.IO.Path]::GetFullPath($StateDirectory)
 $manifest = Join-Path $state 'run.json'
 $revision = '943e5daf20aad1cacf736b3020bcde49e3cb7769'
 function Run-Compose {
-    & docker compose --progress quiet --project-directory $script:source --env-file "$script:source\.env" -p $script:run.project -f "$script:source\compose.yaml" -f "$script:source\compose.examples.yaml" -f "$server\compose.identity.yaml" @args
+    $overlay = @()
+    if ($Ci) { $overlay = @('-f', (Join-Path $server 'compose.identity.ci.yaml')) }
+    & docker compose --progress quiet --project-directory $script:source --env-file "$script:source\.env" -p $script:run.project -f "$script:source\compose.yaml" -f "$script:source\compose.examples.yaml" -f "$server\compose.identity.yaml" @overlay @args
     if ($LASTEXITCODE -ne 0) { throw 'Task-owned Compose operation failed.' }
 }
 function Free-Port {
@@ -90,6 +94,7 @@ try {
         IDENTITY_PORT = [string]$run.ports[0]; MAILPIT_PORT = [string]$run.ports[1]
         APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
         LIFE_STATE = $state; LIFE_PROJECT = $run.project
+        LIFE_CI = $(if ($Ci) { '1' } else { '' })
         LOCAL_UI_ORIGIN = $(if ($UiPort) { "http://host.docker.internal:$UiPort" } else { '' })
     }
     foreach ($name in $values.Keys) {

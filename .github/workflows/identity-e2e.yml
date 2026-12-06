@@ -1,0 +1,47 @@
+name: Identity browser E2E
+
+on:
+  pull_request:
+    branches: [master]
+    paths: ['packages/**', 'package*.json', 'tsconfig*.json', '.github/workflows/identity-e2e.yml']
+  push:
+    branches: [master]
+    paths: ['packages/**', 'package*.json', 'tsconfig*.json', '.github/workflows/identity-e2e.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and browser dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify real provider, durable BFF and React workflows
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.PLAYER_CHARACTER_READ_TOKEN }}
+        run: |
+          if (-not $env:GH_TOKEN) {
+            throw 'Set PLAYER_CHARACTER_READ_TOKEN to a wintermuted-owned token with read-only Contents access to wintermuted/player-character. Fork PRs require a trusted maintainer branch; do not use pull_request_target.'
+          }
+          & ./packages/server/scripts/local.ps1 verify -Ci -StateDirectory (Join-Path $env:GITHUB_WORKSPACE 'tmp/identity-e2e')
+      - name: Upload sanitized browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-e2e-evidence
+          path: tmp/identity-e2e/evidence/
+          if-no-files-found: warn
+          retention-days: 7

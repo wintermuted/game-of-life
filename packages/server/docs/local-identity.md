@@ -145,6 +145,33 @@ or TypeScript build. Local lint/typecheck/build commands are intentionally
 not required. Dedicated CI typechecks the server and exercises real PostgreSQL
 tests without provisioning cloud resources.
 
+### Browser E2E in CI
+
+`.github/workflows/identity-e2e.yml` runs the same `local.ps1 verify` suite on
+Ubuntu for frontend/server changes in PRs to master and pushes to master, with
+a manual dispatch option. It installs Chromium, provisions the pinned real
+provider, inbox, separate PostgreSQL databases and both BFFs, then exercises
+registration/verification, login/consent, SSO, restart persistence, callback
+security, confirmed logout/device isolation, and React anonymous/account/outage
+flows with local storage preservation. Browser Back/BFCache recovery remains
+covered by the component regression, not a real browser restoration assertion.
+
+The private provider requires the repository Actions secret
+`PLAYER_CHARACTER_READ_TOKEN`: a dedicated wintermuted-owned fine-grained token
+with **read-only Contents** access to `wintermuted/player-character`. The
+workflow fails explicitly if it is missing; the default repository
+`GITHUB_TOKEN` cannot read that other private repository. Do not reuse a broad
+terminal credential. Fork PRs cannot receive the secret: run them from a trusted
+maintainer branch after reviewing the code, never via `pull_request_target`.
+
+CI uses `-Ci` only with disposable verification, applying
+`compose.identity.ci.yaml` for Linux host-to-Vite access. Local Docker Desktop
+resolution and persistent manual environments are unchanged. A 30-minute job
+timeout bounds the run; normal success/failure cleanup removes its own private
+source, keys, containers and volumes. Runner destruction also isolates timeout
+or cancellation leftovers. Only the sanitized `evidence/` screenshots/results
+are uploaded, retained for seven days; private state and logs are not artifacts.
+
 ## Durability, isolation and security limits
 
 Each BFF has a separate PostgreSQL database/container, runtime password,
