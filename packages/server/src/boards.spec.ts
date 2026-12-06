@@ -134,6 +134,7 @@ test(
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
       const address = server.address();
       assert.ok(address && typeof address !== 'string');
+      const { port } = address;
       async function api(
         path: string,
         method = 'GET',
@@ -141,7 +142,7 @@ test(
         csrf = first.csrf,
         origin = config.origin,
       ): Promise<Response> {
-        return fetch(`http://127.0.0.1:${address!.port}${path}`, {
+        return fetch(`http://127.0.0.1:${port}${path}`, {
           method,
           headers: { Origin: origin, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
           ...(body ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
@@ -178,7 +179,7 @@ test(
         const request = httpRequest(
           {
             host: '127.0.0.1',
-            port: address.port,
+            port,
             path: '/api/boards',
             method: 'POST',
             headers: {
