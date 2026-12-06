@@ -16,7 +16,8 @@ PR previews publish their own badges without changing these production totals.
 
 The coverage badge reports aggregate line coverage across all eight packages from
 the production revision's unit tests, including untested source files. Test files,
-test setup, type declarations, and the Storybook catalog are excluded. CI runs
+test setup, type declarations, the Storybook catalog, and the independently tested
+identity server are excluded. CI runs
 the existing workspace test configurations together with V8 coverage and publishes
 the badge alongside the app only after tests pass. Run `npm run test:coverage` to reproduce the report.
 PR preview coverage badges remain isolated from the production badge.
@@ -38,6 +39,13 @@ PR preview coverage badges remain isolated from the production badge.
 - A rudimentary UI built with React has been added, however it is poorly optimized. A rewrite is necessary for it to be performant with larger grids.
 
 ## Architecture
+
+The opt-in [local identity BFF](packages/server/docs/local-identity.md) runs
+independently with PostgreSQL and the shared Player Character provider.
+Its diagnostic routes do not change anonymous play, browser-local board APIs,
+or static deployment. No board cloud operations or application account UI are
+included. Server validation has its own CI workflow; the browser coverage badge
+continues to cover the existing browser/game packages.
 
 This project is organized as an **NX monorepo** with npm workspaces:
 

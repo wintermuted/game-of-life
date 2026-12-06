@@ -1,0 +1,79 @@
+$ErrorActionPreference = 'Stop'
+$runner = Join-Path $PSScriptRoot 'local.ps1'
+$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
+$fixture = Join-Path $root ('tmp\life-script-test-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $fixture | Out-Null
+$global:lifeFixture = @{ mode = ''; dockerCalls = @(); ghCalls = 0 }
+function Assert([bool] $condition, [string] $message) {
+    if (-not $condition) { throw $message }
+}
+function gh {
+    $global:lifeFixture.ghCalls++
+    $global:LASTEXITCODE = 0
+    if ($args -contains 'user') { return 'wintermuted' }
+    return 'disposable archive fixture'
+}
+function tar {
+    $directory = $args[([Array]::IndexOf($args, '-C') + 1)]
+    New-Item -ItemType Directory -Force (Join-Path $directory 'scripts') | Out-Null
+    Set-Content -LiteralPath (Join-Path $directory 'package.json') '{}'
+    Set-Content -LiteralPath (Join-Path $directory 'partial.key') 'fixture-only'
+    if ($global:lifeFixture.mode -eq 'extract') {
+        $global:LASTEXITCODE = 1
+        return
+    }
+    Set-Content -LiteralPath (Join-Path $directory 'scripts\setup.ps1') @'
+Set-Content -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) '.env') 'fixture-only'
+if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning failure.' }
+'@
+    Set-Content -LiteralPath (Join-Path $directory 'compose.yaml') 'services: {}'
+    Set-Content -LiteralPath (Join-Path $directory 'compose.examples.yaml') 'services: {}'
+    $global:LASTEXITCODE = 0
+}
+function docker {
+    $global:lifeFixture.dockerCalls += ,@($args)
+    $global:LASTEXITCODE = 0
+    if (($args -contains 'run' -and $global:lifeFixture.mode -eq 'startup') -or
+        ($args -contains 'down' -and $global:lifeFixture.mode -eq 'teardown')) {
+        $global:LASTEXITCODE = 1
+    }
+}
+function node { $global:LASTEXITCODE = 0 }
+function Run-Case([string] $mode, [string] $action = 'verify') {
+    $global:lifeFixture.mode = $mode
+    $global:lifeFixture.dockerCalls = @()
+    $directory = Join-Path $fixture $mode
+    $failed = $false
+    try { & $runner $action -StateDirectory $directory } catch { $failed = $true }
+    Assert $failed "$mode should fail."
+    return $directory
+}
+$old = $env:BFF_SOURCE
+try {
+    $existing = Join-Path $fixture 'existing'
+    New-Item -ItemType Directory (Join-Path $existing 'provider') | Out-Null
+    $sentinel = Join-Path $existing 'provider\keep.txt'
+    Set-Content -LiteralPath $sentinel 'unrelated state'
+    $before = $global:lifeFixture.ghCalls
+    $failed = $false
+    try { & $runner verify -StateDirectory $existing } catch { $failed = $true }
+    Assert $failed 'Existing directory without run.json must be rejected.'
+    Assert ((Get-Content -Raw $sentinel).Trim() -eq 'unrelated state') 'Pre-existing state was changed.'
+    Assert ($global:lifeFixture.ghCalls -eq $before) 'Rejected directory must not provision.'
+    foreach ($mode in @('extract','provision','startup','teardown')) {
+        $directory = Run-Case $mode
+        foreach ($private in @('provider','provider.tar.gz','identity','bff')) {
+            Assert (-not (Test-Path -LiteralPath (Join-Path $directory $private))) "$mode left private $private."
+        }
+        $downs = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'down' })
+        Assert ($downs.Count -eq $(if ($mode -in @('startup','teardown')) { 1 } else { 0 })) "$mode teardown readiness mismatch."
+        Assert ([string]$env:BFF_SOURCE -eq [string]$old) "$mode did not restore environment."
+    }
+    $persistent = Run-Case 'provision' 'setup'
+    Assert (Test-Path -LiteralPath (Join-Path $persistent 'provider\.env')) 'Setup must retain persistent private state.'
+    Assert ($global:lifeFixture.dockerCalls.Count -eq 0) 'Provisioning-only setup should not call Docker.'
+    Write-Host 'PASS: existing state rejection, extraction/provisioning/startup/teardown cleanup, environment restoration and persistent setup.'
+} finally {
+    Remove-Item -LiteralPath $fixture -Recurse -Force
+    Remove-Variable -Name lifeFixture -Scope Global
+}

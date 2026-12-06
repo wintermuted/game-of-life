@@ -24,6 +24,7 @@ export default defineConfig({
         '**/*.d.ts',
         '**/setupTests.ts',
         'packages/storybook/**',
+        'packages/server/**',
       ],
       reporter: ['text', 'json-summary'],
       reportsDirectory: './coverage',

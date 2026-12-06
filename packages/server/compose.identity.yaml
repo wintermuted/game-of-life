@@ -1,0 +1,115 @@
+# Applied after the immutable provider's compose.yaml + compose.examples.yaml.
+x-bff: &bff
+  build:
+    context: ${BFF_SOURCE:?Run setup.ps1}
+  command: ['npm', 'start']
+  environment: &runtime
+    LOCAL_IDENTITY_TEST: '1'
+    PGDATABASE: life
+    PGUSER: life_runtime
+    PGPASSWORD_FILE: /secrets/runtime
+    MIGRATION_USER: life_migrator
+    MIGRATION_PASSWORD_FILE: /secrets/migration
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'node',
+        '-e',
+        "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+      ]
+    interval: 2s
+    timeout: 3s
+    retries: 60
+  networks: [local, ingress]
+
+x-postgres: &postgres
+  image: postgres:17.7-bookworm
+  environment:
+    POSTGRES_DB: life
+    POSTGRES_USER: life_migrator
+    POSTGRES_PASSWORD_FILE: /secrets/migration
+  healthcheck:
+    test: ['CMD-SHELL', 'pg_isready -U life_migrator -d life']
+    interval: 2s
+    timeout: 3s
+    retries: 30
+  networks: [local]
+
+services:
+  bff-postgres-a:
+    <<: *postgres
+    volumes:
+      - life-a-data:/var/lib/postgresql/data
+      - ${BFF_STATE}/a:/secrets:ro
+      - ${BFF_SOURCE}/scripts/init-db.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro
+  bff-postgres-b:
+    <<: *postgres
+    volumes:
+      - life-b-data:/var/lib/postgresql/data
+      - ${BFF_STATE}/b:/secrets:ro
+      - ${BFF_SOURCE}/scripts/init-db.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro
+  migrate-a:
+    <<: *bff
+    command: ['npm', 'run', 'migrate']
+    environment:
+      <<: *runtime
+      PGHOST: bff-postgres-a
+    volumes:
+      - ${BFF_STATE}/a:/secrets:ro
+    depends_on:
+      bff-postgres-a:
+        condition: service_healthy
+    healthcheck: !reset null
+  migrate-b:
+    <<: *bff
+    command: ['npm', 'run', 'migrate']
+    environment:
+      <<: *runtime
+      PGHOST: bff-postgres-b
+    volumes:
+      - ${BFF_STATE}/b:/secrets:ro
+    depends_on:
+      bff-postgres-b:
+        condition: service_healthy
+    healthcheck: !reset null
+  app-a:
+    <<: *bff
+    environment:
+      <<: *runtime
+      PGHOST: bff-postgres-a
+    volumes: !override
+      - ${LOCAL_STATE}/clients/a:/clients:ro
+      - ${LOCAL_STATE}/tls/a:/tls:ro
+      - ${BFF_STATE}/a/runtime:/secrets/runtime:ro
+    depends_on:
+      migrate-a:
+        condition: service_completed_successfully
+      seed-clients:
+        condition: service_completed_successfully
+    networks:
+      local:
+      ingress:
+        aliases: [app-a.example.com]
+  app-b:
+    <<: *bff
+    environment:
+      <<: *runtime
+      PGHOST: bff-postgres-b
+    volumes: !override
+      - ${LOCAL_STATE}/clients/b:/clients:ro
+      - ${LOCAL_STATE}/tls/b:/tls:ro
+      - ${BFF_STATE}/b/runtime:/secrets/runtime:ro
+    depends_on:
+      migrate-b:
+        condition: service_completed_successfully
+      seed-clients:
+        condition: service_completed_successfully
+    networks:
+      local:
+      ingress:
+        aliases: [app-b.example.com]
+
+volumes:
+  life-a-data:
+  life-b-data:
