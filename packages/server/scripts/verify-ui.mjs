@@ -28,37 +28,51 @@ export async function verifyUi({
   try {
     process.env.VITE_BASE_URL = '/';
     delete process.env.VITE_LOCAL_IDENTITY;
-    // The actual merged parent UI is the before reference, not a fabricated mock.
-    const originalApp = execFileSync(
-      'git',
-      ['show', '95b9fb6c660511d2b171144676d4403947c852fc:packages/app/src/app/App.tsx'],
-      { encoding: 'utf8' },
-    );
+    // Historical screenshots are for local PR evidence; CI exercises the current static app.
+    const originalApp =
+      process.env.LIFE_CI === '1'
+        ? undefined
+        : execFileSync(
+            'git',
+            ['show', '95b9fb6c660511d2b171144676d4403947c852fc:packages/app/src/app/App.tsx'],
+            { encoding: 'utf8' },
+          );
     vite = await createServer({
       root,
       configFile,
-      plugins: [
-        {
-          name: 'parent-ui-reference',
-          enforce: 'pre',
-          load(id) {
-            if (id.replaceAll('\\', '/').endsWith('/src/app/App.tsx')) return originalApp;
-          },
-        },
-      ],
+      plugins: originalApp
+        ? [
+            {
+              name: 'parent-ui-reference',
+              enforce: 'pre',
+              load(id) {
+                if (id.replaceAll('\\', '/').endsWith('/src/app/App.tsx')) return originalApp;
+              },
+            },
+          ]
+        : [],
       server: { host: '127.0.0.1', port: 0, open: false, hmr: false },
     });
     await vite.listen();
     const reference = await before.newPage();
-    await reference.goto(vite.resolvedUrls.local[0] + 'sign-out');
-    await reference.getByRole('heading', { name: /^sign out$/i }).waitFor();
-    await reference.screenshot({ path: join(evidence, 'before-sign-out.png') });
+    reference.on('pageerror', (error) => console.error('Static UI script error:', error.message));
+    reference.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type()))
+        console.error('Static UI diagnostic:', message.text());
+    });
+    const route = originalApp ? 'sign-out' : 'account';
+    const heading = originalApp ? /^sign out$/i : /^account$/i;
+    await reference.goto(vite.resolvedUrls.local[0] + route);
+    await reference.getByRole('heading', { name: heading }).waitFor();
+    await reference.screenshot({
+      path: join(evidence, originalApp ? 'before-sign-out.png' : 'static-account.png'),
+    });
     const referenceRequests = [];
     reference.on('request', (request) => {
       if (new URL(request.url()).pathname === '/api/session') referenceRequests.push(request.url());
     });
     await reference.reload();
-    await reference.getByRole('heading', { name: /^sign out$/i }).waitFor();
+    await reference.getByRole('heading', { name: heading }).waitFor();
     assert.deepEqual(referenceRequests, []);
     await vite.close();
 

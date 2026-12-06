@@ -153,7 +153,10 @@ a manual dispatch option. It installs Chromium, provisions the pinned real
 provider, inbox, separate PostgreSQL databases and both BFFs, then exercises
 registration/verification, login/consent, SSO, restart persistence, callback
 security, confirmed logout/device isolation, and React anonymous/account/outage
-flows with local storage preservation. Browser Back/BFCache recovery remains
+flows with local storage preservation. CI also checks the current static
+account route makes no session requests; historical before screenshots remain
+local PR evidence rather than a dependency on an old commit in CI.
+Browser Back/BFCache recovery remains
 covered by the component regression, not a real browser restoration assertion.
 
 The private provider requires the repository Actions secret
