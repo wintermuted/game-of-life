@@ -189,6 +189,21 @@ try {
     maxRedirects: 0,
   });
   assert.equal(rejected.status(), 403);
+  for (const [contentType, data, message] of [
+    ['application/json', '{}', 'Expected form body.'],
+    ['application/x-www-form-urlencoded', 'value=' + 'x'.repeat(16385), 'Body exceeds 16 KB.'],
+  ]) {
+    const invalid = await device.request.post(`http://127.0.0.1:${run.ports[2]}/login`, {
+      headers: { Host: new URL(apps.a).host, Origin: apps.a, 'content-type': contentType },
+      data,
+      maxRedirects: 0,
+    });
+    assert.equal(invalid.status(), 400);
+    assert.deepStrictEqual(await invalid.json(), { error: message });
+  }
+  pass(
+    'Malformed and oversized form requests returned specific 400 errors, not outage/retry messages.',
+  );
   await page.getByRole('button', { name: 'Sign in with Player Character' }).click();
   await page.waitForURL((url) => url.pathname === '/sign-in');
   await page.getByRole('link', { name: 'Create an account', exact: true }).click();

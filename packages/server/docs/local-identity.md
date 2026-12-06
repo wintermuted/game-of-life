@@ -73,6 +73,10 @@ manifest's GUID project's volumes; it does not delete arbitrary directories.
 `verify` defaults to a new task-owned state/project, uses separate headless
 browser contexts, and tears down only that project's containers/volumes.
 Sanitized evidence is written under its `evidence` directory.
+Verification rejects any existing state directory, even without `run.json`.
+Provisioning is inside its cleanup scope: partial private source, archives,
+keys and credentials are removed on failure, while `setup` retains persistent
+state. Compose teardown runs only after runtime configuration is ready.
 
 The server runs directly with `npm start` in `packages/server` when the
 documented mounted configuration, database, identity transport and TLS files

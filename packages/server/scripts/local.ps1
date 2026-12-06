@@ -30,59 +30,66 @@ if ($Action -eq 'verify' -and -not $PSBoundParameters.ContainsKey('StateDirector
     $state = Join-Path $root ('tmp\life-verify-' + [Guid]::NewGuid().ToString('N'))
     $manifest = Join-Path $state 'run.json'
 }
-if ($Action -eq 'verify' -and (Test-Path -LiteralPath $manifest)) {
+if ($Action -eq 'verify' -and (Test-Path -LiteralPath $state)) {
     throw 'Verification requires a NEW unused StateDirectory; persistent instances will not be reset.'
 }
-if ($Action -in @('setup','verify')) {
-    if (-not (Test-Path $manifest)) {
-        New-Item -ItemType Directory -Force $state | Out-Null
-        $ports = @()
-        while ($ports.Count -lt 4) {
-            $port = Free-Port
-            if ($ports -notcontains $port) { $ports += $port }
-        }
-        $run = @{
-            project = 'life-identity-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
-            revision = $revision
-            ports = $ports
-        }
-        $run | ConvertTo-Json | Set-Content -LiteralPath $manifest
-    }
-}
-if (-not (Test-Path $manifest)) { throw 'Run setup first with this StateDirectory.' }
-$run = Get-Content -Raw $manifest | ConvertFrom-Json
-if ($run.project -notmatch '^life-identity-[a-f0-9]{12}$' -or $run.revision -ne $revision) {
-    throw 'Unrecognized state manifest; no resources touched.'
-}
 $source = Join-Path $state 'provider'
-if ($Action -in @('setup','verify') -and -not (Test-Path "$source\package.json")) {
-    $account = & gh api user --jq .login
-    if ($LASTEXITCODE -ne 0 -or $account -ne 'wintermuted') { throw 'Terminal GitHub credentials must belong to wintermuted.' }
-    New-Item -ItemType Directory -Force $source | Out-Null
-    & gh api "repos/wintermuted/player-character/tarball/$revision" > "$state\provider.tar.gz"
-    if ($LASTEXITCODE -ne 0) { throw 'Pinned source download failed.' }
-    & tar -xzf "$state\provider.tar.gz" -C $source --strip-components=1
-    if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed.' }
-    Remove-Item -LiteralPath "$state\provider.tar.gz"
-    & "$source\scripts\setup.ps1"
-}
-if ($Action -in @('setup','verify')) {
-    foreach ($app in @('a','b')) {
-        $directory = Join-Path $state "bff\$app"
-        New-Item -ItemType Directory -Force $directory | Out-Null
-        Secret-File "$directory\runtime"
-        Secret-File "$directory\migration"
-    }
-}
-$values = @{
-    BFF_SOURCE = $server; BFF_STATE = Join-Path $state 'bff'
-    LOCAL_STATE = Join-Path $state 'identity'
-    IDENTITY_PORT = [string]$run.ports[0]; MAILPIT_PORT = [string]$run.ports[1]
-    APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
-    LIFE_STATE = $state; LIFE_PROJECT = $run.project
-}
 $old = @{}
+$verificationOwned = $false
+$composeReady = $false
 try {
+    if ($Action -in @('setup','verify')) {
+        if (-not (Test-Path $manifest)) {
+            if ($Action -eq 'verify') {
+                New-Item -ItemType Directory $state | Out-Null
+                $verificationOwned = $true
+            } else {
+                New-Item -ItemType Directory -Force $state | Out-Null
+            }
+            $ports = @()
+            while ($ports.Count -lt 4) {
+                $port = Free-Port
+                if ($ports -notcontains $port) { $ports += $port }
+            }
+            $run = @{
+                project = 'life-identity-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
+                revision = $revision
+                ports = $ports
+            }
+            $run | ConvertTo-Json | Set-Content -LiteralPath $manifest
+        }
+    }
+    if (-not (Test-Path $manifest)) { throw 'Run setup first with this StateDirectory.' }
+    $run = Get-Content -Raw $manifest | ConvertFrom-Json
+    if ($run.project -notmatch '^life-identity-[a-f0-9]{12}$' -or $run.revision -ne $revision) {
+        throw 'Unrecognized state manifest; no resources touched.'
+    }
+    if ($Action -in @('setup','verify') -and -not (Test-Path "$source\package.json")) {
+        $account = & gh api user --jq .login
+        if ($LASTEXITCODE -ne 0 -or $account -ne 'wintermuted') { throw 'Terminal GitHub credentials must belong to wintermuted.' }
+        New-Item -ItemType Directory -Force $source | Out-Null
+        & gh api "repos/wintermuted/player-character/tarball/$revision" > "$state\provider.tar.gz"
+        if ($LASTEXITCODE -ne 0) { throw 'Pinned source download failed.' }
+        & tar -xzf "$state\provider.tar.gz" -C $source --strip-components=1
+        if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed.' }
+        Remove-Item -LiteralPath "$state\provider.tar.gz"
+        & "$source\scripts\setup.ps1"
+    }
+    if ($Action -in @('setup','verify')) {
+        foreach ($app in @('a','b')) {
+            $directory = Join-Path $state "bff\$app"
+            New-Item -ItemType Directory -Force $directory | Out-Null
+            Secret-File "$directory\runtime"
+            Secret-File "$directory\migration"
+        }
+    }
+    $values = @{
+        BFF_SOURCE = $server; BFF_STATE = Join-Path $state 'bff'
+        LOCAL_STATE = Join-Path $state 'identity'
+        IDENTITY_PORT = [string]$run.ports[0]; MAILPIT_PORT = [string]$run.ports[1]
+        APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
+        LIFE_STATE = $state; LIFE_PROJECT = $run.project
+    }
     foreach ($name in $values.Keys) {
         $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
         [Environment]::SetEnvironmentVariable($name, $values[$name], 'Process')
@@ -91,6 +98,7 @@ try {
     if ($Action -in @('start','verify')) {
         & docker info *> $null
         if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
+        $composeReady = $true
         Run-Compose run --rm --no-deps --build tls-setup
         Run-Compose up -d --build --wait --wait-timeout 240 identity
         Run-Compose run --rm seed-clients
@@ -109,11 +117,16 @@ try {
     }
 } finally {
     try {
-        if ($Action -eq 'verify') {
-            Run-Compose down --volumes --rmi local
-            # Only these exact private subdirectories of this new run are removed.
-            foreach ($private in @($source, (Join-Path $state 'identity'), (Join-Path $state 'bff'))) {
-                if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+        if ($verificationOwned) {
+            try {
+                if ($composeReady) { Run-Compose down --volumes --rmi local }
+            } finally {
+                # Only exact private paths belonging to the exclusively created run.
+                foreach ($private in @($source, (Join-Path $state 'identity'), (Join-Path $state 'bff'))) {
+                    if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+                }
+                $archive = Join-Path $state 'provider.tar.gz'
+                if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
             }
             Write-Host "Sanitized verification evidence: $state\evidence"
         }

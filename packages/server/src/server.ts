@@ -260,7 +260,10 @@ const server = createServer(async (request, response): Promise<void> => {
     );
     if (!response.headersSent)
       json(response, error instanceof InvalidRequest ? 400 : 503, {
-        error: 'Identity or application service unavailable; retry.',
+        error:
+          error instanceof InvalidRequest
+            ? error.message
+            : 'Identity or application service unavailable; retry.',
       });
     else response.destroy();
   }

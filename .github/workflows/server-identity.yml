@@ -16,6 +16,9 @@ jobs:
           node-version: 22.22.2
           cache: npm
       - run: npm ci
+      - name: Test isolated provisioning cleanup
+        shell: pwsh
+        run: ./packages/server/scripts/local.spec.ps1
       - name: Typecheck server independently
         run: npx tsc --project packages/server/tsconfig.json
       - name: Start isolated PostgreSQL and run real storage tests
