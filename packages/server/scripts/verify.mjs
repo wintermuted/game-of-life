@@ -362,7 +362,7 @@ try {
     await second.goto(apps.a);
     await protectedAccess(second, 'a', 200);
   });
-  await page.goto(apps.b);
+  await poll(() => page.goto(apps.b));
   await protectedAccess(page, 'b', 200);
   assert.equal(sessionRows('a', otherCookie)[0].user_id, aRow.user_id);
   pass(
@@ -394,7 +394,7 @@ try {
   const missedSid = sessionRows('b', missedCookie)[0].sid;
   compose('stop', 'app-b');
   await logout(page);
-  compose('start', 'app-b');
+  compose('start', '--wait', '--wait-timeout', '90', 'app-b');
   await poll(async () =>
     assert.equal(
       db('b', 'SELECT count(*)::int AS count FROM app_sessions WHERE sid=$1', [missedSid])[0].count,
@@ -405,7 +405,7 @@ try {
     db('b', 'SELECT count(*)::int AS count FROM logout_replay WHERE sid=$1', [missedSid])[0].count,
     0,
   );
-  await page.goto(apps.b);
+  await poll(() => page.goto(apps.b));
   await protectedAccess(page, 'b', 401);
   assert.equal(
     db('b', 'SELECT count(*)::int AS count FROM app_sessions WHERE sid=$1', [missedSid])[0].count,
