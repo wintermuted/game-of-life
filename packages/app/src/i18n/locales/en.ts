@@ -8,7 +8,7 @@ export default {
     title: 'Account',
     session: 'Browser session',
     localBoards:
-      'Play anonymously or sign in. Boards stay in this browser; signing in does not upload or sync them.',
+      'Play anonymously or sign in. Browser boards stay local; signing in does not upload or sync them. In local development, the playground offers explicit account-board save and load.',
     continuePlaying: 'Continue playing',
     disabled:
       'Sign-in is available only in the local identity integration, not this static preview.',
@@ -35,6 +35,42 @@ export default {
       authenticated: 'Account',
       unavailable: 'Account unavailable',
     },
+  },
+  accountBoards: {
+    title: 'Account boards (local development)',
+    separate:
+      'Account boards are private PostgreSQL saves, separate from browser boards. Save captures the current cells, colors and rules. Browser saves and drafts are not uploaded or synchronized.',
+    name: 'Account board name',
+    saveNew: 'Save new account board',
+    update: 'Save again (revision {{revision}})',
+    list: 'List account boards',
+    empty: 'No boards saved to this account.',
+    revision: 'Revision {{revision}}',
+    load: 'Load',
+    loadNamed: 'Load {{title}}',
+    confirmLoad: 'Replace editor with account board',
+    replaceWarning:
+      'Loading replaces the edited board after the request succeeds. Unsaved edits will be replaced; browser originals are kept. Cancel to save them first.',
+    cancel: 'Cancel',
+    detached:
+      'The edited board was kept, but its account destination is disconnected. Recheck your session and explicitly reload it to update the original, or save a new copy.',
+    pending: 'Waiting for the account board service...',
+    saved: 'Account board saved. The editor and browser originals were not changed.',
+    loaded: 'Account board loaded into the editor. Browser originals were not changed.',
+    listed: 'Account board list refreshed.',
+    unavailable:
+      'The account board or identity service is unavailable. Your edits and browser originals were kept. Check your session and retry; a save response may be unconfirmed, so list boards before saving a new copy again.',
+    invalid_board: 'The board data was rejected. Your edits were kept.',
+    session_ended: 'Your session ended. Your edits were kept. Sign in before using account boards.',
+    session_changed:
+      'The browser account or session changed. Your edits were kept. Check your session and reload the intended account board before updating it.',
+    board_not_found: 'This board is not available to the current account. Your edits were kept.',
+    revision_conflict:
+      'Another save changed this board. Your edits and the newer saved original were kept. List and explicitly reload the newer revision, or save your edits as a new account board.',
+    request_too_large:
+      'The serialized save exceeds the local service request safety limit (8 MB). Your edits were kept; no board was saved.',
+    editor_changed:
+      'The editor changed while loading. The loaded result was not applied. Pause editing and load again.',
   },
   nav: {
     home: 'Home',

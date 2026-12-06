@@ -32,3 +32,14 @@ export type {
   SeedCatalogPattern,
   StoredProfileUser,
 } from './browserStorage';
+export {
+  requestAccountBoards,
+  AccountBoardError,
+  isAccountBoardRecord,
+  isAccountBoardSummary,
+} from './accountBoards';
+export type {
+  AccountBoardSnapshot,
+  AccountBoardSummary,
+  AccountBoardRecord,
+} from './accountBoards';

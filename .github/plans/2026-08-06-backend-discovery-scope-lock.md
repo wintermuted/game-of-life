@@ -11,6 +11,16 @@
 > `packages/server/docs/local-identity.md`. No board API or account/navigation
 > UI is authorized by that slice.
 
+> **Approved follow-up, 2026-12-06:** The merged identity BFF (#124) and opt-in
+> account UI (#125) are the baseline for explicit local authenticated board
+> save/list/load. Private PostgreSQL snapshots use account-owned UUIDs and
+> optimistic revisions; stale updates are rejected, not last-write-wins.
+> Browser boards/drafts remain independent and unchanged on failures/account
+> switches. The current operation contract is in
+> `packages/server/docs/local-identity.md`. The historical automatic
+> reconciliation/import/offline replay and social/profile scope below remain
+> superseded, not acceptance criteria for this follow-up.
+
 Closes wintermuted/game-of-life#105
 
 ## Overview

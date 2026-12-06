@@ -52,6 +52,7 @@ export interface BoardPersistence {
 }
 
 export function useBoardPersistence(input: {
+  accountBoard?: boolean;
   board: Pick<PlaygroundBoardState, 'rules' | 'isRulesLocked' | 'setIsRulesLocked'>;
   metadata: Pick<
     PlaygroundMetadata,
@@ -335,9 +336,10 @@ export function useBoardPersistence(input: {
   }
 
   useEffect(() => {
+    if (input.accountBoard) return;
     if (!effectivePatternHash) return;
     trackRecentBoard(currentGridHash, headerTitle, effectivePatternHash);
-  }, [currentGridHash, effectivePatternHash, headerTitle]);
+  }, [currentGridHash, effectivePatternHash, headerTitle, input.accountBoard]);
   return {
     saveTemplate,
     openDraftSaveConfirmModal,

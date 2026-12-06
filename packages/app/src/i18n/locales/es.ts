@@ -8,7 +8,7 @@ export default {
     title: 'Cuenta',
     session: 'Sesión del navegador',
     localBoards:
-      'Juega sin iniciar sesión o accede a tu cuenta. Los tableros permanecen en este navegador; iniciar sesión no los sube ni sincroniza.',
+      'Juega sin iniciar sesión o accede a tu cuenta. Los tableros del navegador permanecen locales; iniciar sesión no los sube ni sincroniza. En desarrollo local, puedes guardar y cargar tableros de cuenta explícitamente en el editor.',
     continuePlaying: 'Seguir jugando',
     disabled:
       'El inicio de sesión solo está disponible en la integración local de identidad, no en esta vista previa estática.',
@@ -36,6 +36,46 @@ export default {
       anonymous: 'Iniciar sesión',
       authenticated: 'Cuenta',
       unavailable: 'Cuenta no disponible',
+    },
+    accountBoards: {
+      title: 'Tableros de cuenta (desarrollo local)',
+      separate:
+        'Los tableros de cuenta son guardados privados en PostgreSQL, separados de los tableros del navegador. Se guardan las celdas, colores y reglas actuales. Los guardados y borradores del navegador no se suben ni sincronizan.',
+      name: 'Nombre del tablero de cuenta',
+      saveNew: 'Guardar nuevo tablero de cuenta',
+      update: 'Guardar de nuevo (revisión {{revision}})',
+      list: 'Listar tableros de cuenta',
+      empty: 'No hay tableros guardados en esta cuenta.',
+      revision: 'Revisión {{revision}}',
+      load: 'Cargar',
+      loadNamed: 'Cargar {{title}}',
+      confirmLoad: 'Reemplazar el editor con el tablero de cuenta',
+      replaceWarning:
+        'Cargar reemplaza el tablero editado solo después de completar la solicitud. Se reemplazarán los cambios sin guardar; se conservan los originales del navegador. Cancela para guardarlos primero.',
+      cancel: 'Cancelar',
+      detached:
+        'Se conservó el tablero editado, pero su destino de cuenta está desconectado. Comprueba tu sesión y vuelve a cargarlo explícitamente para actualizar el original, o guarda una nueva copia.',
+      pending: 'Esperando al servicio de tableros de cuenta...',
+      saved:
+        'Tablero de cuenta guardado. No se cambiaron el editor ni los originales del navegador.',
+      loaded:
+        'Tablero de cuenta cargado en el editor. No se cambiaron los originales del navegador.',
+      listed: 'Lista de tableros de cuenta actualizada.',
+      unavailable:
+        'El servicio de tableros o identidad no está disponible. Se conservaron tus cambios y originales del navegador. Comprueba tu sesión y reintenta; un guardado puede no estar confirmado, así que lista los tableros antes de volver a guardar una nueva copia.',
+      invalid_board: 'Se rechazaron los datos del tablero. Se conservaron tus cambios.',
+      session_ended:
+        'Tu sesión terminó. Se conservaron tus cambios. Inicia sesión para usar los tableros de cuenta.',
+      session_changed:
+        'La cuenta o sesión del navegador cambió. Se conservaron tus cambios. Comprueba tu sesión y carga el tablero de cuenta deseado antes de actualizarlo.',
+      board_not_found:
+        'Este tablero no está disponible para la cuenta actual. Se conservaron tus cambios.',
+      revision_conflict:
+        'Otro guardado cambió este tablero. Se conservaron tus cambios y el original guardado más reciente. Lista y carga explícitamente la nueva revisión, o guarda tus cambios como un nuevo tablero de cuenta.',
+      request_too_large:
+        'El guardado serializado supera el límite de seguridad de solicitudes del servicio local (8 MB). Se conservaron tus cambios; no se guardó ningún tablero.',
+      editor_changed:
+        'El editor cambió durante la carga. No se aplicó el resultado. Pausa la edición y vuelve a cargar.',
     },
   },
   nav: {

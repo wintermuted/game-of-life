@@ -9,7 +9,10 @@ import {
   upsertSavedBoard,
   getFavoriteBoards,
   getForkOrigins,
+  type AccountBoardRecord,
 } from '@game-of-life/api';
+import { IdentityContext } from '../identity/useIdentity';
+import * as accountApi from '../identity/boards';
 import Home from './Home';
 
 const captures = vi.hoisted(() => ({
@@ -165,6 +168,70 @@ describe('Home board transitions', () => {
     fireEvent.keyDown(window, { code: 'Space', key: ' ' });
     expect(controls().isGameRunning).toBe(true);
   });
+  test.each([false, true])(
+    'account load preserves concurrent edits: %s',
+    async (editDuringLoad) => {
+      const record: AccountBoardRecord = {
+        id: '00000000-0000-4000-8000-000000000001',
+        title: 'Account source',
+        revision: 1,
+        updatedAt: new Date().toISOString(),
+        grid: block,
+        rules: { ...DEFAULT_RULES, lifeLikeProfile: { birth: [3, 6], survival: [2, 3] } },
+        rulesLocked: true,
+      };
+      vi.spyOn(accountApi, 'listAccountBoards').mockResolvedValue([record]);
+      let finish!: (value: AccountBoardRecord) => void;
+      vi.spyOn(accountApi, 'loadAccountBoard').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      );
+      window.history.replaceState(
+        {},
+        '',
+        `/play?mode=edit&pattern=${encodeGridToBase64(oscillator)}`,
+      );
+      render(
+        <MemoryRouter>
+          <IdentityContext.Provider
+            value={{
+              status: 'authenticated',
+              session: { authenticated: true, app: 'a', csrf: 'csrf', userId: 'one' },
+              pending: false,
+              failed: false,
+              refresh: async (): Promise<void> => {},
+              start: async (): Promise<void> => {},
+            }}
+          >
+            <Home />
+          </IdentityContext.Provider>
+        </MemoryRouter>,
+      );
+      await act(async () =>
+        fireEvent.click(screen.getByRole('button', { name: 'accountBoards.list' })),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'accountBoards.loadNamed' }));
+      fireEvent.click(screen.getByRole('button', { name: 'accountBoards.confirmLoad' }));
+      if (editDuringLoad) {
+        act(() => gridProps().onCellPaint?.('10,10', '#00ff00'));
+      }
+      await act(async () => finish(record));
+      if (editDuringLoad) {
+        expect(gridProps().game.getStatus()).toStrictEqual({ ...oscillator, '10,10': '#00ff00' });
+        expect(screen.getByRole('alert')).toHaveTextContent('accountBoards.editor_changed');
+        expect(new URLSearchParams(window.location.search).has('pattern')).toBe(true);
+      } else {
+        expect(gridProps().game.getStatus()).toStrictEqual(block);
+        expect(captures.rules?.rules).toStrictEqual(record.rules);
+        expect(captures.rules?.rulesLocked).toBe(true);
+        expect(controls().isEditMode).toBe(true);
+        expect(window.location.search).toBe('?mode=edit');
+        expect(getSavedBoards()).toStrictEqual([]);
+      }
+    },
+  );
   test('cold mounting supplies a real Game and unmount cleans playback and keyboard listeners', () => {
     const first = mount();
     const firstGame = gridProps().game;
