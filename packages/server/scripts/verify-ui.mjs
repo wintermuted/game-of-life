@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
 export async function verifyUi({
@@ -80,6 +81,28 @@ export async function verifyUi({
     });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.screenshot({ path: join(evidence, 'after-anonymous.png') });
+    const sentinel = join(process.env.BFF_STATE, 'a', 'ui-access-sentinel');
+    await writeFile(sentinel, 'Not a real credential: extensionless access regression fixture.');
+    for (const file of [sentinel, resolve('packages/server/src/config.ts')]) {
+      const status = await page.evaluate(
+        async (path) => (await fetch(path)).status,
+        '/@fs/' + file.replaceAll('\\', '/'),
+      );
+      assert.equal(status, 403, 'BFF must not expose server/state files through Vite.');
+    }
+    for (const file of [
+      resolve('packages/core/src/index.ts'),
+      resolve('node_modules/react/package.json'),
+    ]) {
+      const status = await page.evaluate(
+        async (path) => (await fetch(path)).status,
+        '/@fs/' + file.replaceAll('\\', '/'),
+      );
+      assert.equal(status, 200, 'Frontend dependencies remain accessible.');
+    }
+    pass(
+      'Unauthenticated BFF/Vite filesystem requests rejected extensionless state fixtures and server source while allowing frontend dependencies.',
+    );
 
     // Exercise the actual local board route before signing in, without introducing board APIs.
     await page.getByRole('link', { name: 'Continue playing' }).click();

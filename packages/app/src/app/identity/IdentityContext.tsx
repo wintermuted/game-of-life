@@ -49,11 +49,23 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
     const onVisible = (): void => {
       if (!document.hidden) void refresh();
     };
+    const onPageShow = (event: PageTransitionEvent): void => {
+      if (!event.persisted) return;
+      busy.current = false;
+      setState({
+        status: localIdentityEnabled ? 'loading' : 'disabled',
+        pending: false,
+        failed: false,
+      });
+      void refresh();
+    };
     window.addEventListener('focus', onFocus);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisible);
     return (): void => {
       request.current?.abort();
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refresh]);

@@ -104,6 +104,9 @@ Development CSP allows Vite's inline preamble/styles only on these UI responses.
 HMR is disabled for this path; reload after edits. No global trust, DNS change
 or public tunnel is required. Vite binds all interfaces for Docker access;
 the allowed hosts are restricted, and it must not be exposed publicly.
+Vite filesystem serving is strictly limited to the eight frontend packages
+and workspace dependencies. Repository-root temporary state and server files
+are outside the allowlist, including extensionless database password files.
 Stop the dev terminal when finished. `start` without `-UiPort` restores the
 diagnostic-only mode. `/diagnostic` remains available with the UI enabled.
 
@@ -111,6 +114,8 @@ Sign-in returns to `/` (the only permitted return path), where the user menu
 reflects the session. The Account page offers sign-in, session recheck and
 logout. State refreshes on startup, browser focus/visibility and manual recheck;
 each mutation refreshes the authoritative session/CSRF immediately first.
+Returning from Player Character through the browser's back/forward cache
+clears the navigation latch and rechecks the authoritative session.
 An outage displays unavailable, not a fabricated anonymous/authorized state.
 No client-side permission gate or continuous background polling is claimed.
 

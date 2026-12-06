@@ -4,13 +4,17 @@ import { vi, describe, test, expect, afterEach } from 'vitest';
 import Account from './Account';
 import AccountMenu from './AccountMenu';
 import { IdentityProvider } from '../identity/IdentityContext';
+import * as identitySession from '../identity/session';
 
 vi.mock('../identity/session', async (original) => ({
   ...(await original<typeof import('../identity/session')>()),
   localIdentityEnabled: true,
 }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 function renderAccount(): void {
   render(
     <MemoryRouter>
@@ -102,5 +106,31 @@ describe('Account session presentation', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be completed');
     expect(screen.getByRole('status')).toHaveTextContent('No active Game of Life session');
+  });
+
+  test('restored navigation clears the latch and rechecks the authoritative session', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(session(false))
+      .mockResolvedValueOnce(session(true))
+      .mockResolvedValueOnce(session(false));
+    vi.stubGlobal('fetch', fetcher);
+    const start = vi.spyOn(identitySession, 'startIdentityFlow').mockResolvedValue(undefined);
+    renderAccount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Player Character' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Opening Player Character'),
+    );
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: false }));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Check session' }));
+    expect(
+      await screen.findByRole('button', { name: 'Sign in with Player Character' }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Player Character' }));
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
   });
 });
