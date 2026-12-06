@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
-import { Moon, Sun, CircleUserRound, ChevronDown, Menu, X } from 'lucide-react';
+import { Moon, Sun, Menu, X } from 'lucide-react';
 import Home from './components/Home';
 import About from './components/About';
 import Landing from './components/Landing';
@@ -9,6 +9,9 @@ import Profile from './components/Profile';
 import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
+import Account from './components/Account';
+import AccountMenu from './components/AccountMenu';
+import { IdentityProvider, useIdentity } from './identity/IdentityContext';
 import { LanguageSwitcher, useThemeMode } from '@game-of-life/ui';
 import { useTranslation } from 'react-i18next';
 import './styles/App.css';
@@ -28,10 +31,11 @@ function getPlayModeFromSearch(search: string): PlayMode {
   return params.get('mode') === 'edit' ? 'edit' : 'play';
 }
 
-function App() {
+function App(): React.JSX.Element {
   const { mode, toggleTheme } = useThemeMode();
   const { t } = useTranslation();
   const location = useLocation();
+  const identity = useIdentity();
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>(() =>
@@ -208,55 +212,7 @@ function App() {
               )}
               <span>{isMobileNavOpen ? t('nav.closeMenu') : t('nav.openMenu')}</span>
             </button>
-            <details className="header-user-menu">
-              <summary
-                className="header-user-menu-trigger"
-                aria-label={t('nav.userMenu')}
-                title={t('nav.userMenu')}
-              >
-                <CircleUserRound size={16} aria-hidden="true" />
-                <span>{t('nav.user')}</span>
-                <ChevronDown size={14} aria-hidden="true" />
-              </summary>
-              <div className="header-user-menu-panel" role="menu" aria-label={t('nav.userMenu')}>
-                <NavLink
-                  to="/profile"
-                  className="header-user-menu-item"
-                  role="menuitem"
-                  onClick={(event) =>
-                    (
-                      event.currentTarget.closest('details') as HTMLDetailsElement | null
-                    )?.removeAttribute('open')
-                  }
-                >
-                  {t('nav.profile')}
-                </NavLink>
-                <NavLink
-                  to="/settings"
-                  className="header-user-menu-item"
-                  role="menuitem"
-                  onClick={(event) =>
-                    (
-                      event.currentTarget.closest('details') as HTMLDetailsElement | null
-                    )?.removeAttribute('open')
-                  }
-                >
-                  {t('nav.settings')}
-                </NavLink>
-                <NavLink
-                  to="/sign-out"
-                  className="header-user-menu-item"
-                  role="menuitem"
-                  onClick={(event) =>
-                    (
-                      event.currentTarget.closest('details') as HTMLDetailsElement | null
-                    )?.removeAttribute('open')
-                  }
-                >
-                  {t('nav.signOut')}
-                </NavLink>
-              </div>
-            </details>
+            <AccountMenu />
           </div>
         </div>
       </header>
@@ -269,7 +225,11 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="/sign-out" element={<SignOut />} />
+          <Route path="/account" element={<Account />} />
+          <Route
+            path="/sign-out"
+            element={identity.status === 'disabled' ? <SignOut /> : <Account signOut />}
+          />
         </Routes>
       </main>
       <footer className="global-footer">
@@ -463,4 +423,10 @@ function App() {
   );
 }
 
-export default App;
+export default function IdentityApp(): React.JSX.Element {
+  return (
+    <IdentityProvider>
+      <App />
+    </IdentityProvider>
+  );
+}

@@ -18,6 +18,20 @@ beforeAll(() => {
 });
 
 describe('App Dark Mode Toggle', () => {
+  test('static account preview never requests an identity service', () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    render(
+      <MemoryRouter initialEntries={['/account']}>
+        <ThemeProviderWrapper>
+          <App />
+        </ThemeProviderWrapper>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('not this static preview');
+    expect(screen.queryByRole('button', { name: 'Sign in with Player Character' })).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+    fetcher.mockRestore();
+  });
   it('renders dark mode toggle button', () => {
     render(
       <MemoryRouter>

@@ -1,6 +1,7 @@
 param(
     [ValidateSet('setup','start','stop','verify')][string] $Action = 'setup',
     [string] $StateDirectory,
+    [ValidateRange(0,65535)][int] $UiPort = 0,
     [switch] $RemoveOwnedState
 )
 $ErrorActionPreference = 'Stop'
@@ -89,6 +90,7 @@ try {
         IDENTITY_PORT = [string]$run.ports[0]; MAILPIT_PORT = [string]$run.ports[1]
         APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
         LIFE_STATE = $state; LIFE_PROJECT = $run.project
+        LOCAL_UI_ORIGIN = $(if ($UiPort) { "http://host.docker.internal:$UiPort" } else { '' })
     }
     foreach ($name in $values.Keys) {
         $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')

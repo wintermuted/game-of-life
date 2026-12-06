@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { verifyUi } from './verify-ui.mjs';
 
 const state = process.env.LIFE_STATE;
 const run = JSON.parse(await readFile(join(state, 'run.json'), 'utf8'));
@@ -433,6 +434,19 @@ try {
   assert.deepStrictEqual(negativeTls.trim().split(/\s+/), ['400', '400']);
   assert.deepStrictEqual(errors, []);
   pass('Real TLS back-channel missing/malformed-token negatives passed; no browser script errors.');
+  await verifyUi({
+    browser,
+    page,
+    second,
+    apps,
+    compose,
+    poll,
+    evidence,
+    username,
+    password,
+    pass,
+  });
+  assert.deepStrictEqual(errors, []);
   await writeFile(
     join(evidence, 'results.json'),
     JSON.stringify(

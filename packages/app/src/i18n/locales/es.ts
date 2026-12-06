@@ -4,6 +4,40 @@ export default {
   app: {
     title: 'Juego de la Vida',
   },
+  account: {
+    title: 'Cuenta',
+    session: 'Sesión del navegador',
+    localBoards:
+      'Juega sin iniciar sesión o accede a tu cuenta. Los tableros permanecen en este navegador; iniciar sesión no los sube ni sincroniza.',
+    continuePlaying: 'Seguir jugando',
+    disabled:
+      'El inicio de sesión solo está disponible en la integración local de identidad, no en esta vista previa estática.',
+    loading: 'Comprobando tu sesión...',
+    anonymous:
+      'No hay una sesión activa de Game of Life. Puedes seguir jugando sin iniciar sesión.',
+    authenticated: 'Sesión iniciada con Player Character.',
+    unavailable:
+      'El servicio de identidad no está disponible. No se pudo comprobar tu sesión; puedes seguir jugando sin iniciar sesión.',
+    redirecting: 'Abriendo Player Character...',
+    failure:
+      'No se pudo completar la solicitud de cuenta. Comprueba tu sesión e inténtalo de nuevo.',
+    identityOnly:
+      'Esto solo confirma tu identidad. Esta integración no proporciona correo electrónico ni datos de perfil.',
+    appIdentity: 'Identificador de cuenta de Game of Life',
+    logoutScope:
+      'Cerrar sesión termina primero la sesión de esta aplicación. Player Character te pide confirmar el cierre de la sesión de este navegador en las aplicaciones conectadas. Otros dispositivos mantienen su sesión.',
+    signIn: 'Iniciar sesión con Player Character',
+    checkSession: 'Comprobar sesión',
+    localProfile: 'Perfil local',
+    profileNote:
+      'El perfil local y sus etiquetas de tableros son ajustes exclusivos del navegador, no tu cuenta autenticada.',
+    nav: {
+      loading: 'Comprobando sesión',
+      anonymous: 'Iniciar sesión',
+      authenticated: 'Cuenta',
+      unavailable: 'Cuenta no disponible',
+    },
+  },
   nav: {
     home: 'Inicio',
     play: 'Jugar',

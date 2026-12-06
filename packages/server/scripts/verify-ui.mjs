@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { createServer } from 'vite';
+
+export async function verifyUi({
+  browser,
+  page,
+  second,
+  apps,
+  compose,
+  poll,
+  evidence,
+  username,
+  password,
+  pass,
+}) {
+  const previous = {
+    identity: process.env.VITE_LOCAL_IDENTITY,
+    base: process.env.VITE_BASE_URL,
+    proxy: process.env.LOCAL_UI_ORIGIN,
+  };
+  let vite;
+  const root = resolve('packages/app');
+  const configFile = join(root, 'vite.config.mts');
+  const before = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  try {
+    process.env.VITE_BASE_URL = '/';
+    delete process.env.VITE_LOCAL_IDENTITY;
+    // The actual merged parent UI is the before reference, not a fabricated mock.
+    const originalApp = execFileSync(
+      'git',
+      ['show', '95b9fb6c660511d2b171144676d4403947c852fc:packages/app/src/app/App.tsx'],
+      { encoding: 'utf8' },
+    );
+    vite = await createServer({
+      root,
+      configFile,
+      plugins: [
+        {
+          name: 'parent-ui-reference',
+          enforce: 'pre',
+          load(id) {
+            if (id.replaceAll('\\', '/').endsWith('/src/app/App.tsx')) return originalApp;
+          },
+        },
+      ],
+      server: { host: '127.0.0.1', port: 0, open: false, hmr: false },
+    });
+    await vite.listen();
+    const reference = await before.newPage();
+    await reference.goto(vite.resolvedUrls.local[0] + 'sign-out');
+    await reference.getByRole('heading', { name: /^sign out$/i }).waitFor();
+    await reference.screenshot({ path: join(evidence, 'before-sign-out.png') });
+    const referenceRequests = [];
+    reference.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/session') referenceRequests.push(request.url());
+    });
+    await reference.reload();
+    await reference.getByRole('heading', { name: /^sign out$/i }).waitFor();
+    assert.deepEqual(referenceRequests, []);
+    await vite.close();
+
+    process.env.VITE_LOCAL_IDENTITY = '1';
+    vite = await createServer({
+      root,
+      configFile,
+      server: { host: '0.0.0.0', port: 0, open: false, hmr: false },
+    });
+    await vite.listen();
+    const address = vite.httpServer.address();
+    assert.ok(address && typeof address !== 'string');
+    process.env.LOCAL_UI_ORIGIN = `http://host.docker.internal:${address.port}`;
+    compose('up', '-d', '--wait', '--wait-timeout', '90', 'app-a', 'app-b');
+    await poll(async () => {
+      await page.goto(apps.a + '/account');
+      await page
+        .getByRole('button', { name: 'Sign in with Player Character', exact: true })
+        .waitFor({ timeout: 3000 });
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: join(evidence, 'after-anonymous.png') });
+
+    // Exercise the actual local board route before signing in, without introducing board APIs.
+    await page.getByRole('link', { name: 'Continue playing' }).click();
+    await page.waitForURL(apps.a + '/play/select');
+    await page.goto(apps.a + '/play');
+    await page.getByRole('main').waitFor();
+    const storage = await page.evaluate(() => ({
+      local: Object.fromEntries(Object.entries(localStorage)),
+      session: Object.fromEntries(Object.entries(sessionStorage)),
+    }));
+    await page.goto(apps.a + '/account');
+    await page.getByRole('button', { name: 'Sign in with Player Character', exact: true }).click();
+    await page.waitForURL((url) => url.pathname === '/sign-in');
+    await new Promise((resolve) => setTimeout(resolve, 11000));
+    await page.getByLabel('Username', { exact: true }).fill(username);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL((url) => url.pathname === '/consent' || url.origin === apps.a);
+    if (new URL(page.url()).pathname === '/consent')
+      await page.getByRole('button', { name: 'Allow sign-in', exact: true }).click();
+    await page.waitForURL(apps.a + '/');
+    await page.getByText('Account', { exact: true }).first().waitFor();
+    await page.goto(apps.a + '/account');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+    const payload = await page.evaluate(async () => (await fetch('/api/session')).json());
+    assert.equal(payload.authenticated, true);
+    assert.deepEqual(Object.keys(payload).sort(), ['app', 'authenticated', 'csrf', 'userId']);
+    assert.ok((await page.locator('main').innerText()).includes(payload.userId));
+    assert.ok(!(await page.locator('main').innerText()).includes('@'));
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        local: Object.fromEntries(Object.entries(localStorage)),
+        session: Object.fromEntries(Object.entries(sessionStorage)),
+      })),
+      storage,
+    );
+    await page.screenshot({ path: join(evidence, 'after-authenticated.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: join(evidence, 'after-mobile.png') });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      false,
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    pass(
+      'Actual React navigation, anonymous play, BFF sign-in, truthful account ID and unchanged browser storage; desktop/mobile account views.',
+    );
+
+    // Authoritative outage is not presented as anonymous or authenticated.
+    compose('stop', 'identity');
+    await page.getByRole('button', { name: 'Check session' }).click();
+    await page.getByRole('status').filter({ hasText: 'identity service is unavailable' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
+    await page.screenshot({ path: join(evidence, 'after-unavailable.png') });
+    compose('start', 'identity');
+    await poll(async () => {
+      await page.getByRole('button', { name: 'Check session' }).click();
+      await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor({ timeout: 3000 });
+    });
+    pass(
+      'React account feedback distinguished real authority outage and recovered the surviving durable session.',
+    );
+
+    // JSON mutations retain the same exact Origin, CSRF and return-path guards.
+    async function request(path, options = {}) {
+      const app = new URL(apps.a);
+      const cookie = (await page.context().cookies(apps.a))
+        .map((entry) => `${entry.name}=${entry.value}`)
+        .join('; ');
+      return page.context().request.fetch(`http://127.0.0.1:${app.port}${path}`, {
+        ...options,
+        headers: { Host: app.host, Cookie: cookie, ...options.headers },
+      });
+    }
+    for (const headers of [{ Origin: 'https://attacker.example.com' }, { Origin: apps.a }]) {
+      const rejected = await request('/logout', {
+        method: 'POST',
+        headers: { ...headers, Accept: 'application/json' },
+        form: { csrf: 'wrong', return: '/' },
+      });
+      assert.equal(rejected.status(), 403);
+    }
+    const rejectedReturn = await request('/logout', {
+      method: 'POST',
+      headers: { Origin: apps.a, Accept: 'application/json' },
+      form: { csrf: payload.csrf, return: '/account' },
+    });
+    assert.equal(rejectedReturn.status(), 403);
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm logout', exact: true }).waitFor();
+    // App session is already ended, but no provider-completion claim is made yet.
+    const ended = await request('/api/session');
+    assert.equal(ended.status(), 401);
+    await page.getByRole('button', { name: 'Confirm logout', exact: true }).click();
+    await page.waitForURL(apps.a + '/');
+    await page.goto(apps.a + '/account');
+    await page.getByRole('status').filter({ hasText: 'No active Game of Life session' }).waitFor();
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        local: Object.fromEntries(Object.entries(localStorage)),
+        session: Object.fromEntries(Object.entries(sessionStorage)),
+      })),
+      storage,
+    );
+    await second.goto(apps.b + '/account');
+    await second.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+    pass(
+      'Real React logout used native provider confirmation, rejected Origin/CSRF/return tampering, retained local records and left the other device signed in.',
+    );
+  } finally {
+    await before.close();
+    if (vite) await vite.close();
+    for (const [name, value] of [
+      ['VITE_LOCAL_IDENTITY', previous.identity],
+      ['VITE_BASE_URL', previous.base],
+      ['LOCAL_UI_ORIGIN', previous.proxy],
+    ]) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
