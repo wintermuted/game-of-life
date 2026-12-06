@@ -11,6 +11,7 @@ import {
   configuration,
   transport,
   logoutClaims,
+  preferredUsername,
   AuthorityUnavailable,
 } from './protocol.js';
 
@@ -208,12 +209,14 @@ const server = createServer(async (request, response): Promise<void> => {
           error: 'Expected a session-bound identity and opaque token without refresh.',
         });
       }
+      const username = preferredUsername(claims);
       const session: Session = {
         id: opaque(),
         userId: '',
         sid: claims.sid,
         issuer: claims.iss,
         subject: claims.sub,
+        ...(username === undefined ? {} : { username }),
         accessToken: tokens.access_token,
         expires: Date.now() + Math.min(tokens.expires_in, 3600) * 1000,
         csrf: opaque(),
@@ -239,6 +242,7 @@ const server = createServer(async (request, response): Promise<void> => {
           authenticated: Boolean(session),
           app: config.app,
           ...(session ? { userId: session.userId } : {}),
+          ...(session?.username ? { username: session.username } : {}),
           csrf,
         });
       }

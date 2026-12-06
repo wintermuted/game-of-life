@@ -13,6 +13,7 @@ describe('BFF session contract', () => {
             authenticated: false,
             app: 'a',
             csrf: 'browser-csrf',
+            username: 'not-anonymous-metadata',
           }),
           { status: 401 },
         ),
@@ -23,6 +24,20 @@ describe('BFF session contract', () => {
       app: 'a',
       csrf: 'browser-csrf',
     });
+  });
+
+  test('accepts only a nonblank authenticated username and ignores other identity data', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    const base = { authenticated: true, app: 'a', csrf: 'csrf', userId: 'immutable-app-id' };
+    for (const username of ['fixture-player', undefined, '   ', 42]) {
+      fetcher.mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...base, username, email: 'unused@example.com' })),
+      );
+      expect(await readSession()).toStrictEqual(
+        username === 'fixture-player' ? { ...base, username } : base,
+      );
+    }
   });
 
   test('does not turn outages or malformed responses into anonymous or authorized state', async () => {

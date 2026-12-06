@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import * as oidc from 'openid-client';
-import { configuration, logoutClaims } from './protocol.js';
+import { configuration, logoutClaims, preferredUsername } from './protocol.js';
 import type { Settings } from './config.js';
 
 const config: Settings = {
@@ -113,7 +113,10 @@ test('maintained OIDC grant validation rejects signed fixture ID-token issuer/au
     iat: now,
     exp: now + 300,
   };
-  async function grant(changes: Record<string, unknown> = {}, corrupt = false): Promise<void> {
+  async function grant(
+    changes: Record<string, unknown> = {},
+    corrupt = false,
+  ): Promise<oidc.IDToken> {
     let token = await new SignJWT({ ...base, ...changes })
       .setProtectedHeader({ alg: 'EdDSA', kid: 'fixture' })
       .sign(keys.privateKey);
@@ -138,7 +141,7 @@ test('maintained OIDC grant validation rejects signed fixture ID-token issuer/au
             id_token: token,
           });
     oidc.enableNonRepudiationChecks(client);
-    await oidc.authorizationCodeGrant(
+    const tokens = await oidc.authorizationCodeGrant(
       client,
       new URL('https://a.example.com/callback?code=fixture&state=expected-state'),
       {
@@ -148,8 +151,15 @@ test('maintained OIDC grant validation rejects signed fixture ID-token issuer/au
         idTokenExpected: true,
       },
     );
+    const claims = tokens.claims();
+    assert.ok(claims);
+    return claims;
   }
-  await grant();
+  const named = await grant({ preferred_username: 'fixture-player' });
+  assert.equal(preferredUsername(named), 'fixture-player');
+  assert.equal(named.sub, base.sub);
+  for (const claim of [{}, { preferred_username: '   ' }, { preferred_username: 42 }])
+    assert.equal(preferredUsername(await grant(claim)), undefined);
   for (const changes of [
     { iss: 'https://wrong.example.com' },
     { aud: 'other-client' },
@@ -157,5 +167,5 @@ test('maintained OIDC grant validation rejects signed fixture ID-token issuer/au
     { exp: now - 120 },
   ])
     await assert.rejects(grant(changes));
-  await assert.rejects(grant({}, true));
+  await assert.rejects(grant({ preferred_username: 'unverified' }, true));
 });

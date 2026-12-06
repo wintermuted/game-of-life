@@ -16,6 +16,7 @@ export interface Session {
   userId: string;
   issuer: string;
   subject: string;
+  username?: string;
   sid: string;
   accessToken: string;
   expires: number;

@@ -5,7 +5,9 @@ import { useIdentity } from '../identity/useIdentity';
 
 export default function AccountMenu(): React.JSX.Element {
   const { t } = useTranslation();
-  const { status } = useIdentity();
+  const { status, session } = useIdentity();
+  const username = status === 'authenticated' ? session?.username : undefined;
+  const menuLabel = t('nav.userMenu');
   const items = [
     ...(status === 'disabled' ? [] : [{ path: '/account', label: 'account.title' }]),
     { path: '/profile', label: status === 'disabled' ? 'nav.profile' : 'account.localProfile' },
@@ -18,14 +20,14 @@ export default function AccountMenu(): React.JSX.Element {
     <details className="header-user-menu">
       <summary
         className="header-user-menu-trigger"
-        aria-label={t('nav.userMenu')}
-        title={t('nav.userMenu')}
+        aria-label={username ?? menuLabel}
+        title={username ?? menuLabel}
       >
         <CircleUserRound size={16} aria-hidden="true" />
-        <span>{t(status === 'disabled' ? 'nav.user' : `account.nav.${status}`)}</span>
+        <span>{username ?? t(status === 'disabled' ? 'nav.user' : `account.nav.${status}`)}</span>
         <ChevronDown size={14} aria-hidden="true" />
       </summary>
-      <div className="header-user-menu-panel" role="menu" aria-label={t('nav.userMenu')}>
+      <div className="header-user-menu-panel" role="menu" aria-label={menuLabel}>
         {items.map((item) => (
           <NavLink
             key={item.path}
