@@ -148,7 +148,7 @@ tests without provisioning cloud resources.
 ### Browser E2E in CI
 
 `.github/workflows/identity-e2e.yml` runs the same `local.ps1 verify` suite on
-Ubuntu for frontend/server changes in PRs to master and pushes to master, with
+Ubuntu 24.04 for frontend/server changes in PRs to master and pushes to master, with
 a manual dispatch option. It installs Chromium, provisions the pinned real
 provider, inbox, separate PostgreSQL databases and both BFFs, then exercises
 registration/verification, login/consent, SSO, restart persistence, callback

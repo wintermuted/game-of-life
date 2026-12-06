@@ -16,7 +16,7 @@ $revision = '943e5daf20aad1cacf736b3020bcde49e3cb7769'
 function Run-Compose {
     $overlay = @()
     if ($Ci) { $overlay = @('-f', (Join-Path $server 'compose.identity.ci.yaml')) }
-    & docker compose --progress quiet --project-directory $script:source --env-file "$script:source\.env" -p $script:run.project -f "$script:source\compose.yaml" -f "$script:source\compose.examples.yaml" -f "$server\compose.identity.yaml" @overlay @args
+    & docker compose --progress quiet --project-directory $script:source --env-file (Join-Path $script:source '.env') -p $script:run.project -f (Join-Path $script:source 'compose.yaml') -f (Join-Path $script:source 'compose.examples.yaml') -f (Join-Path $server 'compose.identity.yaml') @overlay @args
     if ($LASTEXITCODE -ne 0) { throw 'Task-owned Compose operation failed.' }
 }
 function Free-Port {
@@ -75,17 +75,17 @@ try {
         New-Item -ItemType Directory -Force $source | Out-Null
         & gh api "repos/wintermuted/player-character/tarball/$revision" > "$state\provider.tar.gz"
         if ($LASTEXITCODE -ne 0) { throw 'Pinned source download failed.' }
-        & tar -xzf "$state\provider.tar.gz" -C $source --strip-components=1
+        & tar -xzf (Join-Path $state 'provider.tar.gz') -C $source --strip-components=1
         if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed.' }
         Remove-Item -LiteralPath "$state\provider.tar.gz"
-        & "$source\scripts\setup.ps1"
+        & (Join-Path $source 'scripts\setup.ps1')
     }
     if ($Action -in @('setup','verify')) {
         foreach ($app in @('a','b')) {
             $directory = Join-Path $state "bff\$app"
             New-Item -ItemType Directory -Force $directory | Out-Null
-            Secret-File "$directory\runtime"
-            Secret-File "$directory\migration"
+            Secret-File (Join-Path $directory 'runtime')
+            Secret-File (Join-Path $directory 'migration')
         }
     }
     $values = @{

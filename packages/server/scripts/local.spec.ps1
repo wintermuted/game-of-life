@@ -14,6 +14,7 @@ function gh {
     return 'disposable archive fixture'
 }
 function tar {
+    Assert ([System.IO.File]::Exists($args[([Array]::IndexOf($args, '-xzf') + 1)])) 'Native tar archive path must exist.'
     $directory = $args[([Array]::IndexOf($args, '-C') + 1)]
     New-Item -ItemType Directory -Force (Join-Path $directory 'scripts') | Out-Null
     Set-Content -LiteralPath (Join-Path $directory 'package.json') '{}'
@@ -32,6 +33,16 @@ if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning fai
 }
 function docker {
     $global:lifeFixture.dockerCalls += ,@($args)
+    if ($args -contains 'compose') {
+        for ($index = 0; $index -lt $args.Count - 1; $index++) {
+            if ($args[$index] -in @('--env-file','-f')) {
+                Assert ([System.IO.File]::Exists($args[$index + 1])) 'Native Compose file paths must exist.'
+            }
+        }
+        foreach ($app in @('a','b')) {
+            Assert ([System.IO.File]::Exists((Join-Path $env:BFF_STATE "$app\runtime"))) 'Native runtime secret path must exist.'
+        }
+    }
     $global:LASTEXITCODE = 0
     if (($args -contains 'run' -and $global:lifeFixture.mode -eq 'startup') -or
         ($args -contains 'down' -and $global:lifeFixture.mode -eq 'teardown')) {
