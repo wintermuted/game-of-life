@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import * as oidc from 'openid-client';
-import { logoutClaims } from './protocol.js';
+import { configuration, logoutClaims } from './protocol.js';
 import type { Settings } from './config.js';
 
 const config: Settings = {
@@ -13,6 +13,38 @@ const config: Settings = {
   clientSecret: 'fixture-only',
   storageSecret: 'x'.repeat(48),
 };
+test('OIDC custom fetch adapts typed byte bodies without losing headers or transport guards', async (): Promise<void> => {
+  const requests: RequestInit[] = [];
+  const fetcher: typeof fetch = async (_input, options): Promise<Response> => {
+    if (options) requests.push(options);
+    return Response.json({
+      issuer: config.issuer,
+      token_endpoint: `${config.issuer}/token`,
+      jwks_uri: `${config.issuer}/jwks`,
+    });
+  };
+  const client = await configuration(config, fetcher);
+  const adapter = client[oidc.customFetch];
+  assert.ok(adapter);
+  const buffer = new SharedArrayBuffer(5);
+  const bytes = new Uint8Array(buffer, 1, 3);
+  bytes.set([1, 2, 3]);
+  const signal = new AbortController().signal;
+  await adapter(`${config.issuer}/token`, {
+    body: bytes,
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    redirect: 'manual',
+    signal,
+  });
+  const sent = requests.at(-1);
+  assert.ok(sent?.body instanceof ArrayBuffer);
+  assert.deepStrictEqual([...new Uint8Array(sent.body)], [1, 2, 3]);
+  assert.equal(sent.method, 'POST');
+  assert.equal(sent.redirect, 'manual');
+  assert.equal(sent.signal, signal);
+  assert.deepStrictEqual(sent.headers, { 'content-type': 'application/octet-stream' });
+});
 test('signed logout requires exact issuer/audience/event/sid/time/no nonce and signature', async (): Promise<void> => {
   const keys = await generateKeyPair('EdDSA');
   const publicKey = await exportJWK(keys.publicKey);

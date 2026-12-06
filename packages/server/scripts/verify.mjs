@@ -263,7 +263,11 @@ try {
   assert.ok(aCookie.httpOnly && bCookie.httpOnly);
   assert.equal(aCookie.sameSite, 'Lax');
   assert.equal(bCookie.sameSite, 'Lax');
-  assert.equal(aCookie.secure || bCookie.secure, false, 'HTTP harness is not production cookie evidence.');
+  assert.equal(
+    aCookie.secure || bCookie.secure,
+    false,
+    'HTTP harness is not production cookie evidence.',
+  );
   assert.equal(
     (await device.cookies(apps.a)).some((cookie) => cookie.value === bCookie.value),
     false,

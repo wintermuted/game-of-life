@@ -33,7 +33,12 @@ export async function configuration(
     { client_secret: settings.clientSecret, id_token_signed_response_alg: 'EdDSA' },
     oidc.ClientSecretPost(settings.clientSecret),
     {
-      [oidc.customFetch]: fetcher,
+      [oidc.customFetch]: (url, options): Promise<Response> =>
+        fetcher(url, {
+          ...options,
+          body:
+            options.body instanceof Uint8Array ? new Uint8Array(options.body).buffer : options.body,
+        }),
       timeout: 5,
       execute:
         process.env.LOCAL_IDENTITY_TEST === '1'
