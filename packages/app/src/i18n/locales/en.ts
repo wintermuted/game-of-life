@@ -4,6 +4,38 @@ export default {
   app: {
     title: 'Game of Life',
   },
+  account: {
+    title: 'Account',
+    session: 'Browser session',
+    localBoards:
+      'Play anonymously or sign in. Boards stay in this browser; signing in does not upload or sync them.',
+    continuePlaying: 'Continue playing',
+    disabled:
+      'Sign-in is available only in the local identity integration, not this static preview.',
+    loading: 'Checking your session...',
+    anonymous: 'No active Game of Life session. You can keep playing anonymously.',
+    authenticated: 'Signed in with Player Character.',
+    unavailable:
+      'The identity service is unavailable. Your session could not be checked; anonymous play is still available.',
+    redirecting: 'Opening Player Character...',
+    failure: 'The account request could not be completed. Check your session and try again.',
+    identityOnly:
+      'This confirms your identity only. No email or profile details are supplied by this integration.',
+    appIdentity: 'Game of Life account identifier',
+    logoutScope:
+      'Sign out ends this app session first. Player Character then asks you to confirm ending this browser session across connected apps. Other devices stay signed in.',
+    signIn: 'Sign in with Player Character',
+    checkSession: 'Check session',
+    localProfile: 'Local profile',
+    profileNote:
+      'The local profile and its board labels are browser-only settings, not your signed-in account.',
+    nav: {
+      loading: 'Checking session',
+      anonymous: 'Sign in',
+      authenticated: 'Account',
+      unavailable: 'Account unavailable',
+    },
+  },
   nav: {
     home: 'Home',
     play: 'Play',

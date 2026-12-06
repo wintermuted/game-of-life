@@ -19,7 +19,24 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true,
+    open: process.env.VITE_LOCAL_IDENTITY !== '1',
+    fs: {
+      strict: true,
+      allow: [
+        '.',
+        '../core',
+        '../api',
+        '../util',
+        '../ui',
+        '../ui-grid',
+        '../ui-patterns',
+        '../ui-controls',
+        '../../node_modules',
+      ].map((directory) => path.resolve(import.meta.dirname, directory)),
+    },
+    ...(process.env.VITE_LOCAL_IDENTITY === '1'
+      ? { allowedHosts: ['host.docker.internal', 'app-a.localhost', 'app-b.localhost'], hmr: false }
+      : {}),
   },
   build: {
     outDir: 'build',

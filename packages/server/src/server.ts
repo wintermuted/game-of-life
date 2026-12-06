@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import * as oidc from 'openid-client';
 import { settings, pool } from './config.js';
 import { Store, opaque, type Session } from './store.js';
+import { localUiOrigin, proxyLocalUi } from './local-ui.js';
 import {
   active,
   configuration,
@@ -13,6 +14,7 @@ import {
 } from './protocol.js';
 
 const config = await settings();
+const uiOrigin = localUiOrigin();
 const database = pool();
 const store = new Store(database, config);
 const fetcher = transport(config);
@@ -139,8 +141,7 @@ const server = createServer(async (request, response): Promise<void> => {
       await store.transaction(id, transaction);
       cookie(response, flowCookie, id, 600);
       cookie(response, csrfCookie, '', 0);
-      return redirect(
-        response,
+      const destination =
         transaction.purpose === 'logout'
           ? oidc.buildEndSessionUrl(provider, {
               client_id: config.clientId,
@@ -155,8 +156,10 @@ const server = createServer(async (request, response): Promise<void> => {
               nonce: transaction.nonce,
               code_challenge: await oidc.calculatePKCECodeChallenge(transaction.verifier),
               code_challenge_method: 'S256',
-            }).href,
-      );
+            }).href;
+      if (request.headers.accept === 'application/json')
+        return json(response, 200, { redirectTo: destination });
+      return redirect(response, destination);
     }
     if (request.method === 'GET' && url.pathname === '/callback') {
       const transaction = await store.consume(cookies(request).get(flowCookie) ?? '');
@@ -221,6 +224,16 @@ const server = createServer(async (request, response): Promise<void> => {
     if (request.method === 'GET' && ['/protected', '/api/session'].includes(url.pathname)) {
       const session = await protectedSession(request);
       if (!session) cookie(response, sessionCookie, '', 0);
+      if (url.pathname === '/api/session') {
+        const csrf = cookies(request).get(csrfCookie) || opaque();
+        cookie(response, csrfCookie, csrf, 600);
+        return json(response, session ? 200 : 401, {
+          authenticated: Boolean(session),
+          app: config.app,
+          ...(session ? { userId: session.userId } : {}),
+          csrf,
+        });
+      }
       return json(
         response,
         session ? 200 : 401,
@@ -229,7 +242,7 @@ const server = createServer(async (request, response): Promise<void> => {
           : { error: 'No valid session.' },
       );
     }
-    if (request.method === 'GET' && ['/', '/logged-out'].includes(url.pathname)) {
+    if (request.method === 'GET' && ['/', '/diagnostic', '/logged-out'].includes(url.pathname)) {
       let note = '';
       if (url.pathname === '/logged-out') {
         const transaction = await store.consume(cookies(request).get(flowCookie) ?? '');
@@ -245,11 +258,23 @@ const server = createServer(async (request, response): Promise<void> => {
           });
         }
         note = 'The identity provider ended this browser session. Other devices remain signed in.';
+        if (uiOrigin) return redirect(response, config.origin + '/');
       }
+      if (uiOrigin && url.pathname === '/')
+        return await proxyLocalUi(uiOrigin, url.pathname + url.search, response);
       const session = await protectedSession(request);
       const csrf = opaque();
       cookie(response, csrfCookie, csrf, 600);
       return probe(response, session, csrf, note);
+    }
+    if (
+      uiOrigin &&
+      request.method === 'GET' &&
+      !/^\/(?:api(?:\/|$)|login(?:\/|$)|logout(?:\/|$)|callback(?:\/|$)|logged-out(?:\/|$)|backchannel(?:\/|$))/.test(
+        url.pathname,
+      )
+    ) {
+      return await proxyLocalUi(uiOrigin, url.pathname + url.search, response);
     }
     json(response, 404, { error: 'Not found.' });
   } catch (error) {

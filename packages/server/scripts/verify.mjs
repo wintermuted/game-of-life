@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { verifyUi } from './verify-ui.mjs';
 
 const state = process.env.LIFE_STATE;
 const run = JSON.parse(await readFile(join(state, 'run.json'), 'utf8'));
@@ -39,6 +40,9 @@ function compose(...args) {
       join(source, 'compose.examples.yaml'),
       '-f',
       join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
+      ...(process.env.LIFE_CI === '1'
+        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
+        : []),
       ...args,
     ],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
@@ -358,7 +362,7 @@ try {
     await second.goto(apps.a);
     await protectedAccess(second, 'a', 200);
   });
-  await page.goto(apps.b);
+  await poll(() => page.goto(apps.b));
   await protectedAccess(page, 'b', 200);
   assert.equal(sessionRows('a', otherCookie)[0].user_id, aRow.user_id);
   pass(
@@ -390,7 +394,7 @@ try {
   const missedSid = sessionRows('b', missedCookie)[0].sid;
   compose('stop', 'app-b');
   await logout(page);
-  compose('start', 'app-b');
+  compose('up', '-d', '--no-deps', '--wait', '--wait-timeout', '90', 'app-b');
   await poll(async () =>
     assert.equal(
       db('b', 'SELECT count(*)::int AS count FROM app_sessions WHERE sid=$1', [missedSid])[0].count,
@@ -401,7 +405,7 @@ try {
     db('b', 'SELECT count(*)::int AS count FROM logout_replay WHERE sid=$1', [missedSid])[0].count,
     0,
   );
-  await page.goto(apps.b);
+  await poll(() => page.goto(apps.b));
   await protectedAccess(page, 'b', 401);
   assert.equal(
     db('b', 'SELECT count(*)::int AS count FROM app_sessions WHERE sid=$1', [missedSid])[0].count,
@@ -433,6 +437,19 @@ try {
   assert.deepStrictEqual(negativeTls.trim().split(/\s+/), ['400', '400']);
   assert.deepStrictEqual(errors, []);
   pass('Real TLS back-channel missing/malformed-token negatives passed; no browser script errors.');
+  await verifyUi({
+    browser,
+    page,
+    second,
+    apps,
+    compose,
+    poll,
+    evidence,
+    username,
+    password,
+    pass,
+  });
+  assert.deepStrictEqual(errors, []);
   await writeFile(
     join(evidence, 'results.json'),
     JSON.stringify(

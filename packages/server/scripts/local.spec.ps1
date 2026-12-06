@@ -14,6 +14,7 @@ function gh {
     return 'disposable archive fixture'
 }
 function tar {
+    Assert ([System.IO.File]::Exists($args[([Array]::IndexOf($args, '-xzf') + 1)])) 'Native tar archive path must exist.'
     $directory = $args[([Array]::IndexOf($args, '-C') + 1)]
     New-Item -ItemType Directory -Force (Join-Path $directory 'scripts') | Out-Null
     Set-Content -LiteralPath (Join-Path $directory 'package.json') '{}'
@@ -32,6 +33,21 @@ if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning fai
 }
 function docker {
     $global:lifeFixture.dockerCalls += ,@($args)
+    if ($args -contains 'compose') {
+        if ($env:LIFE_CI -eq '1') {
+            foreach ($directory in @('tls','clients')) {
+                Assert ([System.IO.Directory]::Exists((Join-Path $env:LOCAL_STATE $directory))) 'CI must pre-create runner-owned provider mounts.'
+            }
+        }
+        for ($index = 0; $index -lt $args.Count - 1; $index++) {
+            if ($args[$index] -in @('--env-file','-f')) {
+                Assert ([System.IO.File]::Exists($args[$index + 1])) 'Native Compose file paths must exist.'
+            }
+        }
+        foreach ($app in @('a','b')) {
+            Assert ([System.IO.File]::Exists((Join-Path $env:BFF_STATE "$app\runtime"))) 'Native runtime secret path must exist.'
+        }
+    }
     $global:LASTEXITCODE = 0
     if (($args -contains 'run' -and $global:lifeFixture.mode -eq 'startup') -or
         ($args -contains 'down' -and $global:lifeFixture.mode -eq 'teardown')) {
@@ -39,16 +55,17 @@ function docker {
     }
 }
 function node { $global:LASTEXITCODE = 0 }
-function Run-Case([string] $mode, [string] $action = 'verify') {
+function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci) {
     $global:lifeFixture.mode = $mode
     $global:lifeFixture.dockerCalls = @()
-    $directory = Join-Path $fixture $mode
+    $directory = Join-Path $fixture $(if ($Ci) { "$mode-ci" } else { $mode })
     $failed = $false
-    try { & $runner $action -StateDirectory $directory } catch { $failed = $true }
+    try { & $runner $action -StateDirectory $directory -Ci:$Ci } catch { $failed = $true }
     Assert $failed "$mode should fail."
     return $directory
 }
 $old = $env:BFF_SOURCE
+$oldCi = $env:LIFE_CI
 try {
     $existing = Join-Path $fixture 'existing'
     New-Item -ItemType Directory (Join-Path $existing 'provider') | Out-Null
@@ -68,11 +85,24 @@ try {
         $downs = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'down' })
         Assert ($downs.Count -eq $(if ($mode -in @('startup','teardown')) { 1 } else { 0 })) "$mode teardown readiness mismatch."
         Assert ([string]$env:BFF_SOURCE -eq [string]$old) "$mode did not restore environment."
+        Assert ([string]$env:LIFE_CI -eq [string]$oldCi) "$mode did not restore CI mode."
     }
+    $ciDirectory = Run-Case 'startup' -Ci
+    $ciCompose = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })
+    Assert ($ciCompose.Count -gt 0) 'CI verification should call Compose.'
+    foreach ($call in $ciCompose) {
+        Assert ($call -contains (Join-Path $root 'packages\server\compose.identity.ci.yaml')) 'CI startup and teardown must use the Linux overlay.'
+    }
+    Assert (-not (Test-Path (Join-Path $ciDirectory 'provider'))) 'CI startup failure left private provider state.'
+    Assert ([string]$env:LIFE_CI -eq [string]$oldCi) 'CI failure did not restore environment.'
+    $before = $global:lifeFixture.ghCalls
+    $rejected = Run-Case 'ci-persistent' 'setup' -Ci
+    Assert (-not (Test-Path $rejected)) 'CI mode must not create persistent state.'
+    Assert ($global:lifeFixture.ghCalls -eq $before) 'Rejected CI mode must not provision.'
     $persistent = Run-Case 'provision' 'setup'
     Assert (Test-Path -LiteralPath (Join-Path $persistent 'provider\.env')) 'Setup must retain persistent private state.'
     Assert ($global:lifeFixture.dockerCalls.Count -eq 0) 'Provisioning-only setup should not call Docker.'
-    Write-Host 'PASS: existing state rejection, extraction/provisioning/startup/teardown cleanup, environment restoration and persistent setup.'
+    Write-Host 'PASS: existing state rejection, extraction/provisioning/startup/teardown cleanup, CI isolation, environment restoration and persistent setup.'
 } finally {
     Remove-Item -LiteralPath $fixture -Recurse -Force
     Remove-Variable -Name lifeFixture -Scope Global

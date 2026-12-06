@@ -5,6 +5,7 @@ x-bff: &bff
   command: ['npm', 'start']
   environment: &runtime
     LOCAL_IDENTITY_TEST: '1'
+    LOCAL_UI_ORIGIN: ${LOCAL_UI_ORIGIN:-}
     PGDATABASE: life
     PGUSER: life_runtime
     PGPASSWORD_FILE: /secrets/runtime
