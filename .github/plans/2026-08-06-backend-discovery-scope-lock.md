@@ -1,5 +1,16 @@
 # Game of Life Backend: Discovery and Scope Lock
 
+> **Superseded scope, 2026-12-05:** This document is retained as historical
+> discovery, not current implementation authorization. The server-ownership
+> matrix, automatic startup/reconnect reconciliation, last-write-wins,
+> offline replay, first-login backfill and removal of local storage mode below
+> are explicitly superseded. Anonymous play and browser-local boards remain
+> independent. Any future cloud save/load/import must be explicit and separately
+> approved; no automatic sync or migration. The first authorized slice is only
+> a local PostgreSQL identity BFF, described in
+> `packages/server/docs/local-identity.md`. No board API or account/navigation
+> UI is authorized by that slice.
+
 Closes wintermuted/game-of-life#105
 
 ## Overview

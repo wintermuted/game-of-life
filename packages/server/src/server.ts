@@ -1,0 +1,319 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer as createTlsServer } from 'node:https';
+import { readFile } from 'node:fs/promises';
+import * as oidc from 'openid-client';
+import { settings, pool } from './config.js';
+import { Store, opaque, type Session } from './store.js';
+import {
+  active,
+  configuration,
+  transport,
+  logoutClaims,
+  AuthorityUnavailable,
+} from './protocol.js';
+
+const config = await settings();
+const database = pool();
+const store = new Store(database, config);
+const fetcher = transport(config);
+const provider = await configuration(config, fetcher);
+const origin = new URL(config.origin);
+const secure = origin.protocol === 'https:';
+const prefix = secure ? '__Host-life_' : 'life_';
+const sessionCookie = `${prefix}session`;
+const flowCookie = `${prefix}flow`;
+const csrfCookie = `${prefix}csrf`;
+
+function cookies(request: IncomingMessage): Map<string, string> {
+  return new Map(
+    (request.headers.cookie ?? '').split(';').map((part): [string, string] => {
+      const [name, ...value] = part.trim().split('=');
+      return [name, value.join('=')];
+    }),
+  );
+}
+function cookie(response: ServerResponse, name: string, value: string, maxAge: number): void {
+  const previous = response.getHeader('Set-Cookie');
+  const values = previous
+    ? Array.isArray(previous)
+      ? previous.map(String)
+      : [String(previous)]
+    : [];
+  response.setHeader('Set-Cookie', [
+    ...values,
+    `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`,
+  ]);
+}
+function headers(response: ServerResponse): void {
+  response.setHeader('Cache-Control', 'no-store');
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader(
+    'Content-Security-Policy',
+    `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(config.issuer).origin}; base-uri 'none'; frame-ancestors 'none'`,
+  );
+}
+function json(response: ServerResponse, status: number, data: unknown): void {
+  response.writeHead(status, { 'Content-Type': 'application/json' });
+  response.end(JSON.stringify(data));
+}
+function redirect(response: ServerResponse, url: string): void {
+  response.writeHead(303, { Location: url });
+  response.end();
+}
+function escape(value: string): string {
+  return value.replace(/[&<>"']/g, (character): string => `&#${character.charCodeAt(0)};`);
+}
+function probe(
+  response: ServerResponse,
+  session: Session | undefined,
+  csrf: string,
+  note = '',
+): void {
+  response.setHeader('Referrer-Policy', 'strict-origin');
+  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  response.end(
+    `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Game of Life BFF ${config.app}</title><h1>Game of Life identity diagnostic</h1><p role="status">${escape(note)}</p><p>${session ? `App identity: ${escape(session.userId)}` : 'No app session.'}</p><form method="post" action="/${session ? 'logout' : 'login'}"><input type="hidden" name="csrf" value="${escape(csrf)}"><button>${session ? 'Sign out of this browser session' : 'Sign in with Player Character'}</button></form><p><a href="/protected">Protected session probe</a></p><p>No boards or browser storage are accessed by this diagnostic.</p></html>`,
+  );
+}
+class InvalidRequest extends Error {}
+async function body(request: IncomingMessage): Promise<URLSearchParams> {
+  if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
+    throw new InvalidRequest('Expected form body.');
+  }
+  let text = '';
+  for await (const chunk of request) {
+    text += chunk;
+    if (Buffer.byteLength(text) > 16384) throw new InvalidRequest('Body exceeds 16 KB.');
+  }
+  return new URLSearchParams(text);
+}
+async function protectedSession(request: IncomingMessage): Promise<Session | undefined> {
+  return store.admit(cookies(request).get(sessionCookie) ?? '', (session): Promise<boolean> =>
+    active(provider, config, session),
+  );
+}
+
+const server = createServer(async (request, response): Promise<void> => {
+  headers(response);
+  try {
+    if (request.url === '/health' && request.method === 'GET') {
+      await database.query('SELECT version FROM schema_migrations WHERE version=1');
+      return json(response, 200, { status: 'ready' });
+    }
+    if (request.headers.host !== origin.host)
+      return json(response, 400, { error: 'Unexpected app host.' });
+    const url = new URL(request.url ?? '/', config.origin);
+    if (request.method === 'POST' && ['/login', '/logout'].includes(url.pathname)) {
+      const fields = await body(request);
+      const jar = cookies(request);
+      if (
+        request.headers.origin !== config.origin ||
+        fields.getAll('csrf').length !== 1 ||
+        !fields.get('csrf') ||
+        fields.get('csrf') !== jar.get(csrfCookie) ||
+        (fields.has('return') && fields.get('return') !== '/')
+      ) {
+        console.warn('Diagnostic form rejected.', {
+          originMatched: request.headers.origin === config.origin,
+          csrfMatched: Boolean(fields.get('csrf')) && fields.get('csrf') === jar.get(csrfCookie),
+        });
+        return json(response, 403, { error: 'Origin, CSRF or return path rejected.' });
+      }
+      if (url.pathname === '/logout') {
+        const session = await protectedSession(request);
+        if (!session) return json(response, 401, { error: 'App session ended.' });
+        await store.remove(session.id);
+        cookie(response, sessionCookie, '', 0);
+      }
+      await store.prune();
+      const id = opaque();
+      const transaction = {
+        purpose: url.pathname === '/login' ? ('login' as const) : ('logout' as const),
+        state: oidc.randomState(),
+        nonce: oidc.randomNonce(),
+        verifier: oidc.randomPKCECodeVerifier(),
+        returnPath: '/' as const,
+        expires: Date.now() + 600000,
+      };
+      await store.transaction(id, transaction);
+      cookie(response, flowCookie, id, 600);
+      cookie(response, csrfCookie, '', 0);
+      return redirect(
+        response,
+        transaction.purpose === 'logout'
+          ? oidc.buildEndSessionUrl(provider, {
+              client_id: config.clientId,
+              post_logout_redirect_uri: `${config.origin}/logged-out`,
+              state: transaction.state,
+            }).href
+          : oidc.buildAuthorizationUrl(provider, {
+              redirect_uri: `${config.origin}/callback`,
+              response_type: 'code',
+              scope: 'openid',
+              state: transaction.state,
+              nonce: transaction.nonce,
+              code_challenge: await oidc.calculatePKCECodeChallenge(transaction.verifier),
+              code_challenge_method: 'S256',
+            }).href,
+      );
+    }
+    if (request.method === 'GET' && url.pathname === '/callback') {
+      const transaction = await store.consume(cookies(request).get(flowCookie) ?? '');
+      cookie(response, flowCookie, '', 0);
+      if (
+        !transaction ||
+        transaction.purpose !== 'login' ||
+        url.searchParams.getAll('state').length !== 1
+      ) {
+        return json(response, 400, {
+          error: 'Missing or consumed browser-bound transaction. Restart sign-in.',
+        });
+      }
+      let tokens: Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>;
+      try {
+        tokens = await oidc.authorizationCodeGrant(provider, url, {
+          pkceCodeVerifier: transaction.verifier,
+          expectedState: transaction.state,
+          expectedNonce: transaction.nonce,
+          idTokenExpected: true,
+        });
+      } catch {
+        console.warn('OIDC callback validation failed.');
+        return json(response, 400, { error: 'OIDC callback rejected; restart sign-in.' });
+      }
+      const claims = tokens.claims();
+      if (
+        !claims ||
+        typeof claims.sid !== 'string' ||
+        !claims.sid ||
+        !tokens.id_token ||
+        tokens.refresh_token ||
+        tokens.access_token.split('.').length === 3 ||
+        typeof tokens.expires_in !== 'number' ||
+        tokens.expires_in <= 0
+      ) {
+        return json(response, 400, {
+          error: 'Expected a session-bound identity and opaque token without refresh.',
+        });
+      }
+      const session: Session = {
+        id: opaque(),
+        userId: '',
+        sid: claims.sid,
+        issuer: claims.iss,
+        subject: claims.sub,
+        accessToken: tokens.access_token,
+        expires: Date.now() + Math.min(tokens.expires_in, 3600) * 1000,
+        csrf: opaque(),
+      };
+      if (!(await active(provider, config, session)))
+        return json(response, 401, { error: 'Provider session ended.' });
+      await store.save(session, cookies(request).get(sessionCookie) ?? '');
+      cookie(
+        response,
+        sessionCookie,
+        session.id,
+        Math.floor((session.expires - Date.now()) / 1000),
+      );
+      return redirect(response, config.origin + transaction.returnPath);
+    }
+    if (request.method === 'GET' && ['/protected', '/api/session'].includes(url.pathname)) {
+      const session = await protectedSession(request);
+      if (!session) cookie(response, sessionCookie, '', 0);
+      return json(
+        response,
+        session ? 200 : 401,
+        session
+          ? { app: config.app, userId: session.userId, permission: 'identity:probe' }
+          : { error: 'No valid session.' },
+      );
+    }
+    if (request.method === 'GET' && ['/', '/logged-out'].includes(url.pathname)) {
+      let note = '';
+      if (url.pathname === '/logged-out') {
+        const transaction = await store.consume(cookies(request).get(flowCookie) ?? '');
+        cookie(response, flowCookie, '', 0);
+        if (
+          !transaction ||
+          transaction.purpose !== 'logout' ||
+          url.searchParams.getAll('state').length !== 1 ||
+          url.searchParams.get('state') !== transaction.state
+        ) {
+          return json(response, 400, {
+            error: 'Provider logout completion unconfirmed: state rejected.',
+          });
+        }
+        note = 'The identity provider ended this browser session. Other devices remain signed in.';
+      }
+      const session = await protectedSession(request);
+      const csrf = opaque();
+      cookie(response, csrfCookie, csrf, 600);
+      return probe(response, session, csrf, note);
+    }
+    json(response, 404, { error: 'Not found.' });
+  } catch (error) {
+    console.error(
+      error instanceof InvalidRequest
+        ? 'Invalid diagnostic request.'
+        : 'BFF request dependency failed.',
+    );
+    if (!response.headersSent)
+      json(response, error instanceof InvalidRequest ? 400 : 503, {
+        error: 'Identity or application service unavailable; retry.',
+      });
+    else response.destroy();
+  }
+});
+server.requestTimeout = 10000;
+server.headersTimeout = 10000;
+
+const tls = createTlsServer(
+  {
+    key: await readFile('/tls/key.pem'),
+    cert: await readFile('/tls/cert.pem'),
+  },
+  async (request, response): Promise<void> => {
+    headers(response);
+    if (
+      request.method !== 'POST' ||
+      request.url !== '/backchannel' ||
+      request.headers.host !== `app-${config.app}.example.com:3443`
+    ) {
+      return json(response, 400, { error: 'Invalid callback endpoint.' });
+    }
+    try {
+      const fields = await body(request);
+      const tokens = fields.getAll('logout_token');
+      if (tokens.length !== 1 || !tokens[0]) throw new InvalidRequest('Missing logout token.');
+      let claims: Awaited<ReturnType<typeof logoutClaims>>;
+      try {
+        claims = await logoutClaims(tokens[0], config, fetcher);
+      } catch (error) {
+        if (error instanceof AuthorityUnavailable) throw error;
+        throw new InvalidRequest('Invalid signed logout token.');
+      }
+      await store.logout(claims.jti, claims.sid, claims.expires);
+      response.writeHead(204);
+      response.end();
+    } catch (error) {
+      console.warn('Back-channel validation or persistence failed.');
+      const unavailable = !(error instanceof InvalidRequest);
+      json(response, unavailable ? 503 : 400, {
+        error: 'Logout callback rejected or unavailable.',
+      });
+    }
+  },
+);
+tls.requestTimeout = 10000;
+server.listen(3000, '0.0.0.0');
+tls.listen(3443, '0.0.0.0');
+function stop(): void {
+  server.close((): void => {
+    tls.close((): void => {
+      void database.end();
+    });
+  });
+}
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

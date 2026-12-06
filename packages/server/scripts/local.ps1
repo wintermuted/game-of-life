@@ -1,0 +1,123 @@
+param(
+    [ValidateSet('setup','start','stop','verify')][string] $Action = 'setup',
+    [string] $StateDirectory,
+    [switch] $RemoveOwnedState
+)
+$ErrorActionPreference = 'Stop'
+$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
+$server = Join-Path $root 'packages\server'
+if (-not $StateDirectory) { $StateDirectory = Join-Path $root 'tmp\life-identity-local' }
+$state = [System.IO.Path]::GetFullPath($StateDirectory)
+$manifest = Join-Path $state 'run.json'
+$revision = '943e5daf20aad1cacf736b3020bcde49e3cb7769'
+function Run-Compose {
+    & docker compose --progress quiet --project-directory $script:source --env-file "$script:source\.env" -p $script:run.project -f "$script:source\compose.yaml" -f "$script:source\compose.examples.yaml" -f "$server\compose.identity.yaml" @args
+    if ($LASTEXITCODE -ne 0) { throw 'Task-owned Compose operation failed.' }
+}
+function Free-Port {
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    try { return $listener.LocalEndpoint.Port } finally { $listener.Stop() }
+}
+function Secret-File([string] $path) {
+    if (-not (Test-Path -LiteralPath $path)) {
+        $bytes = [byte[]]::new(48)
+        [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+        [System.IO.File]::WriteAllText($path, [Convert]::ToBase64String($bytes))
+    }
+}
+if ($Action -eq 'verify' -and -not $PSBoundParameters.ContainsKey('StateDirectory')) {
+    $state = Join-Path $root ('tmp\life-verify-' + [Guid]::NewGuid().ToString('N'))
+    $manifest = Join-Path $state 'run.json'
+}
+if ($Action -eq 'verify' -and (Test-Path -LiteralPath $manifest)) {
+    throw 'Verification requires a NEW unused StateDirectory; persistent instances will not be reset.'
+}
+if ($Action -in @('setup','verify')) {
+    if (-not (Test-Path $manifest)) {
+        New-Item -ItemType Directory -Force $state | Out-Null
+        $ports = @()
+        while ($ports.Count -lt 4) {
+            $port = Free-Port
+            if ($ports -notcontains $port) { $ports += $port }
+        }
+        $run = @{
+            project = 'life-identity-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
+            revision = $revision
+            ports = $ports
+        }
+        $run | ConvertTo-Json | Set-Content -LiteralPath $manifest
+    }
+}
+if (-not (Test-Path $manifest)) { throw 'Run setup first with this StateDirectory.' }
+$run = Get-Content -Raw $manifest | ConvertFrom-Json
+if ($run.project -notmatch '^life-identity-[a-f0-9]{12}$' -or $run.revision -ne $revision) {
+    throw 'Unrecognized state manifest; no resources touched.'
+}
+$source = Join-Path $state 'provider'
+if ($Action -in @('setup','verify') -and -not (Test-Path "$source\package.json")) {
+    $account = & gh api user --jq .login
+    if ($LASTEXITCODE -ne 0 -or $account -ne 'wintermuted') { throw 'Terminal GitHub credentials must belong to wintermuted.' }
+    New-Item -ItemType Directory -Force $source | Out-Null
+    & gh api "repos/wintermuted/player-character/tarball/$revision" > "$state\provider.tar.gz"
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned source download failed.' }
+    & tar -xzf "$state\provider.tar.gz" -C $source --strip-components=1
+    if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed.' }
+    Remove-Item -LiteralPath "$state\provider.tar.gz"
+    & "$source\scripts\setup.ps1"
+}
+if ($Action -in @('setup','verify')) {
+    foreach ($app in @('a','b')) {
+        $directory = Join-Path $state "bff\$app"
+        New-Item -ItemType Directory -Force $directory | Out-Null
+        Secret-File "$directory\runtime"
+        Secret-File "$directory\migration"
+    }
+}
+$values = @{
+    BFF_SOURCE = $server; BFF_STATE = Join-Path $state 'bff'
+    LOCAL_STATE = Join-Path $state 'identity'
+    IDENTITY_PORT = [string]$run.ports[0]; MAILPIT_PORT = [string]$run.ports[1]
+    APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
+    LIFE_STATE = $state; LIFE_PROJECT = $run.project
+}
+$old = @{}
+try {
+    foreach ($name in $values.Keys) {
+        $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+        [Environment]::SetEnvironmentVariable($name, $values[$name], 'Process')
+    }
+    if ($Action -eq 'setup') { Write-Host "Configured isolated project $($run.project)." }
+    if ($Action -in @('start','verify')) {
+        & docker info *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
+        Run-Compose run --rm --no-deps --build tls-setup
+        Run-Compose up -d --build --wait --wait-timeout 240 identity
+        Run-Compose run --rm seed-clients
+        Run-Compose up -d --build --wait --wait-timeout 240 app-a app-b
+        Write-Host "A: http://app-a.localhost:$($run.ports[2]); B: http://app-b.localhost:$($run.ports[3]); inbox: http://localhost:$($run.ports[1])"
+        if ($Action -eq 'verify') {
+            Push-Location $root
+            try {
+                & node --import tsx packages/server/scripts/verify.mjs
+                if ($LASTEXITCODE -ne 0) { throw 'Live compatibility verification failed.' }
+            } finally { Pop-Location }
+        }
+    }
+    if ($Action -eq 'stop') {
+        if ($RemoveOwnedState) { Run-Compose down --volumes } else { Run-Compose down }
+    }
+} finally {
+    try {
+        if ($Action -eq 'verify') {
+            Run-Compose down --volumes --rmi local
+            # Only these exact private subdirectories of this new run are removed.
+            foreach ($private in @($source, (Join-Path $state 'identity'), (Join-Path $state 'bff'))) {
+                if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+            }
+            Write-Host "Sanitized verification evidence: $state\evidence"
+        }
+    } finally {
+        foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }
+    }
+}

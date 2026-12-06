@@ -25,6 +25,7 @@ yarn-error.log*
 
 # temporary files
 /tmp
+packages/server/.local
 
 # Vite
 *.local

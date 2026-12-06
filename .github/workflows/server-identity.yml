@@ -1,0 +1,37 @@
+name: Validate identity BFF
+on:
+  pull_request:
+    branches: [master]
+    paths: ['packages/server/**', 'package-lock.json', '.github/workflows/server-identity.yml']
+  push:
+    branches: [master]
+    paths: ['packages/server/**', 'package-lock.json', '.github/workflows/server-identity.yml']
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci
+      - name: Typecheck server independently
+        run: npx tsc --project packages/server/tsconfig.json
+      - name: Start isolated PostgreSQL and run real storage tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d)"
+          project="life-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$project" >/dev/null 2>&1 || true; rm -rf "$state"' EXIT
+          node -e "require('fs').writeFileSync('$state/migration',require('crypto').randomBytes(48).toString('base64url'));require('fs').writeFileSync('$state/runtime',require('crypto').randomBytes(48).toString('base64url'))"
+          chmod 755 "$state"
+          docker network create "$project"
+          trap 'docker rm -f "$project" >/dev/null 2>&1 || true; docker network rm "$project" >/dev/null 2>&1 || true; rm -rf "$state"' EXIT
+          docker run -d --name "$project" --network "$project" --network-alias bff-postgres-a -e POSTGRES_USER=life_migrator -e POSTGRES_DB=life -e POSTGRES_PASSWORD_FILE=/secrets/migration -v "$state:/secrets:ro" -v "$PWD/packages/server/scripts/init-db.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro" postgres:17.7-bookworm
+          for attempt in {1..60}; do docker exec "$project" pg_isready -U life_migrator -d life && break; sleep 1; done
+          docker build -t "$project" packages/server
+          args=(--rm --network "$project" -e LOCAL_IDENTITY_TEST=1 -e PGHOST=bff-postgres-a -e PGDATABASE=life -e PGUSER=life_runtime -e PGPASSWORD_FILE=/secrets/runtime -e MIGRATION_USER=life_migrator -e MIGRATION_PASSWORD_FILE=/secrets/migration -v "$state:/secrets:ro")
+          docker run "${args[@]}" "$project" npm run migrate
+          docker run "${args[@]}" "$project" npm test

@@ -1,0 +1,21 @@
+{
+  "name": "@game-of-life/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "migrate": "tsx src/migrate.ts",
+    "test": "tsx --test src/*.spec.ts"
+  },
+  "dependencies": {
+    "jose": "6.2.18",
+    "openid-client": "6.9.1",
+    "pg": "8.23.1",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "playwright": "1.58.2"
+  }
+}
