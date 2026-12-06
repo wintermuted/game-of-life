@@ -13,7 +13,7 @@ import {
   hashToGrid,
   SavedBoardRecord,
   ForkOriginRecord,
-  type AccountBoardRecord,
+  type AccountBoardSummary,
 } from '@game-of-life/api';
 import { RulesetSelectionId, PlayPatternMetadata } from './playgroundTypes';
 import { detectRulesetSelection } from './playgroundRules';
@@ -86,7 +86,7 @@ export interface PlaygroundMetadata {
 
 export function usePlaygroundMetadata(input: {
   board: Pick<PlaygroundBoardState, 'currentPattern' | 'rules'>;
-  accountBoard?: AccountBoardRecord | null;
+  accountBoard?: AccountBoardSummary | null;
 }): PlaygroundMetadata {
   const { currentPattern, rules } = input.board;
   const { t } = useTranslation();

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { DEFAULT_RULES } from '@game-of-life/core';
@@ -8,6 +8,7 @@ import { IdentityContext } from '../../identity/useIdentity';
 import * as api from '../../identity/boards';
 import { useAccountBoards } from './useAccountBoards';
 import { AccountBoardsPanel } from './AccountBoardsPanel';
+import i18n from '../../../i18n/config';
 
 const record: AccountBoardRecord = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -20,6 +21,14 @@ const record: AccountBoardRecord = {
 };
 const snapshot = { grid: { '0,0': '#123456' }, rules: DEFAULT_RULES, rulesLocked: true };
 const apply = vi.fn();
+const identity = {
+  status: 'authenticated' as const,
+  session: { authenticated: true, app: 'a', csrf: 'csrf', userId: 'one' },
+  pending: false,
+  failed: false,
+  refresh: async (): Promise<void> => {},
+  start: async (): Promise<void> => {},
+};
 function Harness({
   owner = 'one',
   status = 'authenticated',
@@ -32,17 +41,13 @@ function Harness({
     <MemoryRouter>
       <IdentityContext.Provider
         value={{
+          ...identity,
           status,
           session: {
+            ...identity.session,
             authenticated: status === 'authenticated',
-            app: 'a',
-            csrf: 'csrf',
             userId: owner,
           },
-          pending: false,
-          failed: false,
-          refresh: async (): Promise<void> => {},
-          start: async (): Promise<void> => {},
         }}
       >
         <Panel
@@ -134,6 +139,57 @@ describe('Explicit separate account destinations', () => {
     rerender(<Harness owner="two" status="unavailable" />);
     expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
     expect(screen.queryByRole('button', { name: 'Save new account board' })).toBeNull();
+  });
+  test.each([
+    new AccountBoardError('unavailable'),
+    new AccountBoardError('session_ended'),
+    new AccountBoardError('session_changed'),
+    new DOMException('Request timed out', 'TimeoutError'),
+  ])('disconnects stale destinations after %s even when the same owner remains', async (error) => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
+    vi.spyOn(api, 'loadAccountBoard').mockResolvedValue(record);
+    const save = vi.spyOn(api, 'saveAccountBoard').mockRejectedValue(error);
+    render(<Harness />);
+    await listAndLoad();
+    const name = screen.getByLabelText('Account board name');
+    fireEvent.change(name, { target: { value: 'Unsaved name' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save again (revision 1)' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Save again/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Load Private colors' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'List account boards' })).toBeEnabled();
+    expect(name).toHaveValue('Unsaved name');
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
+  });
+  test('only caches summary fields after saving a snapshot', async () => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([]);
+    vi.spyOn(api, 'saveAccountBoard').mockResolvedValue(record);
+    const { result } = renderHook(useAccountBoards, {
+      wrapper: ({ children }) => (
+        <IdentityContext.Provider value={identity}>{children}</IdentityContext.Provider>
+      ),
+    });
+    await act(async () => result.current.list());
+    act(() => result.current.setTitle(record.title));
+    await act(async () => result.current.save(snapshot, false));
+    const { id, title, revision, updatedAt } = record;
+    expect(result.current.records).toStrictEqual([{ id, title, revision, updatedAt }]);
+  });
+  test('renders the Spanish account board controls without English fallback', async () => {
+    const previous = i18n.language;
+    try {
+      await i18n.changeLanguage('es');
+      render(<Harness />);
+      expect(
+        screen.getByRole('region', { name: 'Tableros de cuenta (desarrollo local)' }),
+      ).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Listar tableros de cuenta' })).toBeVisible();
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage(previous);
+      });
+    }
   });
   test('discards pending responses from an old account and remains inert in static mode', async () => {
     let finish: (records: AccountBoardRecord[]) => void = (): void => {};

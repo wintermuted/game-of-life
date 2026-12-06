@@ -41,7 +41,9 @@ there is no automatic account-board loading on navigation/reload.
 Account switches, session loss and authority/backend outages clear cached
 lists/update destinations, **not** the in-memory edited cells/title or browser
 originals. After reconnecting, explicitly reload to update an existing account
-record, or explicitly save a new copy. Normal page navigation/reload still
+record, or explicitly save a new copy. A failed board request can clear those
+destinations even when the same account's session is still valid.
+Normal page navigation/reload still
 has the existing editor's transient-state semantics; this slice does not add
 automatic draft persistence/offline replay. An unconfirmed save response is
 not success: list first before retrying a new save, since a committed request

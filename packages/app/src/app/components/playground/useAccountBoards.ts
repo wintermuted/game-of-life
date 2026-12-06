@@ -14,7 +14,7 @@ export interface AccountBoardsState {
   owner?: string;
   records: AccountBoardSummary[] | null;
   target: AccountBoardSummary | null;
-  editorRecord: AccountBoardRecord | null;
+  editorRecord: AccountBoardSummary | null;
   title: string;
   setTitle: Dispatch<SetStateAction<string>>;
   pending: boolean;
@@ -23,6 +23,10 @@ export interface AccountBoardsState {
   save: (snapshot: Omit<AccountBoardSnapshot, 'title'>, update: boolean) => Promise<void>;
   load: (id: string, apply: (record: AccountBoardRecord) => void) => Promise<void>;
 }
+function summarize({ id, title, revision, updatedAt }: AccountBoardRecord): AccountBoardSummary {
+  return { id, title, revision, updatedAt };
+}
+
 export function useAccountBoards(): AccountBoardsState {
   const identity = useIdentity();
   const owner =
@@ -32,7 +36,7 @@ export function useAccountBoards(): AccountBoardsState {
   const request = useRef<AbortController | null>(null);
   const [records, setRecords] = useState<AccountBoardSummary[] | null>(null);
   const [target, setTarget] = useState<(AccountBoardSummary & { owner: string }) | null>(null);
-  const [editorRecord, setEditorRecord] = useState<AccountBoardRecord | null>(null);
+  const [editorRecord, setEditorRecord] = useState<AccountBoardSummary | null>(null);
   const [title, setTitle] = useState('');
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -68,7 +72,12 @@ export function useAccountBoards(): AccountBoardsState {
     } catch (error) {
       if (controller.signal.aborted || scope.current !== owner) return;
       console.warn('Account board operation failed.');
-      setMessage(error instanceof AccountBoardError ? error.code : 'unavailable');
+      const code = error instanceof AccountBoardError ? error.code : 'unavailable';
+      if (code === 'unavailable' || code === 'session_ended' || code === 'session_changed') {
+        setRecords(null);
+        setTarget(null);
+      }
+      setMessage(code);
       void identity.refresh();
     } finally {
       if (request.current === controller) {
@@ -92,10 +101,11 @@ export function useAccountBoards(): AccountBoardsState {
       (user, signal) =>
         saveAccountBoard(user, captured, signal, update ? (selected ?? undefined) : undefined),
       (result) => {
-        setTarget({ ...result, owner: owner! });
-        if (editorRecord) setEditorRecord(result);
+        const summary = summarize(result);
+        setTarget({ ...summary, owner: owner! });
+        if (editorRecord) setEditorRecord(summary);
         setRecords((previous) =>
-          previous ? [result, ...previous.filter((entry) => entry.id !== result.id)] : previous,
+          previous ? [summary, ...previous.filter((entry) => entry.id !== summary.id)] : previous,
         );
       },
       'saved',
@@ -106,9 +116,10 @@ export function useAccountBoards(): AccountBoardsState {
       (user, signal) => loadAccountBoard(user, id, signal),
       (result) => {
         apply(result);
-        setEditorRecord(result);
-        setTarget({ ...result, owner: owner! });
-        setTitle(result.title);
+        const summary = summarize(result);
+        setEditorRecord(summary);
+        setTarget({ ...summary, owner: owner! });
+        setTitle(summary.title);
       },
       'loaded',
     );
