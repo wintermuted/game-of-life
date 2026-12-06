@@ -28,6 +28,10 @@ jobs:
       - run: npm ci
       - name: Install Chromium and browser dependencies
         run: npx --no-install playwright install --with-deps chromium
+      - name: Match non-root container users to owned runner mounts
+        run: |
+          echo "LOCAL_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "LOCAL_GID=$(id -g)" >> "$GITHUB_ENV"
       - name: Verify real provider, durable BFF and React workflows
         shell: pwsh
         env:

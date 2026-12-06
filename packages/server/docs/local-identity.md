@@ -166,7 +166,11 @@ maintainer branch after reviewing the code, never via `pull_request_target`.
 
 CI uses `-Ci` only with disposable verification, applying
 `compose.identity.ci.yaml` for Linux host-to-Vite access. Local Docker Desktop
-resolution and persistent manual environments are unchanged. A 30-minute job
+resolution and persistent manual environments are unchanged. CI pre-creates
+its provider bind mounts and runs certificate/client provisioning and both
+BFFs as the runner's non-root UID/GID, preserving owner-only client-secret
+and private-key permissions and cleanup without privileged deletion.
+A 30-minute job
 timeout bounds the run; normal success/failure cleanup removes its own private
 source, keys, containers and volumes. Runner destruction also isolates timeout
 or cancellation leftovers. Only the sanitized `evidence/` screenshots/results

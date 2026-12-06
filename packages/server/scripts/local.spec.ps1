@@ -34,6 +34,11 @@ if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning fai
 function docker {
     $global:lifeFixture.dockerCalls += ,@($args)
     if ($args -contains 'compose') {
+        if ($env:LIFE_CI -eq '1') {
+            foreach ($directory in @('tls','clients')) {
+                Assert ([System.IO.Directory]::Exists((Join-Path $env:LOCAL_STATE $directory))) 'CI must pre-create runner-owned provider mounts.'
+            }
+        }
         for ($index = 0; $index -lt $args.Count - 1; $index++) {
             if ($args[$index] -in @('--env-file','-f')) {
                 Assert ([System.IO.File]::Exists($args[$index + 1])) 'Native Compose file paths must exist.'

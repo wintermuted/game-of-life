@@ -1,9 +1,15 @@
 # Linux runners need an explicit route from the BFF containers to host Vite.
 # Keep Docker Desktop's native host resolution unchanged in local runs.
 services:
+  tls-setup:
+    user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
+  seed-clients:
+    user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
   app-a:
+    user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
   app-b:
+    user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
     extra_hosts:
       - 'host.docker.internal:host-gateway'

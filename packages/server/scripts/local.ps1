@@ -81,6 +81,11 @@ try {
         & (Join-Path $source 'scripts\setup.ps1')
     }
     if ($Action -in @('setup','verify')) {
+        if ($Ci) {
+            foreach ($directory in @('identity\tls','identity\clients')) {
+                New-Item -ItemType Directory -Force (Join-Path $state $directory) | Out-Null
+            }
+        }
         foreach ($app in @('a','b')) {
             $directory = Join-Path $state "bff\$app"
             New-Item -ItemType Directory -Force $directory | Out-Null
