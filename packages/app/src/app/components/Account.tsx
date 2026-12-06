@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useIdentity } from '../identity/IdentityContext';
+import { useIdentity } from '../identity/useIdentity';
 
 export default function Account({ signOut = false }: { signOut?: boolean }): React.JSX.Element {
   const { t } = useTranslation();

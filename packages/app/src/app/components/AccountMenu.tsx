@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { CircleUserRound, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useIdentity } from '../identity/IdentityContext';
+import { useIdentity } from '../identity/useIdentity';
 
 export default function AccountMenu(): React.JSX.Element {
   const { t } = useTranslation();

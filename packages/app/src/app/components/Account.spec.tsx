@@ -64,17 +64,14 @@ describe('Account session presentation', () => {
     );
     renderAccount();
     expect(await screen.findByText('app-user-id')).toBeVisible();
-    expect(screen.getByRole('menuitem', { name: 'Account', exact: true })).toHaveAttribute(
-      'href',
-      '/account',
-    );
+    expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
     expect(screen.getByRole('menuitem', { name: 'Local profile' })).toHaveAttribute(
       'href',
       '/profile',
     );
     expect(screen.getByText(/No email or profile details/)).toBeVisible();
     expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
   test('shows unavailable without sign-in claims and recovers through session check', async () => {
@@ -87,7 +84,7 @@ describe('Account session presentation', () => {
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('could not be checked');
     expect(screen.getByText('Account unavailable')).toBeVisible();
-    expect(screen.queryByRole('menuitem', { name: 'Sign out', exact: true })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Sign out' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign in with Player Character' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Check session' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Signed in'));
@@ -102,7 +99,7 @@ describe('Account session presentation', () => {
       .mockResolvedValueOnce(session(false));
     vi.stubGlobal('fetch', fetcher);
     renderAccount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out', exact: true }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be completed');
     expect(screen.getByRole('status')).toHaveTextContent('No active Game of Life session');
   });

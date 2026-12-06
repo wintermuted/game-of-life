@@ -1,43 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import {
-  localIdentityEnabled,
-  readSession,
-  startIdentityFlow,
-  type IdentitySession,
-} from './session';
-
-type IdentityStatus = 'disabled' | 'loading' | 'anonymous' | 'authenticated' | 'unavailable';
-interface IdentityState {
-  status: IdentityStatus;
-  session?: IdentitySession;
-  pending: boolean;
-  failed: boolean;
-}
-interface IdentityContextValue extends IdentityState {
-  refresh: () => Promise<void>;
-  start: (action: 'login' | 'logout') => Promise<void>;
-}
-const initial: IdentityState = {
-  status: localIdentityEnabled ? 'loading' : 'disabled',
-  pending: false,
-  failed: false,
-};
-const IdentityContext = createContext<IdentityContextValue>({
-  ...initial,
-  refresh: async (): Promise<void> => {},
-  start: async (): Promise<void> => {},
-});
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { localIdentityEnabled, readSession, startIdentityFlow } from './session';
+import { IdentityContext, initialIdentityState, type IdentityState } from './useIdentity';
 
 export function IdentityProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [state, setState] = useState<IdentityState>(initial);
+  const [state, setState] = useState<IdentityState>(initialIdentityState);
   const request = useRef<AbortController | null>(null);
   const busy = useRef(false);
   const refresh = useCallback(async (): Promise<void> => {
@@ -96,8 +62,4 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
       {children}
     </IdentityContext.Provider>
   );
-}
-
-export function useIdentity(): IdentityContextValue {
-  return useContext(IdentityContext);
 }
