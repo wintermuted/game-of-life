@@ -394,7 +394,7 @@ try {
   const missedSid = sessionRows('b', missedCookie)[0].sid;
   compose('stop', 'app-b');
   await logout(page);
-  compose('start', '--wait', '--wait-timeout', '90', 'app-b');
+  compose('up', '-d', '--no-deps', '--wait', '--wait-timeout', '90', 'app-b');
   await poll(async () =>
     assert.equal(
       db('b', 'SELECT count(*)::int AS count FROM app_sessions WHERE sid=$1', [missedSid])[0].count,

@@ -46,8 +46,10 @@ Its development-only React integration adds account navigation, session feedback
 sign-in and provider-confirmed logout while preserving anonymous play,
 browser-local board APIs and static deployment. Identity remains disabled for
 Pages/Storybook/production previews; no board cloud operations are included.
-See the guide for the explicit local setup. Server validation has its own CI workflow; the browser coverage badge
-continues to cover the existing browser/game packages.
+See the guide for explicit local setup and the read-only provider secret required
+by CI. Server validation and real-provider browser E2E have separate CI workflows;
+the browser coverage badge continues to report unit coverage for the existing
+browser/game packages.
 
 This project is organized as an **NX monorepo** with npm workspaces:
 
