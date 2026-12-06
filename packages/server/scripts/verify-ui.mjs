@@ -64,20 +64,24 @@ export async function verifyUi({
     });
     const route = originalApp ? 'sign-out' : 'account';
     const heading = originalApp ? /^sign out$/i : /^account$/i;
-    await reference.goto(vite.resolvedUrls.local[0] + route);
-    await reference.getByRole('heading', { name: heading }).waitFor();
-    await reference.screenshot({
-      path: join(evidence, originalApp ? 'before-sign-out.png' : 'static-account.png'),
-    });
     const referenceRequests = [];
     reference.on('request', (request) => {
       if (/^\/api\/(?:session|boards)/.test(new URL(request.url()).pathname))
         referenceRequests.push(request.url());
     });
-    await reference.reload();
-    await reference.getByRole('heading', { name: heading }).waitFor();
-    await reference.goto(vite.resolvedUrls.local[0] + 'play?mode=edit');
-    await reference.getByRole('main').waitFor();
+    // Chromium can drop the first module fetches when Docker changes the runner network.
+    // Retry only static navigation; keep recording API traffic across every attempt.
+    await poll(async () => {
+      await reference.goto(vite.resolvedUrls.local[0] + route, { timeout: 5000 });
+      await reference.getByRole('heading', { name: heading }).waitFor({ timeout: 5000 });
+    });
+    await reference.screenshot({
+      path: join(evidence, originalApp ? 'before-sign-out.png' : 'static-account.png'),
+    });
+    await poll(async () => {
+      await reference.goto(vite.resolvedUrls.local[0] + 'play?mode=edit', { timeout: 5000 });
+      await reference.getByRole('main').waitFor({ timeout: 5000 });
+    });
     await reference.screenshot({ path: join(evidence, 'boards-before-browser-only.png') });
     assert.deepEqual(referenceRequests, []);
     await vite.close();
