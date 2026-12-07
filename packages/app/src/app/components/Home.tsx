@@ -1,4 +1,8 @@
 import type * as React from 'react';
+import { useRef } from 'react';
+import { AccountBoardError, type AccountBoardSnapshot } from '@game-of-life/api';
+import { useAccountBoards } from './playground/useAccountBoards';
+import { AccountBoardsPanel } from './playground/AccountBoardsPanel';
 import { useBoardNotifications } from './playground/useBoardNotifications';
 import { usePlaygroundBoard } from './playground/usePlaygroundBoard';
 import { usePlaygroundMetadata } from './playground/usePlaygroundMetadata';
@@ -26,11 +30,19 @@ import { BoardPopularityDialog } from './playground/BoardPopularityDialog';
 function Home(): React.JSX.Element {
   const notifications = useBoardNotifications();
   const board = usePlaygroundBoard();
-  const metadata = usePlaygroundMetadata({ board });
+  const accountBoards = useAccountBoards();
+  const accountBoard = accountBoards.editorRecord;
+  const metadata = usePlaygroundMetadata({ board, accountBoard });
   const playback = useSimulationPlayback({ board, metadata, notifications });
   const ruleActions = usePlaygroundRules({ board, metadata, notifications });
   const social = useBoardSocial({ metadata, notifications });
-  const persistence = useBoardPersistence({ board, metadata, social, notifications });
+  const persistence = useBoardPersistence({
+    board,
+    metadata,
+    social,
+    notifications,
+    accountBoard: Boolean(accountBoard),
+  });
   const presentation = useBoardPresentation({ notifications });
   const editing = useBoardEditing({ board, metadata, playback, presentation, notifications });
   const transitions = useBoardTransitions({ board, metadata, playback, editing, notifications });
@@ -45,18 +57,47 @@ function Home(): React.JSX.Element {
   });
   usePlaygroundShortcuts({ board, playback, editing, stamp, transitions, notifications });
   const diagnostics = useBoardDiagnostics({ board, metadata });
+  const liveBoard = useRef(board);
+  liveBoard.current = board;
+  function snapshot(): Omit<AccountBoardSnapshot, 'title'> {
+    const current = liveBoard.current;
+    return {
+      grid: current.getGame().getStatus(),
+      rules: current.rules,
+      rulesLocked: current.isRulesLocked,
+    };
+  }
+  async function loadAccountBoard(id: string): Promise<void> {
+    const before = JSON.stringify(snapshot());
+    await accountBoards.load(id, (record) => {
+      if (before !== JSON.stringify(snapshot())) throw new AccountBoardError('editor_changed');
+      playback.stopGame(false);
+      playback.resetBoardStateOverlayState();
+      editing.resetEditingHistory();
+      board.updateRules(structuredClone(record.rules));
+      board.setIsRulesLocked(record.rulesLocked);
+      board.replacePattern(structuredClone(record.grid));
+      board.setIsEditMode(true);
+      // Account records are loaded explicitly, never auto-loaded or mixed into local source IDs.
+      window.history.replaceState({}, '', '/play?mode=edit');
+    });
+  }
   return (
     <div className="App">
-      <PlaygroundHeader
-        board={board}
-        metadata={metadata}
-        persistence={persistence}
-        social={social}
-        diagnostics={diagnostics}
-      />
+      <AccountBoardsPanel storage={accountBoards} snapshot={snapshot} onLoad={loadAccountBoard} />
+      {!accountBoard && (
+        <PlaygroundHeader
+          board={board}
+          metadata={metadata}
+          persistence={persistence}
+          social={social}
+          diagnostics={diagnostics}
+        />
+      )}
 
       <div className="wm-sidebar-layout wm-sidebar-layout-stretch playground-content-row">
         <PlaygroundInfoPanel
+          accountBoard={Boolean(accountBoard)}
           board={board}
           metadata={metadata}
           playback={playback}

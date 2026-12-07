@@ -442,6 +442,7 @@ try {
     page,
     second,
     apps,
+    inbox,
     compose,
     poll,
     evidence,
@@ -472,6 +473,8 @@ try {
   const failedUrl = new URL(page.url());
   console.error('Failed page:', failedUrl.origin + failedUrl.pathname);
   console.error('Visible diagnostic:', (await page.locator('body').innerText()).slice(0, 800));
+  // BFF logs contain fixed error categories/statuses, not provider tokens or credentials.
+  console.error('BFF failure categories:', compose('logs', '--tail', '20', 'app-a'));
   await writeFile(
     join(evidence, 'results.json'),
     JSON.stringify(

@@ -3,12 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
+import { verifyBoards } from './verify-boards.mjs';
 
 export async function verifyUi({
   browser,
   page,
   second,
   apps,
+  inbox,
   compose,
   poll,
   evidence,
@@ -62,17 +64,25 @@ export async function verifyUi({
     });
     const route = originalApp ? 'sign-out' : 'account';
     const heading = originalApp ? /^sign out$/i : /^account$/i;
-    await reference.goto(vite.resolvedUrls.local[0] + route);
-    await reference.getByRole('heading', { name: heading }).waitFor();
+    const referenceRequests = [];
+    reference.on('request', (request) => {
+      if (/^\/api\/(?:session|boards)/.test(new URL(request.url()).pathname))
+        referenceRequests.push(request.url());
+    });
+    // Chromium can drop the first module fetches when Docker changes the runner network.
+    // Retry only static navigation; keep recording API traffic across every attempt.
+    await poll(async () => {
+      await reference.goto(vite.resolvedUrls.local[0] + route, { timeout: 5000 });
+      await reference.getByRole('heading', { name: heading }).waitFor({ timeout: 5000 });
+    });
     await reference.screenshot({
       path: join(evidence, originalApp ? 'before-sign-out.png' : 'static-account.png'),
     });
-    const referenceRequests = [];
-    reference.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/api/session') referenceRequests.push(request.url());
+    await poll(async () => {
+      await reference.goto(vite.resolvedUrls.local[0] + 'play?mode=edit', { timeout: 5000 });
+      await reference.getByRole('main').waitFor({ timeout: 5000 });
     });
-    await reference.reload();
-    await reference.getByRole('heading', { name: heading }).waitFor();
+    await reference.screenshot({ path: join(evidence, 'boards-before-browser-only.png') });
     assert.deepEqual(referenceRequests, []);
     await vite.close();
 
@@ -123,6 +133,7 @@ export async function verifyUi({
     await page.waitForURL(apps.a + '/play/select');
     await page.goto(apps.a + '/play');
     await page.getByRole('main').waitFor();
+    assert.equal(await page.evaluate(async () => (await fetch('/api/boards')).status), 401);
     const storage = await page.evaluate(() => ({
       local: Object.fromEntries(Object.entries(localStorage)),
       session: Object.fromEntries(Object.entries(sessionStorage)),
@@ -179,6 +190,14 @@ export async function verifyUi({
     pass(
       'React account feedback distinguished real authority outage and recovered the surviving durable session.',
     );
+    await verifyBoards({ browser, page, second, apps, inbox, compose, poll, evidence, pass });
+    await page.goto(apps.a + '/account');
+    await page.evaluate(({ local, session }) => {
+      localStorage.clear();
+      sessionStorage.clear();
+      for (const [key, value] of Object.entries(local)) localStorage.setItem(key, value);
+      for (const [key, value] of Object.entries(session)) sessionStorage.setItem(key, value);
+    }, storage);
 
     // JSON mutations retain the same exact Origin, CSRF and return-path guards.
     async function request(path, options = {}) {

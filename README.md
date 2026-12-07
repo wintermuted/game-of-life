@@ -43,9 +43,12 @@ PR preview coverage badges remain isolated from the production badge.
 The opt-in [local identity BFF](packages/server/docs/local-identity.md) runs
 independently with PostgreSQL and the shared Player Character provider.
 Its development-only React integration adds account navigation, session feedback,
-sign-in and provider-confirmed logout while preserving anonymous play,
+sign-in, provider-confirmed logout and explicit private account-board
+save/list/load with optimistic revisions while preserving anonymous play,
 browser-local board APIs and static deployment. Identity remains disabled for
-Pages/Storybook/production previews; no board cloud operations are included.
+Pages/Storybook/production previews. Account storage is entirely local
+PostgreSQL development; browser boards are never automatically imported or
+synchronized, and no cloud deployment is included.
 See the guide for explicit local setup and the read-only provider secret required
 by CI. Server validation and real-provider browser E2E have separate CI workflows;
 the browser coverage badge continues to report unit coverage for the existing

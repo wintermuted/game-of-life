@@ -13,6 +13,7 @@ import {
   hashToGrid,
   SavedBoardRecord,
   ForkOriginRecord,
+  type AccountBoardSummary,
 } from '@game-of-life/api';
 import { RulesetSelectionId, PlayPatternMetadata } from './playgroundTypes';
 import { detectRulesetSelection } from './playgroundRules';
@@ -28,10 +29,10 @@ import { getDescriptiveTags } from '../../util/patternMetadata';
 import type { Dispatch, SetStateAction } from 'react';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 export interface PlaygroundMetadata {
-  currentPatternMetadata: PlayPatternMetadata;
+  currentPatternMetadata: PlayPatternMetadata | undefined;
   isSystemPattern: boolean;
   currentBoardId: string | null;
-  savedBoardForCurrent: SavedBoardRecord;
+  savedBoardForCurrent: SavedBoardRecord | undefined;
   savedBoardForRoute: SavedBoardRecord | undefined;
   isUnsavedEditableBoard: boolean;
   selectedRulesetId: RulesetSelectionId;
@@ -85,6 +86,7 @@ export interface PlaygroundMetadata {
 
 export function usePlaygroundMetadata(input: {
   board: Pick<PlaygroundBoardState, 'currentPattern' | 'rules'>;
+  accountBoard?: AccountBoardSummary | null;
 }): PlaygroundMetadata {
   const { currentPattern, rules } = input.board;
   const { t } = useTranslation();
@@ -115,17 +117,19 @@ export function usePlaygroundMetadata(input: {
 
   const storedProfileName = getStoredProfileUser().name || t('playground.youUserLabel');
 
-  const currentPatternHash = getPatternHashFromURL();
+  const currentPatternHash = input.accountBoard ? null : getPatternHashFromURL();
 
   const currentGridHash = currentPatternHash || encodeGridToBase64(currentPattern);
 
-  const currentBoardId = getBoardIdFromURL();
+  const currentBoardId = input.accountBoard ? null : getBoardIdFromURL();
 
   const activeForkRecord = currentBoardId ? getForkOrigin(currentBoardId) : null;
 
-  const effectivePatternHash = activeForkRecord?.hash ?? currentBoardId ?? currentGridHash;
+  const effectivePatternHash = input.accountBoard
+    ? `account:${input.accountBoard.id}`
+    : (activeForkRecord?.hash ?? currentBoardId ?? currentGridHash);
 
-  const savedBoards = getSavedBoards();
+  const savedBoards = input.accountBoard ? [] : getSavedBoards();
 
   const savedBoardsByBoardId = savedBoards.reduce<
     Record<string, ReturnType<typeof getSavedBoards>[number]>
@@ -144,7 +148,7 @@ export function usePlaygroundMetadata(input: {
 
   const savedBoardTags = savedBoardForCurrent?.tags ?? [];
 
-  const catalogPatternName = getCatalogPatternNameFromURL();
+  const catalogPatternName = input.accountBoard ? null : getCatalogPatternNameFromURL();
 
   const catalogPatternMetadata = catalogPatternName
     ? Object.values(knownPatternMetadataByHash).find(
@@ -152,23 +156,25 @@ export function usePlaygroundMetadata(input: {
       )
     : undefined;
 
-  const currentPatternMetadata = activeForkRecord
-    ? {
-        hash: activeForkRecord.hash,
-        name:
-          getSavedTemplateNames()[activeForkRecord.hash] ||
-          activeForkRecord.forkedPatternTitle ||
-          `${activeForkRecord.parentTitle} (${t('playground.forkSuffix')})`,
-        category:
-          knownPatternMetadataByHash[activeForkRecord.parentHash]?.category ??
-          t('playground.categoryUnknown'),
-        source: 'user' as const,
-        creatorName: activeForkRecord.forkerName || storedProfileName,
-        favoriteCount: 0,
-        forkCount: getForkOrigins().filter((entry) => entry.parentHash === activeForkRecord.hash)
-          .length,
-      }
-    : (catalogPatternMetadata ?? knownPatternMetadataByHash[effectivePatternHash]);
+  const currentPatternMetadata = input.accountBoard
+    ? undefined
+    : activeForkRecord
+      ? {
+          hash: activeForkRecord.hash,
+          name:
+            getSavedTemplateNames()[activeForkRecord.hash] ||
+            activeForkRecord.forkedPatternTitle ||
+            `${activeForkRecord.parentTitle} (${t('playground.forkSuffix')})`,
+          category:
+            knownPatternMetadataByHash[activeForkRecord.parentHash]?.category ??
+            t('playground.categoryUnknown'),
+          source: 'user' as const,
+          creatorName: activeForkRecord.forkerName || storedProfileName,
+          favoriteCount: 0,
+          forkCount: getForkOrigins().filter((entry) => entry.parentHash === activeForkRecord.hash)
+            .length,
+        }
+      : (catalogPatternMetadata ?? knownPatternMetadataByHash[effectivePatternHash]);
 
   useEffect(() => {
     ensureSeededSocialData(
@@ -197,11 +203,12 @@ export function usePlaygroundMetadata(input: {
 
   const savedTitle = savedTemplateNames[effectivePatternHash];
 
-  const isUnsavedDraftBoard = !currentBoardId && !savedTitle;
+  const isUnsavedDraftBoard = !input.accountBoard && !currentBoardId && !savedTitle;
 
   const isUnsavedEditableBoard = isUnsavedDraftBoard && !isSystemPattern;
 
   const canManageGameRules = Boolean(
+    input.accountBoard ||
     activeForkRecord ||
     savedBoardForRoute ||
     savedBoardForCurrent ||
@@ -224,9 +231,11 @@ export function usePlaygroundMetadata(input: {
 
   const unsavedBoardDefaultName = `${storedProfileName}'s New Game - ${todayLabel}`;
 
-  const headerTitle = isUnsavedEmptyBoard
-    ? unsavedBoardDefaultName
-    : savedTitle || currentPatternMetadata?.name || presetTitle || unsavedBoardDefaultName;
+  const headerTitle =
+    input.accountBoard?.title ||
+    (isUnsavedEmptyBoard
+      ? unsavedBoardDefaultName
+      : savedTitle || currentPatternMetadata?.name || presetTitle || unsavedBoardDefaultName);
 
   const uncategorizedCategory = t('playground.categoryUncategorized');
 

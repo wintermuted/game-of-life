@@ -15,11 +15,13 @@ export function transport(settings: Settings): typeof fetch {
     }
     const local = process.env.LOCAL_IDENTITY_TEST === '1';
     const target = local ? new URL(url.pathname + url.search, 'http://identity:3000') : url;
-    return fetch(target, {
+    const response = await fetch(target, {
       ...init,
       redirect: 'manual',
       signal: init?.signal ?? AbortSignal.timeout(5000),
     });
+    if (!response.ok) console.warn('Authority HTTP request failed.', { status: response.status });
+    return response;
   };
 }
 

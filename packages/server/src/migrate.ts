@@ -10,15 +10,22 @@ try {
     'CREATE TABLE IF NOT EXISTS schema_migrations (version integer PRIMARY KEY)',
   );
   await connection.query('GRANT SELECT ON schema_migrations TO life_runtime');
-  const result = await connection.query('SELECT version FROM schema_migrations WHERE version = 1');
-  if (!result.rowCount) {
-    await connection.query(
-      await readFile(new URL('../migrations/001-identity.sql', import.meta.url), 'utf8'),
+  for (const [version, file] of [
+    [1, '001-identity.sql'],
+    [2, '002-boards.sql'],
+  ] as const) {
+    const result = await connection.query(
+      'SELECT version FROM schema_migrations WHERE version=$1',
+      [version],
     );
-    await connection.query('INSERT INTO schema_migrations VALUES (1)');
+    if (result.rowCount) continue;
+    await connection.query(
+      await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8'),
+    );
+    await connection.query('INSERT INTO schema_migrations VALUES ($1)', [version]);
   }
   await connection.query('COMMIT');
-  console.log('BFF migration 1 ready.');
+  console.log('BFF migrations 1-2 ready.');
 } catch (error) {
   await connection.query('ROLLBACK');
   throw error;

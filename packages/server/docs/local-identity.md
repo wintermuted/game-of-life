@@ -8,10 +8,94 @@ fabricated email, provider profile, or business permission. The local profile
 is explicitly separate from the signed-in account.
 
 Anonymous play and synchronous `packages/api/src/browserStorage.ts` remain
-unchanged. No remote boards, import, sync, social login or hosted deployment
-are introduced. Pages, Storybook and production previews never enable identity:
+unchanged. Explicit private **account boards** are now available through this
+local BFF/PostgreSQL harness; there is no import, sync, social login or hosted
+deployment. Pages, Storybook and production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
+
+## Explicit account boards
+
+Open `/play` through the printed BFF URL. The account-board section offers
+**Save new account board**, **List account boards** and a confirmed **Load**.
+Signing in never reads, imports or uploads browser boards automatically.
+The existing browser Save, local library, drafts and storage-mode APIs remain
+synchronous and independent. Static targets do not call board/session APIs.
+
+The smallest saved snapshot is the current grid (including cell colors), full
+game rules/custom life-like profile, rules-lock state and an explicitly entered
+title. It is not a simulation history, local social/profile record, fork,
+favorite, category/tag catalog entry or publication. No sample creator is
+attached to account records. Records are private to the immutable BFF-local
+account mapping; there is no public visibility switch.
+
+After a successful save/load, **Save again (revision N)** updates that exact
+account destination. A concurrent update returns **409 revision_conflict**;
+neither the newer server original nor the editor is overwritten. List and
+explicitly load the newer revision (replacing unsaved edits only after
+confirmation), or explicitly save a new copy. Saving never resets edited
+cells. Loading checks that the editor did not change during the request.
+Successful load enters edit mode and clears local source IDs from the URL;
+there is no automatic account-board loading on navigation/reload.
+
+Account switches, session loss and authority/backend outages clear cached
+lists/update destinations, **not** the in-memory edited cells/title or browser
+originals. After reconnecting, explicitly reload to update an existing account
+record, or explicitly save a new copy. A failed board request can clear those
+destinations even when the same account's session is still valid.
+Normal page navigation/reload still
+has the existing editor's transient-state semantics; this slice does not add
+automatic draft persistence/offline replay. An unconfirmed save response is
+not success: list first before retrying a new save, since a committed request
+may have lost its response. No mutation is automatically retried.
+
+### Board API and migration
+
+Migration **2**, `002-boards.sql`, adds owned JSONB snapshots, random UUID board
+IDs, integer revisions and database timestamps. Apply it using the existing
+migration service before starting the BFF; `/health` checks version 2. The
+migration runner is transactional/advisory-locked and safely rerunnable.
+Existing identity mappings/sessions and browser data are not migrated or
+rewritten. Runtime cannot change owners, delete boards or modify schema.
+
+`GET /api/boards` returns summaries `{ id, title, revision, updatedAt }`.
+`GET /api/boards/:id` returns the complete snapshot plus those server fields.
+`POST /api/boards` takes `{ snapshot: { title, grid, rules, rulesLocked } }`
+and returns 201/revision 1. `PUT /api/boards/:id` takes
+`{ snapshot, revision }` and returns 200 with the incremented revision.
+All operations authorize with the current server session's immutable
+`userId`, never a browser owner or provider token. Missing/other-owner records
+both return 404. Every request introspects the opaque authority token.
+
+Authenticated `/api/session` now returns the session-bound CSRF value and sets
+its browser cookie. Board requests send it in `X-CSRF-Token`; mutations also
+require exact Origin and JSON. An old session's CSRF is rejected after account
+switching, including GETs, preventing old-account requests from being admitted
+under a new cookie. The adapter checks authority before and after the request
+and discards switched-account results. Existing login/logout form checks remain.
+All responses are no-store. Inactive sessions return 401; mismatched
+Origin/CSRF returns 403; malformed snapshots return 400; dependencies return
+503 without silently admitting anonymous access.
+
+The JSON request buffer has an **8 MB (8 MiB) safety boundary**, not a board/cell
+quota. Measured current catalog snapshots peak at about 6.9 KB (309 cells);
+a colored 100,000-cell snapshot with large coordinates measured about 2.5 MB.
+Eight MiB permits several-fold headroom above that stress shape while bounding
+buffering/JSON parsing within the existing 10-second request and bounded
+PostgreSQL timeouts. There are no user-facing board-count quotas or separate
+cell/title caps. Over-bound requests return 413 before persistence. Serialized
+coordinate, color and complete rules shapes are validated without truncation.
+
+`local.ps1 verify` includes focused real-PostgreSQL store/API/privilege tests,
+actual React save/list/load, concurrent-device revision conflict, provider/BFF/
+database restarts and outages, migration rerun, two separately registered real
+accounts, shared-cookie switching and local source/draft preservation.
+The pinned provider and task-owned cleanup contract below are unchanged.
+The dense board verification phases are separated by a 61-second quiet window
+to respect the real provider's 100-introspections-per-60-seconds policy.
+Provider limits and authoritative admission remain unchanged; the verifier
+does not retry mutations. Real throttling is an explicit unavailable response,
+not anonymous access or a successful save; recheck after the authority recovers.
 
 ## Source and protocol contract
 
@@ -153,7 +237,8 @@ a manual dispatch option. It installs Chromium, provisions the pinned real
 provider, inbox, separate PostgreSQL databases and both BFFs, then exercises
 registration/verification, login/consent, SSO, restart persistence, callback
 security, confirmed logout/device isolation, and React anonymous/account/outage
-flows with local storage preservation. CI also checks the current static
+flows with local storage preservation, plus the explicit private-board matrix
+described above. CI also checks the current static
 account route makes no session requests; historical before screenshots remain
 local PR evidence rather than a dependency on an old commit in CI.
 Browser Back/BFCache recovery remains
@@ -241,6 +326,25 @@ public tunnels, callback SSRF relaxation or TLS disabling is introduced.
 Certificate expiry requires a fresh harness/project.
 
 ## Verification evidence
+
+### Authenticated board storage, 2026-12-06
+
+The board-storage working tree based on merged master
+`be0d079bcccf1f608eb2c50fc458cb6b8f7a6275` passed the full real-provider/
+PostgreSQL/BFF/React verifier in disposable project `life-identity-9bcb369f070e`.
+It verified explicit save/list/load, colored cells/custom rules/lock restoration,
+atomic stale-revision rejection, bidirectional two-account read/update denial,
+actual edited-grid retention through account switches and authority/database
+outages, restart retention, migration rerun, local originals/drafts, anonymous
+play/static mode and provider-confirmed logout. Real PostgreSQL tests also
+accepted the exact request boundary and returned 413 for over-bound chunked input.
+All 38 focused editor/account tests and four existing browser-storage tests passed.
+The dense verifier respected unchanged provider limits and waited for the new
+authoritative session response before acting after shared-cookie switches.
+Owned containers, volumes, private source, keys and credentials were removed;
+sanitized before/after desktop/mobile screenshots and `results.json` remained in
+`tmp/life-board-verify-final-20261206/evidence`. No hosted/offline/sync acceptance
+or local lint/typecheck/build is claimed.
 
 ### React integration, 2026-12-06
 

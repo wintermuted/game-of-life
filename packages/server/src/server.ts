@@ -5,6 +5,7 @@ import * as oidc from 'openid-client';
 import { settings, pool } from './config.js';
 import { Store, opaque, type Session } from './store.js';
 import { localUiOrigin, proxyLocalUi } from './local-ui.js';
+import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
 import {
   active,
   configuration,
@@ -17,6 +18,7 @@ const config = await settings();
 const uiOrigin = localUiOrigin();
 const database = pool();
 const store = new Store(database, config);
+const boards = new BoardStore(database);
 const fetcher = transport(config);
 const provider = await configuration(config, fetcher);
 const origin = new URL(config.origin);
@@ -100,12 +102,18 @@ const server = createServer(async (request, response): Promise<void> => {
   headers(response);
   try {
     if (request.url === '/health' && request.method === 'GET') {
-      await database.query('SELECT version FROM schema_migrations WHERE version=1');
+      const ready = await database.query('SELECT version FROM schema_migrations WHERE version=2');
+      if (!ready.rowCount) return json(response, 503, { error: 'Board migration unavailable.' });
       return json(response, 200, { status: 'ready' });
     }
     if (request.headers.host !== origin.host)
       return json(response, 400, { error: 'Unexpected app host.' });
     const url = new URL(request.url ?? '/', config.origin);
+    if (url.pathname === '/api/boards' || url.pathname.startsWith('/api/boards/')) {
+      return await boardRequest(request, response, config.origin, boards, () =>
+        protectedSession(request),
+      );
+    }
     if (request.method === 'POST' && ['/login', '/logout'].includes(url.pathname)) {
       const fields = await body(request);
       const jar = cookies(request);
@@ -225,7 +233,7 @@ const server = createServer(async (request, response): Promise<void> => {
       const session = await protectedSession(request);
       if (!session) cookie(response, sessionCookie, '', 0);
       if (url.pathname === '/api/session') {
-        const csrf = cookies(request).get(csrfCookie) || opaque();
+        const csrf = session?.csrf || cookies(request).get(csrfCookie) || opaque();
         cookie(response, csrfCookie, csrf, 600);
         return json(response, session ? 200 : 401, {
           authenticated: Boolean(session),
@@ -278,10 +286,16 @@ const server = createServer(async (request, response): Promise<void> => {
     }
     json(response, 404, { error: 'Not found.' });
   } catch (error) {
+    if (error instanceof BoardRequestError) {
+      console.warn('Board request rejected.', { code: error.code, status: error.status });
+      return json(response, error.status, { error: error.code });
+    }
     console.error(
       error instanceof InvalidRequest
         ? 'Invalid diagnostic request.'
-        : 'BFF request dependency failed.',
+        : error instanceof AuthorityUnavailable
+          ? error.message
+          : 'BFF request dependency failed.',
     );
     if (!response.headersSent)
       json(response, error instanceof InvalidRequest ? 400 : 503, {

@@ -13,6 +13,7 @@ import type { BoardSocial } from './useBoardSocial';
 import type { BoardPresentation } from './useBoardPresentation';
 
 export function PlaygroundInfoPanel(props: {
+  accountBoard?: boolean;
   board: Pick<PlaygroundBoardState, 'rules' | 'isRulesLocked'>;
   metadata: Pick<
     PlaygroundMetadata,
@@ -81,11 +82,13 @@ export function PlaygroundInfoPanel(props: {
     <div className="left-info-column wm-sidebar-layout-aside wm-sidebar-layout-aside-no-divider">
       <div className="left-info-column-card-fill">
         <div className="diagnostics-panel play-info-panel">
-          <PlaygroundPatternInfo
-            metadata={props.metadata}
-            onEdit={() => openDraftSaveConfirmModal('edit')}
-            onViewForks={() => setActivePopularityModal('forks')}
-          />
+          {!props.accountBoard && (
+            <PlaygroundPatternInfo
+              metadata={props.metadata}
+              onEdit={() => openDraftSaveConfirmModal('edit')}
+              onViewForks={() => setActivePopularityModal('forks')}
+            />
+          )}
 
           <hr className="play-sidebar-section-divider" aria-hidden="true" />
 
