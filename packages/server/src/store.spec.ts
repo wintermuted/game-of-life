@@ -51,17 +51,25 @@ test(
         csrf: opaque(),
       };
       await store.save(first, '');
-      const second = { ...first, id: opaque(), sid: namespace + '-device' };
+      const second = {
+        ...first,
+        id: opaque(),
+        sid: namespace + '-device',
+        username: 'fixture-player',
+      };
       await store.save(second, '');
       assert.equal(second.userId, first.userId);
+      assert.deepStrictEqual(await store.get(first.id), first);
+      assert.deepStrictEqual(await store.get(second.id), second);
       assert.equal(await other.get(first.id), undefined);
       const row = (
         await database.query('SELECT id, encrypted FROM app_sessions WHERE id=$1', [
-          digest(first.id),
+          digest(second.id),
         ])
       ).rows[0];
-      assert.notEqual(row.id, first.id);
-      assert.ok(!row.encrypted.includes(first.accessToken));
+      assert.notEqual(row.id, second.id);
+      assert.ok(!row.encrypted.includes(second.accessToken));
+      assert.ok(!row.encrypted.includes(second.username));
       const wrongKey = new Store(database, { ...config, storageSecret: opaque() });
       await assert.rejects(wrongKey.get(first.id));
       await assert.rejects(

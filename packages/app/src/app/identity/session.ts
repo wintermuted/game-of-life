@@ -3,6 +3,7 @@ export interface IdentitySession {
   app: string;
   csrf: string;
   userId?: string;
+  username?: string;
 }
 
 export const localIdentityEnabled =
@@ -34,6 +35,7 @@ export async function readSession(signal?: AbortSignal): Promise<IdentitySession
     data.authenticated !== (response.status === 200)
   )
     throw new Error('Invalid session response.');
+  const username = 'username' in data ? data.username : undefined;
   return {
     authenticated: data.authenticated,
     app: data.app,
@@ -41,6 +43,7 @@ export async function readSession(signal?: AbortSignal): Promise<IdentitySession
     ...(data.authenticated && 'userId' in data && typeof data.userId === 'string'
       ? { userId: data.userId }
       : {}),
+    ...(data.authenticated && typeof username === 'string' && username.trim() ? { username } : {}),
   };
 }
 

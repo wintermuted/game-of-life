@@ -5,6 +5,11 @@ import type { Session } from './store.js';
 
 export class AuthorityUnavailable extends Error {}
 
+export function preferredUsername(claims: oidc.IDToken): string | undefined {
+  const value = claims.preferred_username;
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
 export function transport(settings: Settings): typeof fetch {
   return async (input, init): Promise<Response> => {
     const url = new URL(

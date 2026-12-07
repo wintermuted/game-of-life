@@ -3,9 +3,11 @@
 The PostgreSQL-backed BFF now supports an **opt-in local React integration**.
 The user menu links to `/account`; `/sign-out` uses the real provider flow.
 Account feedback distinguishes loading, anonymous, authenticated and unavailable
-sessions. Only the BFF's opaque app-user identifier is displayed: there is no
-fabricated email, provider profile, or business permission. The local profile
-is explicitly separate from the signed-in account.
+sessions. The account page displays the BFF's opaque app-user identifier. The
+header menu uses the signed-in username from the verified ID token when
+available, or the translated Account label otherwise. No email, provider
+profile, or business permission is exposed. The local profile is explicitly
+separate from the signed-in account.
 
 Anonymous play and synchronous `packages/api/src/browserStorage.ts` remain
 unchanged. Explicit private **account boards** are now available through this
@@ -204,7 +206,10 @@ An outage displays unavailable, not a fabricated anonymous/authorized state.
 No client-side permission gate or continuous background polling is claimed.
 
 `GET /api/session` returns 200 with `{ authenticated: true, app, userId, csrf }`
-or 401 with `{ authenticated: false, app, csrf }`; dependency outages return
+and an optional `username`, or 401 with `{ authenticated: false, app, csrf }`.
+The BFF records a nonblank string `preferred_username` only from the validated
+ID token at sign-in, as display-only metadata inside the encrypted app session.
+Existing sessions without it do not need a migration. Dependency outages return
 503 without discarding valid durable sessions. All are no-store. `/protected`
 retains the diagnostic contract. `POST /login` and `/logout` retain form bodies
 and exact Origin/CSRF/return checks; `Accept: application/json` returns the
@@ -243,6 +248,11 @@ account route makes no session requests; historical before screenshots remain
 local PR evidence rather than a dependency on an old commit in CI.
 Browser Back/BFCache recovery remains
 covered by the component regression, not a real browser restoration assertion.
+
+The pinned provider predates `preferred_username`, so the verifier expects the
+Account fallback by default. For a disposable run paired with a provider source
+that emits the claim, set `LIFE_EXPECT_PREFERRED_USERNAME=1` to require the
+actual signed-in username in both the API response and the menu trigger.
 
 The private provider requires the repository Actions secret
 `PLAYER_CHARACTER_READ_TOKEN`: a dedicated wintermuted-owned fine-grained token

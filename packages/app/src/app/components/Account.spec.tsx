@@ -25,13 +25,13 @@ function renderAccount(): void {
     </MemoryRouter>,
   );
 }
-function session(authenticated: boolean): Response {
+function session(authenticated: boolean, username?: string): Response {
   return new Response(
     JSON.stringify({
       authenticated,
       app: 'a',
       csrf: 'csrf',
-      ...(authenticated ? { userId: 'app-user-id' } : {}),
+      ...(authenticated ? { userId: 'app-user-id', username } : {}),
     }),
     { status: authenticated ? 200 : 401 },
   );
@@ -59,6 +59,9 @@ describe('Account session presentation', () => {
       'href',
       '/play/select',
     );
+    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent(
+      'Sign in',
+    );
   });
 
   test('presents immutable account IDs without invented profile data', async () => {
@@ -68,6 +71,9 @@ describe('Account session presentation', () => {
     );
     renderAccount();
     expect(await screen.findByText('app-user-id')).toBeVisible();
+    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent(
+      'Account',
+    );
     expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
     expect(screen.getByRole('menuitem', { name: 'Local profile' })).toHaveAttribute(
       'href',
@@ -76,6 +82,16 @@ describe('Account session presentation', () => {
     expect(screen.getByText(/No email or profile details/)).toBeVisible();
     expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  });
+
+  test('uses the signed-in username as the visible and accessible menu trigger without renaming actions', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(session(true, 'fixture-player')));
+    renderAccount();
+    const trigger = await screen.findByLabelText('fixture-player', { selector: 'summary' });
+    expect(trigger).toHaveTextContent('fixture-player');
+    expect(trigger).toHaveAccessibleName('fixture-player');
+    expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveAttribute('href', '/sign-out');
   });
 
   test('shows unavailable without sign-in claims and recovers through session check', async () => {

@@ -149,12 +149,25 @@ export async function verifyUi({
     if (new URL(page.url()).pathname === '/consent')
       await page.getByRole('button', { name: 'Allow sign-in', exact: true }).click();
     await page.waitForURL(apps.a + '/');
-    await page.getByText('Account', { exact: true }).first().waitFor();
+    const expectUsername = process.env.LIFE_EXPECT_PREFERRED_USERNAME === '1';
+    const triggerLabel = expectUsername ? username : 'User menu';
+    const triggerText = expectUsername ? username : 'Account';
+    const trigger = page
+      .locator('summary.header-user-menu-trigger')
+      .and(page.getByLabel(triggerLabel, { exact: true }));
+    await trigger.getByText(triggerText, { exact: true }).waitFor();
     await page.goto(apps.a + '/account');
     await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
     const payload = await page.evaluate(async () => (await fetch('/api/session')).json());
     assert.equal(payload.authenticated, true);
-    assert.deepEqual(Object.keys(payload).sort(), ['app', 'authenticated', 'csrf', 'userId']);
+    assert.deepEqual(Object.keys(payload).sort(), [
+      'app',
+      'authenticated',
+      'csrf',
+      'userId',
+      ...(expectUsername ? ['username'] : []),
+    ]);
+    assert.equal(payload.username, expectUsername ? username : undefined);
     assert.ok((await page.locator('main').innerText()).includes(payload.userId));
     assert.ok(!(await page.locator('main').innerText()).includes('@'));
     assert.deepEqual(
@@ -173,7 +186,7 @@ export async function verifyUi({
     );
     await page.setViewportSize({ width: 1280, height: 800 });
     pass(
-      'Actual React navigation, anonymous play, BFF sign-in, truthful account ID and unchanged browser storage; desktop/mobile account views.',
+      `Actual React navigation, anonymous play, BFF sign-in, truthful account ID, ${expectUsername ? 'accessible username' : 'Account fallback'} and unchanged browser storage; desktop/mobile account views.`,
     );
 
     // Authoritative outage is not presented as anonymous or authenticated.
@@ -229,6 +242,7 @@ export async function verifyUi({
     // App session is already ended, but no provider-completion claim is made yet.
     const ended = await request('/api/session');
     assert.equal(ended.status(), 401);
+    assert.deepEqual(Object.keys(await ended.json()).sort(), ['app', 'authenticated', 'csrf']);
     await page.getByRole('button', { name: 'Confirm logout', exact: true }).click();
     await page.waitForURL(apps.a + '/');
     await page.goto(apps.a + '/account');
