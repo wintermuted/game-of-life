@@ -59,7 +59,9 @@ describe('Account session presentation', () => {
       'href',
       '/play/select',
     );
-    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent('Sign in');
+    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent(
+      'Sign in',
+    );
   });
 
   test('presents immutable account IDs without invented profile data', async () => {
@@ -69,7 +71,9 @@ describe('Account session presentation', () => {
     );
     renderAccount();
     expect(await screen.findByText('app-user-id')).toBeVisible();
-    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent('Account');
+    expect(screen.getByLabelText('User menu', { selector: 'summary' })).toHaveTextContent(
+      'Account',
+    );
     expect(screen.getByRole('menuitem', { name: 'Account' })).toHaveAttribute('href', '/account');
     expect(screen.getByRole('menuitem', { name: 'Local profile' })).toHaveAttribute(
       'href',

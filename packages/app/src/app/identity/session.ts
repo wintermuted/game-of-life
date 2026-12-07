@@ -43,9 +43,7 @@ export async function readSession(signal?: AbortSignal): Promise<IdentitySession
     ...(data.authenticated && 'userId' in data && typeof data.userId === 'string'
       ? { userId: data.userId }
       : {}),
-    ...(data.authenticated && typeof username === 'string' && username.trim()
-      ? { username }
-      : {}),
+    ...(data.authenticated && typeof username === 'string' && username.trim() ? { username } : {}),
   };
 }
 
