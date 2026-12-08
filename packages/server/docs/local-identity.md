@@ -26,6 +26,13 @@ truthful 503, not an anonymous session or an activity success. Replace the pin
 with the bridge's immutable main commit after publication; do not silently
 substitute a moving branch or claim the baseline supports the new grant.
 
+The paired bridge is published for review in
+[wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24),
+at immutable PR head `3bd5535d86053272359fb81934e6583865f1c0e1`.
+It is not merged into provider main. Keep the existing baseline pin until that
+PR lands, then use its immutable main commit and rerun ordinary pinned
+verification before merging the consumer integration.
+
 For disposable local verification only, `local.ps1 verify -ProviderPatch`
 accepts an explicitly supplied patch against the pinned source. It applies
 only inside the new run's private downloaded provider directory, never an
