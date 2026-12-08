@@ -22,7 +22,10 @@ export async function authorityWindow(browser, milliseconds = 71000) {
         paused.push(entry);
         const stopped = new Promise((resolve) => client.once('Debugger.paused', resolve));
         await client.send('Debugger.pause');
-        entry.pending = target.evaluate(() => undefined);
+        entry.pending = target.evaluate(() => undefined).then(
+          () => ({ error: undefined }),
+          (error) => ({ error }),
+        );
         await Promise.race([
           stopped,
           new Promise((_, reject) =>
@@ -42,7 +45,8 @@ export async function authorityWindow(browser, milliseconds = 71000) {
     for (const entry of paused) {
       try {
         if (entry.paused) await entry.client.send('Debugger.resume');
-        await entry.pending;
+        const outcome = await entry.pending;
+        if (outcome?.error) throw outcome.error;
       } finally {
         await entry.client.detach();
       }
