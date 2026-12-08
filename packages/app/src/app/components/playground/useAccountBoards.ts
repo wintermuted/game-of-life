@@ -57,7 +57,7 @@ export function useAccountBoards(): AccountBoardsState {
     setPending(false);
     setMessage((current) => (owner ? '' : current));
     // The edited snapshot and its title survive account changes and authority outages.
-  }, [sessionScope]);
+  }, [owner, sessionScope]);
   useEffect(() => () => request.current?.abort(), []);
 
   async function run<T>(

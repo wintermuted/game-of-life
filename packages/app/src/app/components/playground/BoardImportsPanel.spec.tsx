@@ -147,6 +147,87 @@ describe('Selected browser-board copies', () => {
     ]);
     expect(importer).toHaveBeenCalledTimes(1);
   });
+  test('aborts an in-flight batch during unknown authority, retains successes, and blocks retry until revalidated', async () => {
+    setSavedBoards([source, { ...source, boardId: 'two', title: 'Local two' }]);
+    let finish: (value: typeof record) => void = (): void => {};
+    const importer = vi
+      .spyOn(api, 'importAccountBoard')
+      .mockResolvedValueOnce(record)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue(record);
+    const { result, rerender } = renderHook(
+      ({ owner, csrf, unverified }) => useBoardImports(owner, csrf, unverified),
+      {
+        initialProps: {
+          owner: 'one' as string | undefined,
+          csrf: 'csrf' as string | undefined,
+          unverified: false,
+        },
+      },
+    );
+    act(() => result.current.browse());
+    act(() => {
+      result.current.toggle(0);
+      result.current.toggle(1);
+    });
+    let pending: Promise<void>;
+    act(() => {
+      pending = result.current.start();
+    });
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(2));
+    const captured = importer.mock.calls[1];
+    rerender({ owner: undefined, csrf: undefined, unverified: true });
+    expect(captured[3].aborted).toBe(true);
+    expect(result.current.items?.[0].outcome).toBe('imported');
+    await act(async () => {
+      finish(record);
+      await pending;
+    });
+    await act(async () => result.current.start());
+    expect(importer).toHaveBeenCalledTimes(2);
+    rerender({ owner: 'one', csrf: 'csrf', unverified: false });
+    await act(async () => result.current.start());
+    expect(importer).toHaveBeenCalledTimes(3);
+    expect(importer.mock.calls[2][1]).toStrictEqual(captured[1]);
+    expect(importer.mock.calls[2][2]).toBe(captured[2]);
+    expect(result.current.items?.map((item) => item.outcome)).toStrictEqual([
+      'imported',
+      'imported',
+    ]);
+  });
+  test.each([
+    { owner: undefined, csrf: undefined },
+    { owner: 'other', csrf: 'csrf' },
+    { owner: 'one', csrf: 'replacement' },
+  ])(
+    'clears a paused batch after confirmed session replacement or sign-out: %j',
+    ({ owner, csrf }) => {
+      setSavedBoards([source]);
+      const { result, rerender } = renderHook(
+        ({ owner, csrf, unverified }) => useBoardImports(owner, csrf, unverified),
+        {
+          initialProps: {
+            owner: 'one' as string | undefined,
+            csrf: 'csrf' as string | undefined,
+            unverified: false,
+          },
+        },
+      );
+      act(() => result.current.browse());
+      act(() => result.current.toggle(0));
+      rerender({ owner: undefined, csrf: undefined, unverified: true });
+      expect(result.current.items?.[0].selected).toBe(true);
+      rerender({ owner, csrf, unverified: false });
+      expect(result.current.items).toBeNull();
+      rerender({ owner: 'one', csrf: 'csrf', unverified: false });
+      expect(result.current.items).toBeNull();
+    },
+  );
   test('aborts and clears selection/results when the account or the same account session changes', async () => {
     setSavedBoards([source, { ...source, boardId: 'two' }]);
     let finish: (value: typeof record) => void = (): void => {};

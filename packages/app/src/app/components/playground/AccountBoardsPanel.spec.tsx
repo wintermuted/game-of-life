@@ -97,6 +97,57 @@ async function listAndLoad(): Promise<void> {
   await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
 }
 describe('Explicit separate account destinations', () => {
+  test('keeps captured partial imports through an outage and requires confirmation after exact-session recovery', async () => {
+    localStorage.setItem(
+      'gol.storage.savedBoards',
+      JSON.stringify([
+        {
+          boardId: 'captured-local',
+          title: 'Captured local',
+          hash: btoa('{"0,0":"#123456"}'),
+          updatedAt: 1,
+        },
+      ]),
+    );
+    const importer = vi
+      .spyOn(api, 'importAccountBoard')
+      .mockRejectedValueOnce(new AccountBoardError('unavailable'))
+      .mockResolvedValue(record);
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose browser boards' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Captured local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected copies / retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm copy to this account' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Review selected copies / retry' })).toBeEnabled(),
+    );
+    expect(importer).toHaveBeenCalledTimes(1);
+    const captured = importer.mock.calls[0];
+    rerender(<Harness status="unavailable" />);
+    expect(screen.queryByRole('button', { name: 'Choose browser boards' })).toBeNull();
+    localStorage.setItem(
+      'gol.storage.savedBoards',
+      JSON.stringify([
+        {
+          boardId: 'captured-local',
+          title: 'Edited during outage',
+          hash: btoa('{"3,4":"#abcdef"}'),
+          updatedAt: 2,
+        },
+      ]),
+    );
+    rerender(<Harness />);
+    expect(screen.getByRole('checkbox', { name: 'Captured local' })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Edited during outage' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm copy to this account' })).toBeNull();
+    expect(importer).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected copies / retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm copy to this account' }));
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(2));
+    expect(importer.mock.calls[1][1]).toStrictEqual(captured[1]);
+    expect(importer.mock.calls[1][2]).toBe(captured[2]);
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent(JSON.stringify(snapshot.grid));
+  });
   test('withdraws destructive confirmation after a new session for the same account', async () => {
     vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
     const remove = vi.spyOn(api, 'deleteAccountBoard').mockResolvedValue();

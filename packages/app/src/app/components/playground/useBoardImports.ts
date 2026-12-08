@@ -54,6 +54,7 @@ async function prepare(
 export function useBoardImports(
   owner?: string,
   csrf?: string,
+  unverified = false,
 ): {
   items: BoardImportItem[] | null;
   pending: boolean;
@@ -66,20 +67,24 @@ export function useBoardImports(
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const request = useRef<AbortController | null>(null);
-  const scope = `${owner ?? ''}:${csrf ?? ''}`;
+  const scope = unverified ? undefined : `${owner ?? ''}:${csrf ?? ''}`;
   const current = useRef(scope);
+  const confirmed = useRef(scope);
   current.current = scope;
   useEffect(() => {
     request.current?.abort();
     request.current = null;
     setPending(false);
+    // Unknown authority suspends a batch; only a confirmed session change discards it.
+    if (scope === undefined || confirmed.current === scope) return;
+    confirmed.current = scope;
     setItems(null);
     setMessage('');
   }, [scope]);
   useEffect(() => () => request.current?.abort(), []);
 
   function browse(): void {
-    if (!owner || !csrf || request.current) return;
+    if (unverified || !owner || !csrf || request.current) return;
     try {
       setItems(
         getSavedBoards().map((source) => ({
@@ -95,7 +100,7 @@ export function useBoardImports(
     }
   }
   function toggle(index: number): void {
-    if (request.current) return;
+    if (unverified || request.current) return;
     setItems(
       (previous) =>
         previous?.map((item, position) =>
@@ -104,7 +109,7 @@ export function useBoardImports(
     );
   }
   async function start(): Promise<void> {
-    if (!owner || !csrf || !items || request.current) return;
+    if (unverified || !owner || !csrf || !items || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
@@ -126,6 +131,7 @@ export function useBoardImports(
           }
           Object.assign(item, prepared);
           if (controller.signal.aborted || current.current !== scope) break;
+          setItems(next.map((entry) => ({ ...entry })));
           await importAccountBoard(
             owner,
             prepared.snapshot,

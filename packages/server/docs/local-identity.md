@@ -130,8 +130,11 @@ metadata and drafts remain intact, and the mounted editor is never replaced.
 Results appear per source, including invalid data, completed copies and
 unconfirmed requests. Retry explicitly reuses unfinished snapshots; successful
 items are skipped. A session/outage failure stops the remaining batch, retaining
-partial results. Account or session changes cancel the batch and clear
-selection/confirmation; sources must be explicitly selected for the new session.
+partial results. Temporary unknown authority aborts in-flight requests but keeps
+the captured sources, prepared snapshots and outcomes under the last confirmed
+session. No requests resume until that exact owner/CSRF is revalidated and the
+user confirms a retry. Confirmed sign-out, account changes and replacement
+sessions clear the batch and confirmation; sources must be selected again.
 
 Copies are content-addressed by SHA-256 over the browser source identifier and
 canonical snapshot. The database uniquely binds this import receipt to the

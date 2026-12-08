@@ -18,7 +18,13 @@ export function AccountBoardsPanel({
   const { t } = useTranslation();
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [deletion, setDeletion] = useState<AccountBoardSummary | null>(null);
-  const imports = useBoardImports(storage.owner, storage.csrf);
+  const imports = useBoardImports(
+    storage.owner,
+    storage.csrf,
+    storage.identity.pending ||
+      storage.identity.status === 'unavailable' ||
+      storage.identity.status === 'loading',
+  );
   const busy = storage.pending || imports.pending;
   useEffect(() => {
     setConfirmation(null);
