@@ -31,13 +31,19 @@ x-postgres: &postgres
     POSTGRES_USER: life_migrator
     POSTGRES_PASSWORD_FILE: /secrets/migration
   healthcheck:
-    test: ['CMD-SHELL', 'pg_isready -U life_migrator -d life']
+    test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U life_migrator -d life']
     interval: 2s
     timeout: 3s
     retries: 30
   networks: [local]
 
 services:
+  identity:
+    environment:
+      LOCAL_SESSION_RENEWAL: '${LOCAL_SESSION_RENEWAL:?Run local.ps1}'
+  seed-clients:
+    environment:
+      LOCAL_SESSION_RENEWAL: '${LOCAL_SESSION_RENEWAL:?Run local.ps1}'
   bff-postgres-a:
     <<: *postgres
     volumes:

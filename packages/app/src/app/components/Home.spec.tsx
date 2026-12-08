@@ -203,6 +203,9 @@ describe('Home board transitions', () => {
               failed: false,
               refresh: async (): Promise<void> => {},
               start: async (): Promise<void> => {},
+              warning: false,
+              continuing: false,
+              staySignedIn: async (): Promise<void> => {},
             }}
           >
             <Home />

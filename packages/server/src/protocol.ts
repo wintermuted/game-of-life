@@ -25,7 +25,12 @@ export function transport(settings: Settings): typeof fetch {
       redirect: 'manual',
       signal: init?.signal ?? AbortSignal.timeout(5000),
     });
-    if (!response.ok) console.warn('Authority HTTP request failed.', { status: response.status });
+    if (!response.ok)
+      console.warn('Authority HTTP request failed.', {
+        endpoint: url.pathname,
+        status: response.status,
+        retryAfter: response.headers.get('x-retry-after'),
+      });
     return response;
   };
 }
@@ -55,18 +60,18 @@ export async function configuration(
   );
 }
 
-export async function active(
+export async function activeExpiry(
   config: oidc.Configuration,
   settings: Settings,
   session: Session,
-): Promise<boolean> {
+): Promise<number | undefined> {
   let result: Awaited<ReturnType<typeof oidc.tokenIntrospection>>;
   try {
     result = await oidc.tokenIntrospection(config, session.accessToken);
   } catch {
     throw new AuthorityUnavailable('Identity introspection unavailable.');
   }
-  if (!result.active) return false;
+  if (!result.active) return undefined;
   if (
     result.client_id !== settings.clientId ||
     result.sub !== session.subject ||
@@ -78,7 +83,15 @@ export async function active(
   ) {
     throw new AuthorityUnavailable('Identity returned inconsistent active-token claims.');
   }
-  return true;
+  return result.exp * 1000;
+}
+
+export async function active(
+  config: oidc.Configuration,
+  settings: Settings,
+  session: Session,
+): Promise<boolean> {
+  return (await activeExpiry(config, settings, session)) !== undefined;
 }
 
 export interface Logout {

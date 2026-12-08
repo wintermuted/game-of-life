@@ -1,0 +1,4 @@
+# Disposable verification does not need Nx's development-task process locks.
+services:
+  identity:
+    command: ['node', '--import', 'tsx', 'apps/identity/src/server.ts', '--web-dev']

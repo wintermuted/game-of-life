@@ -34,6 +34,10 @@ if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning fai
 function docker {
     $global:lifeFixture.dockerCalls += ,@($args)
     if ($args -contains 'compose') {
+        if ($global:lifeFixture.expectedPatch) {
+            Assert ([System.IO.File]::Exists((Join-Path $env:LIFE_STATE 'provider\paired.txt'))) 'Paired patch must actually modify the downloaded provider before startup.'
+            $global:lifeFixture.patchObserved = $true
+        }
         if ($env:LIFE_CI -eq '1') {
             foreach ($directory in @('tls','clients')) {
                 Assert ([System.IO.Directory]::Exists((Join-Path $env:LOCAL_STATE $directory))) 'CI must pre-create runner-owned provider mounts.'
@@ -55,12 +59,14 @@ function docker {
     }
 }
 function node { $global:LASTEXITCODE = 0 }
-function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci) {
+function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci, [string] $ProviderPatch) {
     $global:lifeFixture.mode = $mode
+    $global:lifeFixture.expectedPatch = [bool]$ProviderPatch
+    $global:lifeFixture.patchObserved = $false
     $global:lifeFixture.dockerCalls = @()
-    $directory = Join-Path $fixture $(if ($Ci) { "$mode-ci" } else { $mode })
+    $directory = Join-Path $fixture $(if ($Ci) { "$mode-ci" } elseif ($ProviderPatch) { "$mode-patch" } else { $mode })
     $failed = $false
-    try { & $runner $action -StateDirectory $directory -Ci:$Ci } catch { $failed = $true }
+    try { & $runner $action -StateDirectory $directory -Ci:$Ci -ProviderPatch $ProviderPatch } catch { $failed = $true }
     Assert $failed "$mode should fail."
     return $directory
 }
@@ -84,9 +90,18 @@ try {
         }
         $downs = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'down' })
         Assert ($downs.Count -eq $(if ($mode -in @('startup','teardown')) { 1 } else { 0 })) "$mode teardown readiness mismatch."
+        foreach ($call in @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })) {
+            Assert ($call -contains (Join-Path $root 'packages\server\compose.identity.verify.yaml')) 'Disposable verification must consistently use the direct-runtime overlay.'
+        }
         Assert ([string]$env:BFF_SOURCE -eq [string]$old) "$mode did not restore environment."
         Assert ([string]$env:LIFE_CI -eq [string]$oldCi) "$mode did not restore CI mode."
     }
+    $patch = Join-Path $fixture 'paired.patch'
+    [System.IO.File]::WriteAllText($patch, "--- /dev/null`n+++ b/paired.txt`n@@ -0,0 +1 @@`n+Applied paired provider fixture.`n")
+    $paired = Run-Case 'startup' -ProviderPatch $patch
+    Assert $global:lifeFixture.patchObserved 'Paired verification silently skipped the provider patch.'
+    Assert (@($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'run' }).Count -gt 0) 'Paired verification must reach startup after applying the patch.'
+    Assert (-not (Test-Path (Join-Path $paired 'provider'))) 'Paired startup failure left private provider state.'
     $ciDirectory = Run-Case 'startup' -Ci
     $ciCompose = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })
     Assert ($ciCompose.Count -gt 0) 'CI verification should call Compose.'

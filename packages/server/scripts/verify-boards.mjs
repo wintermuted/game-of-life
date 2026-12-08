@@ -2,6 +2,54 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
+export async function authorityWindow(browser, milliseconds = 71000) {
+  // The provider allows 100 introspections and 20 token grants per 60 seconds. Each React
+  // action admits before/during/after; separate dense phases without policy changes
+  // or mutation retries. Leave a full quiet window, not just time since phase start.
+  const paused = [];
+  try {
+    for (const context of browser.contexts()) {
+      for (const target of context.pages()) {
+        const client = await context.newCDPSession(target);
+        await client.send('Debugger.enable');
+        const entry = { client, paused: false, pending: undefined };
+        client.on('Debugger.paused', () => {
+          entry.paused = true;
+        });
+        client.on('Debugger.resumed', () => {
+          entry.paused = false;
+        });
+        paused.push(entry);
+        const stopped = new Promise((resolve) => client.once('Debugger.paused', resolve));
+        await client.send('Debugger.pause');
+        entry.pending = target.evaluate(() => undefined);
+        await Promise.race([
+          stopped,
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Browser pause was not acknowledged.')), 5000),
+          ),
+        ]);
+      }
+    }
+    // Stop interval checks without changing clocks, navigating or losing editor state.
+    // Allow two in-flight five-second upstream calls, then a genuinely quiet minute.
+    await new Promise((resolve) => setTimeout(resolve, milliseconds));
+    assert.ok(
+      paused.every((entry) => entry.paused),
+      'Every browser page must stay paused throughout the quota boundary.',
+    );
+  } finally {
+    for (const entry of paused) {
+      try {
+        if (entry.paused) await entry.client.send('Debugger.resume');
+        await entry.pending;
+      } finally {
+        await entry.client.detach();
+      }
+    }
+  }
+}
+
 export async function verifyBoards({
   browser,
   page,
@@ -13,13 +61,7 @@ export async function verifyBoards({
   evidence,
   pass,
 }) {
-  // The pinned real provider allows 100 introspections per 60 seconds. Each React
-  // action admits before/during/after; separate dense phases without policy changes
-  // or mutation retries. Leave a full quiet window, not just time since phase start.
-  async function authorityWindow() {
-    await new Promise((resolve) => setTimeout(resolve, 61000));
-  }
-  await authorityWindow();
+  await authorityWindow(browser);
   const panel = page.getByRole('region', { name: 'Account boards (local development)' });
   async function api(target, path, method = 'GET', payload) {
     return target.evaluate(
@@ -51,7 +93,7 @@ export async function verifyBoards({
   async function switchAccount(cookies, userId) {
     await page.context().addCookies(cookies);
     const checked = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/api/session',
+      (response) => new URL(response.url()).pathname === '/api/session/lifecycle',
     );
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     const response = await checked;
@@ -203,7 +245,7 @@ export async function verifyBoards({
     'Real React explicit save/list/load restored colored cells, custom rules and lock state; stale two-device save rejected with newer original retained, local source/draft unchanged.',
   );
 
-  await authorityWindow();
+  await authorityWindow(browser);
   // Restart actual PostgreSQL/BFF, not a store object or fake provider.
   compose('stop', 'app-a', 'bff-postgres-a');
   compose('start', 'bff-postgres-a');
@@ -222,7 +264,7 @@ export async function verifyBoards({
     await panel.getByRole('status').filter({ hasText: 'could not be checked' }).waitFor();
     await panel.getByRole('heading', { name: 'Retained account board', exact: true }).waitFor();
     await preserved();
-    compose('start', service);
+    compose('start', '--wait', '--wait-timeout', '90', service);
     await poll(async () => {
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await panel.getByRole('button', { name: 'List account boards' }).waitFor({ timeout: 3000 });
@@ -234,7 +276,7 @@ export async function verifyBoards({
     'Account boards survived PostgreSQL/BFF restarts and migration rerun; real authority/database outages were explicit and recovered without losing editor/local originals.',
   );
 
-  await authorityWindow();
+  await authorityWindow(browser);
   const originalCookies = await page.context().cookies(apps.a);
   const originalSession = await page.evaluate(async () => (await fetch('/api/session')).json());
   const other = await browser.newContext();
@@ -294,11 +336,13 @@ export async function verifyBoards({
     await panel.getByLabel('Account board name').fill('Explicit second-account copy');
     await panel.getByRole('button', { name: 'Save new account board' }).click();
     await panel.getByRole('status').filter({ hasText: 'Account board saved.' }).waitFor();
+    const copies = await api(stranger, '/api/boards');
+    assert.equal(copies.status, 200);
     assert.deepEqual(
-      (await api(stranger, '/api/boards')).body.map((entry) => entry.title),
+      copies.body.map((entry) => entry.title),
       ['Explicit second-account copy'],
     );
-    const secondCopy = (await api(stranger, '/api/boards')).body[0];
+    const secondCopy = copies.body[0];
     const secondSnapshot = (await api(stranger, `/api/boards/${secondCopy.id}`)).body;
     assert.deepEqual(
       secondSnapshot.grid,

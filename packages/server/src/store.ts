@@ -150,16 +150,32 @@ export class Store {
     if (!local) return undefined;
     return this.atomic(async (connection): Promise<Session | undefined> => {
       await this.lock(connection, local.sid);
-      const row = await connection.query('SELECT 1 FROM app_sessions WHERE id=$1 AND expires>$2', [
-        digest(id),
-        Date.now(),
-      ]);
+      const row = await connection.query<{ encrypted: string }>(
+        'SELECT encrypted FROM app_sessions WHERE id=$1 AND expires>$2 AND issuer=$3 AND client_id=$4',
+        [digest(id), Date.now(), this.config.issuer, this.config.clientId],
+      );
       if (!row.rowCount) return undefined;
-      if (!(await authority(local))) {
+      // Reload after taking the sid lock: another request may have rotated the token.
+      const current = await this.open<Session>(row.rows[0].encrypted);
+      const token = current.accessToken;
+      const expires = current.expires;
+      if (!(await authority(current))) {
         await connection.query('DELETE FROM app_sessions WHERE id=$1', [digest(id)]);
         return undefined;
       }
-      return local;
+      if (current.accessToken !== token || current.expires !== expires) {
+        await connection.query('DELETE FROM app_sessions WHERE id=$1', [digest(id)]);
+        await connection.query('INSERT INTO app_sessions VALUES ($1,$2,$3,$4,$5,$6,$7)', [
+          digest(id),
+          current.userId,
+          current.issuer,
+          this.config.clientId,
+          current.sid,
+          await this.seal(current),
+          current.expires,
+        ]);
+      }
+      return current;
     });
   }
   async logout(jti: string, sid: string, expires: number): Promise<boolean> {

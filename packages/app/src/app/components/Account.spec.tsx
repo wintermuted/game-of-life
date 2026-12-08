@@ -31,7 +31,13 @@ function session(authenticated: boolean, username?: string): Response {
       authenticated,
       app: 'a',
       csrf: 'csrf',
-      ...(authenticated ? { userId: 'app-user-id', username } : {}),
+      ...(authenticated
+        ? {
+            userId: 'app-user-id',
+            username,
+            idle: { expiresAt: 900000, serverNow: 0, warning: false },
+          }
+        : {}),
     }),
     { status: authenticated ? 200 : 401 },
   );

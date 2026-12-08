@@ -1,64 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { verifyUi } from './verify-ui.mjs';
+import { identityHarness } from './identity-harness.mjs';
 
-const state = process.env.LIFE_STATE;
-const run = JSON.parse(await readFile(join(state, 'run.json'), 'utf8'));
-assert.match(run.project, /^life-identity-[a-f0-9]{12}$/);
-const source = join(state, 'provider');
-const identity = `http://localhost:${run.ports[0]}`;
-const inbox = `http://localhost:${run.ports[1]}`;
-const apps = {
-  a: `http://app-a.localhost:${run.ports[2]}`,
-  b: `http://app-b.localhost:${run.ports[3]}`,
-};
+const { state, run, identity, inbox, apps, evidence, compose, poll, failureEvidence } =
+  await identityHarness();
 const results = [];
-const evidence = join(state, 'evidence');
-await mkdir(evidence, { recursive: true });
 function pass(message) {
   results.push(message);
   console.log(`PASS: ${message}`);
-}
-function compose(...args) {
-  return execFileSync(
-    'docker',
-    [
-      'compose',
-      '--project-directory',
-      source,
-      '--env-file',
-      join(source, '.env'),
-      '-p',
-      run.project,
-      '-f',
-      join(source, 'compose.yaml'),
-      '-f',
-      join(source, 'compose.examples.yaml'),
-      '-f',
-      join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
-      ...(process.env.LIFE_CI === '1'
-        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
-        : []),
-      ...args,
-    ],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
-}
-async function poll(check) {
-  let last;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try {
-      return await check();
-    } catch (error) {
-      last = error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw last;
 }
 function db(app, sql, parameters = []) {
   const script = `import {pool} from './src/config.ts';const p=pool();try{const r=await p.query(${JSON.stringify(sql)},${JSON.stringify(parameters)});console.log(JSON.stringify(r.rows));}finally{await p.end()}`;
@@ -416,10 +369,11 @@ try {
   pass(
     'B truly missed callback while stopped; durable session survived notification but next protected request authoritatively denied/deleted it, other device retained.',
   );
+  await new Promise((resolve) => setTimeout(resolve, 61000));
   compose('stop', 'identity');
   await protectedAccess(second, 'b', 503);
   assert.ok(sessionRows('a', otherCookie)[0]);
-  compose('start', 'identity');
+  compose('start', '--wait', '--wait-timeout', '90', 'identity');
   await poll(async () => {
     await protectedAccess(second, 'b', 200);
   });
@@ -457,6 +411,8 @@ try {
       {
         project: run.project,
         revision: run.revision,
+        providerPatched: process.env.LIFE_PROVIDER_PATCHED === '1',
+        providerPatchSha256: run.providerPatchSha256 ?? null,
         origins: { identity, inbox, ...apps },
         results,
         limits: [
@@ -470,11 +426,12 @@ try {
     ),
   );
 } catch (error) {
+  await failureEvidence();
   const failedUrl = new URL(page.url());
   console.error('Failed page:', failedUrl.origin + failedUrl.pathname);
   console.error('Visible diagnostic:', (await page.locator('body').innerText()).slice(0, 800));
   // BFF logs contain fixed error categories/statuses, not provider tokens or credentials.
-  console.error('BFF failure categories:', compose('logs', '--tail', '20', 'app-a'));
+  console.error('BFF failure categories:', compose('logs', '--tail', '30', 'app-a', 'app-b'));
   await writeFile(
     join(evidence, 'results.json'),
     JSON.stringify(

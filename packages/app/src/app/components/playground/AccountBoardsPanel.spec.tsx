@@ -28,6 +28,9 @@ const identity = {
   failed: false,
   refresh: async (): Promise<void> => {},
   start: async (): Promise<void> => {},
+  warning: false,
+  continuing: false,
+  staySignedIn: async (): Promise<void> => {},
 };
 function Harness({
   owner = 'one',

@@ -101,6 +101,26 @@ test(
       await store.save(replacement, rotated.id);
       assert.equal(await store.get(rotated.id), undefined);
       assert.ok(await store.get(replacement.id));
+      const observed: string[] = [];
+      await Promise.all(
+        [0, 1, 2].map(() =>
+          store.admit(replacement.id, async (current): Promise<boolean> => {
+            observed.push(current.accessToken);
+            current.accessToken += '-rotated';
+            current.expires += 1000;
+            return true;
+          }),
+        ),
+      );
+      assert.deepStrictEqual(observed, [
+        replacement.accessToken,
+        replacement.accessToken + '-rotated',
+        replacement.accessToken + '-rotated-rotated',
+      ]);
+      assert.equal(
+        (await store.get(replacement.id))?.accessToken,
+        replacement.accessToken + '-rotated-rotated-rotated',
+      );
       let release: () => void = (): void => {};
       let started: () => void = (): void => {};
       const gate = new Promise<void>((resolve): void => {
