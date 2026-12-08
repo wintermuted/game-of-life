@@ -29,7 +29,7 @@ function session(): Session {
 function client(
   claims: Record<string, unknown>,
   tokens: string[],
-  activityEndpoint: unknown = `${settings.issuer}/oauth2/session-activity`,
+  activityEndpoint: string | null = `${settings.issuer}/oauth2/session-activity`,
 ): oidc.Configuration {
   const config = new oidc.Configuration(
     {

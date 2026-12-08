@@ -80,6 +80,8 @@ token_expires_at }` in Unix seconds. Browser JSON exposes only
 check. Existing `GET /api/session` remains introspection-only for board and
 login/logout preflights, so rapid board operations do not consume activity
 requests. No authorization result is cached.
+The dedicated activity endpoint and token endpoint each retain their native
+20-requests-per-60-seconds quota; introspection remains 100 per 60 seconds.
 Visible pages read lifecycle state every 30 seconds; focus/visibility restoration
 also rechecks. Reads and simulation frames/timers never extend idle expiry.
 Trusted pointer, key and wheel input in a visible, focused page reports activity
