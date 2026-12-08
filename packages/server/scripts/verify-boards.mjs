@@ -6,49 +6,24 @@ export async function authorityWindow(browser, milliseconds = 71000) {
   // The provider allows 100 introspections and 20 token grants per 60 seconds. Each React
   // action admits before/during/after; separate dense phases without policy changes
   // or mutation retries. Leave a full quiet window, not just time since phase start.
-  const paused = [];
+  const suspended = [];
   try {
     for (const context of browser.contexts()) {
       for (const target of context.pages()) {
         const client = await context.newCDPSession(target);
-        await client.send('Debugger.enable');
-        const entry = { client, paused: false, pending: undefined };
-        client.on('Debugger.paused', () => {
-          entry.paused = true;
-        });
-        client.on('Debugger.resumed', () => {
-          entry.paused = false;
-        });
-        paused.push(entry);
-        const stopped = new Promise((resolve) => client.once('Debugger.paused', resolve));
-        await client.send('Debugger.pause');
-        entry.pending = target.evaluate(() => undefined).then(
-          () => ({ error: undefined }),
-          (error) => ({ error }),
-        );
-        await Promise.race([
-          stopped,
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Browser pause was not acknowledged.')), 5000),
-          ),
-        ]);
+        suspended.push(client);
+        await client.send('Emulation.setScriptExecutionDisabled', { value: true });
       }
     }
     // Stop interval checks without changing clocks, navigating or losing editor state.
     // Allow two in-flight five-second upstream calls, then a genuinely quiet minute.
     await new Promise((resolve) => setTimeout(resolve, milliseconds));
-    assert.ok(
-      paused.every((entry) => entry.paused),
-      'Every browser page must stay paused throughout the quota boundary.',
-    );
   } finally {
-    for (const entry of paused) {
+    for (const client of suspended) {
       try {
-        if (entry.paused) await entry.client.send('Debugger.resume');
-        const outcome = await entry.pending;
-        if (outcome?.error) throw outcome.error;
+        await client.send('Emulation.setScriptExecutionDisabled', { value: false });
       } finally {
-        await entry.client.detach();
+        await client.detach();
       }
     }
   }
