@@ -259,7 +259,14 @@ export async function verifyBoards({
     'Migration rerun is non-destructive.',
   );
   for (const service of ['identity', 'bff-postgres-a']) {
-    compose('stop', service);
+    await page.route(
+      (url) => url.pathname === '/api/boards',
+      async (route) => {
+        compose('stop', service);
+        await route.continue();
+      },
+      { times: 1 },
+    );
     await panel.getByRole('button', { name: 'List account boards' }).click();
     await panel.getByRole('status').filter({ hasText: 'could not be checked' }).waitFor();
     await panel.getByRole('heading', { name: 'Retained account board', exact: true }).waitFor();

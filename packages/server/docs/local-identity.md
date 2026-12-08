@@ -28,6 +28,8 @@ substitute a moving branch or claim the baseline supports the activity endpoint.
 
 The paired bridge is published for review in
 [wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24).
+The dedicated-endpoint implementation is at immutable review head
+`27442474568d6f047292e09c8cfb95bfad7f6a0c`.
 The reviewed provider contract now uses a dedicated metadata-only endpoint,
 not an OAuth token response. It is not merged into provider main. Keep the
 existing baseline pin until that PR lands, then use its immutable main commit and rerun ordinary pinned
@@ -439,6 +441,28 @@ Certificate expiry requires a fresh harness/project.
 ## Verification evidence
 
 ### Paired idle-session integration, 2026-12-07
+
+After the dedicated-endpoint correction, all 26 full real-provider gates passed
+in disposable project `life-identity-43fc30cb9609`, using the same baseline plus
+provider patch SHA-256
+`e92d3b033620d096abaf7ae0af364ae2ecae7c7774d71a87232c655b68694758`
+from provider PR #24 review head
+`27442474568d6f047292e09c8cfb95bfad7f6a0c`.
+Evidence is retained in
+`tmp/life-verify-2402466257bb4f6995b7bdc50898ec6a/evidence`.
+All owned containers, volumes and private runtime files were removed.
+The outage tests stopped each real service after the board-list request began,
+before forwarding it, so background session polling could not hide the clicked
+control first. Both authority and database outage/recovery assertions passed.
+The focused regressions passed 53 frontend/editor tests and eight
+protocol/lifecycle tests; the in-flight-read review thread was resolved.
+
+Workspace and BFF CI passed at consumer revision `7804176`. Ordinary browser
+run `47982837777` passed the restart/outage protocol gates and then failed closed
+because the immutable baseline lacks activity discovery. This remains a
+provider-main publication/pin dependency, not paired-source acceptance failure.
+Do not merge until the provider lands, its immutable main commit is pinned and
+ordinary pinned verification passes.
 
 Before the provider's metadata-only endpoint correction, the full verifier
 passed all 26 gates in disposable project
