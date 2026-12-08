@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - name: Install Chromium and browser dependencies
         run: npx --no-install playwright install --with-deps chromium
+      - name: Verify browser quota suspension
+        run: node --test packages/server/scripts/verify-boards.spec.mjs
       - name: Match non-root container users to owned runner mounts
         run: |
           echo "LOCAL_UID=$(id -u)" >> "$GITHUB_ENV"

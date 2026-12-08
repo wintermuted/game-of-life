@@ -1,16 +1,57 @@
+export interface IdleSession {
+  expiresAt: number;
+  serverNow: number;
+  warning: boolean;
+}
 export interface IdentitySession {
   authenticated: boolean;
   app: string;
   csrf: string;
   userId?: string;
   username?: string;
+  idle?: IdleSession;
 }
 
 export const localIdentityEnabled =
   import.meta.env.DEV && import.meta.env.VITE_LOCAL_IDENTITY === '1';
 
-export async function readSession(signal?: AbortSignal): Promise<IdentitySession> {
-  const response = await fetch('/api/session', {
+function validIdle(value: unknown): value is IdleSession {
+  return (
+    Boolean(value) &&
+    typeof value === 'object' &&
+    value !== null &&
+    'expiresAt' in value &&
+    typeof value.expiresAt === 'number' &&
+    Number.isFinite(value.expiresAt) &&
+    'serverNow' in value &&
+    typeof value.serverNow === 'number' &&
+    Number.isFinite(value.serverNow) &&
+    value.expiresAt > value.serverNow &&
+    value.expiresAt - value.serverNow <= 901000 &&
+    'warning' in value &&
+    typeof value.warning === 'boolean' &&
+    value.warning === value.expiresAt - value.serverNow <= 60000
+  );
+}
+
+export async function readSession(
+  signal?: AbortSignal,
+  lifecycle?: { intent: 'read' } | { intent: 'activity' | 'continue'; csrf: string },
+): Promise<IdentitySession> {
+  const activity = lifecycle?.intent !== 'read' ? lifecycle : undefined;
+  const path = activity
+    ? '/api/session/activity'
+    : lifecycle
+      ? '/api/session/lifecycle'
+      : '/api/session';
+  const response = await fetch(path, {
+    ...(activity
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(activity),
+        }
+      : {}),
     credentials: 'same-origin',
     cache: 'no-store',
     signal: signal
@@ -36,6 +77,8 @@ export async function readSession(signal?: AbortSignal): Promise<IdentitySession
   )
     throw new Error('Invalid session response.');
   const username = 'username' in data ? data.username : undefined;
+  const idle = 'idle' in data && validIdle(data.idle) ? data.idle : undefined;
+  if (data.authenticated && lifecycle && !idle) throw new Error('Invalid idle-session response.');
   return {
     authenticated: data.authenticated,
     app: data.app,
@@ -44,6 +87,7 @@ export async function readSession(signal?: AbortSignal): Promise<IdentitySession
       ? { userId: data.userId }
       : {}),
     ...(data.authenticated && typeof username === 'string' && username.trim() ? { username } : {}),
+    ...(data.authenticated && idle ? { idle } : {}),
   };
 }
 

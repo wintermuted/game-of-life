@@ -16,6 +16,96 @@ deployment. Pages, Storybook and production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
 
+## Idle-session integration
+
+The harness pins immutable provider main commit
+`4237dbed761664f335026a7a0e50fd76599afd59`, which merged
+[wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24).
+It includes usernames, the provider's 15-minute idle policy and the
+confidential-client activity bridge. Ordinary local/CI verification uses this
+published source without a provider patch. The bridge uses a dedicated
+metadata-only endpoint, not an OAuth token response. Missing or unsupported
+discovery still returns a truthful 503, not an anonymous session or an activity
+success. No moving branch is substituted for the immutable pin.
+
+For disposable local verification only, `local.ps1 verify -ProviderPatch`
+accepts an explicitly supplied patch against the pinned source. It applies
+only inside the new run's private downloaded provider directory, never an
+external checkout. It is rejected for persistent instances and CI. The run's
+evidence records that a patch was supplied; the pin alone is not its provenance.
+The downloaded copy gets its own private Git metadata and a reverse-application
+check, preventing Git from silently skipping hunks against this enclosing
+consumer worktree. That metadata is removed with the owned provider copy.
+
+Use `verify -LifecycleOnly -ProviderPatch` for the focused real-browser session
+suite (actual signup/inbox verification, username, visible activity, warning,
+continuation, token races, expiry and cross-app logout). It uses the same
+isolated databases, policy and cleanup as full verification, but does not claim
+the legacy restart/board suite passed. Both browsers navigate to blank pages
+during the 61-second quota boundary so background polls cannot keep the native
+rate-limit window hot.
+
+Disposable verification adds `compose.identity.verify.yaml`, running the same
+declared `tsx` identity entry point directly with `--web-dev`. The pinned Nx
+development wrapper was observed waiting for another `identity:dev` process
+after a container restart even on the unpatched baseline. This verifier-only
+override avoids stale development-task locks without changing provider source,
+session policy, persistent `start`, or the full restart/persistence gates.
+Failures retain sanitized startup/container-health evidence in
+`evidence/runtime-failure.json` before task-owned resources are removed.
+
+The BFF discovers `player_character_session_activity_endpoint` and requires
+its exact value to be the trusted issuer's `/oauth2/session-activity` endpoint
+before sending confidential-client credentials. Missing or untrusted discovery
+fails closed; no token-endpoint fallback or cross-origin credential forwarding
+is allowed. It sends a form to `/api/auth/oauth2/session-activity`
+with `grant_type=urn:wintermuted:params:oauth:grant-type:session-activity`,
+`client_id`, `client_secret`, `subject_token` and `intent=read|activity|continue`.
+The harness explicitly enables `LOCAL_SESSION_RENEWAL=1` for the provider and
+its seed step. Only local clients enrolled for the renewal extension grant may
+use activity; the activity URI is not advertised in `grant_types_supported`.
+The metadata-only response is not cast or padded into an OAuth token response.
+No browser cookie, Origin, scope, user ID, sid or extra parameter is forwarded
+to the provider. The provider binds the existing opaque token to its live
+session/client/user and returns `{ expires_at, server_now, warning,
+token_expires_at }` in Unix seconds. Browser JSON exposes only
+`idle: { expiresAt, serverNow, warning }`, with times in milliseconds.
+
+`GET /api/session/lifecycle` adds the idle state to an authoritative session
+check. Existing `GET /api/session` remains introspection-only for board and
+login/logout preflights, so rapid board operations do not consume activity
+requests. No authorization result is cached.
+The dedicated activity endpoint and token endpoint each retain their native
+20-requests-per-60-seconds quota; introspection remains 100 per 60 seconds.
+Visible pages read lifecycle state every 30 seconds; focus/visibility restoration
+also rechecks. Reads and simulation frames/timers never extend idle expiry.
+Trusted pointer, key and wheel input in a visible, focused page reports activity
+at most once per 30 seconds. Hidden tabs and synthetic input do not report
+activity. Input overlapping a read waits for that request, then rechecks
+visibility, focus, current session and the warning deadline before posting;
+a read cannot satisfy an activity request. In the final minute ordinary activity stops extending the session;
+a translated inline warning offers **Stay signed in**, which explicitly
+continues a still-live session. Neither intent can revive expiry or logout.
+Warning/expiry timing uses the server's remaining lifetime, not agreement
+between browser and provider wall clocks.
+
+`POST /api/session/activity` accepts only form fields `csrf` and
+`intent=activity|continue`, requiring exact app Origin, the browser CSRF cookie
+and the current locked session's CSRF. An inactive session returns 401; denied
+Origin/CSRF returns 403; malformed input returns 400; outages or inconsistent
+provider claims return 503. Polling observes cross-app logout without navigation.
+Expiry/outage disconnect account destinations but do not reset edited cells,
+titles, local boards or browser drafts, or stop anonymous play.
+
+Opaque-token renewal remains a **separate, non-activity** operation. Protected
+admission rotates near expiry through the existing `session-renewal` grant.
+It validates the original binding, validates/introspects the replacement before
+authorization, and persists the new encrypted token/expiry under the same sid
+advisory lock as logout. Each waiter reloads the durable token after acquiring
+that lock. Atomic delete/insert preserves the runtime's existing no-UPDATE
+privileges. Authenticated session responses renew the app cookie to 15 minutes
+independently of the original token deadline. No token reaches browser storage.
+
 ## Explicit account boards
 
 Open `/play` through the printed BFF URL. The account-board section offers
@@ -92,9 +182,13 @@ coordinate, color and complete rules shapes are validated without truncation.
 actual React save/list/load, concurrent-device revision conflict, provider/BFF/
 database restarts and outages, migration rerun, two separately registered real
 accounts, shared-cookie switching and local source/draft preservation.
-The pinned provider and task-owned cleanup contract below are unchanged.
+The task-owned cleanup contract below is unchanged.
 The dense board verification phases are separated by a 61-second quiet window
 to respect the real provider's 100-introspections-per-60-seconds policy.
+The verifier pauses browser execution during these boundaries, preserving
+mounted editors and native clocks while preventing background session polls
+from keeping either quota window hot. It first allows ten seconds for
+in-flight upstream calls, then the full 61-second quiet window.
 Provider limits and authoritative admission remain unchanged; the verifier
 does not retry mutations. Real throttling is an explicit unavailable response,
 not anonymous access or a successful save; recheck after the authority recovers.
@@ -102,10 +196,11 @@ not anonymous access or a successful save; recheck after the authority recovers.
 ## Source and protocol contract
 
 The harness downloads official `wintermuted/player-character` source at
-[`943e5daf20aad1cacf736b3020bcde49e3cb7769`](https://github.com/wintermuted/player-character/commit/943e5daf20aad1cacf736b3020bcde49e3cb7769),
-including merged [wintermuted/player-character#7](https://github.com/wintermuted/player-character/pull/7).
+[`4237dbed761664f335026a7a0e50fd76599afd59`](https://github.com/wintermuted/player-character/commit/4237dbed761664f335026a7a0e50fd76599afd59),
+including usernames, idle controls, the activity bridge and the React provider homepage.
 The source is task-local, ignored, and never added to this repository.
-Its `docs/local-oidc.md`, `src/seed-clients.ts`, `src/local-tls.ts`,
+Its `docs/local-oidc.md`, `apps/identity/src/seed-clients.ts`,
+`apps/identity/src/local-tls.ts`,
 `compose.yaml` and `compose.examples.yaml` are the authoritative local
 enrollment/transport contracts. The earlier planning reference
 `400e053ed1e0294ab259186bdac9ee7a3a52eebd` is not the runtime baseline.
@@ -249,10 +344,11 @@ local PR evidence rather than a dependency on an old commit in CI.
 Browser Back/BFCache recovery remains
 covered by the component regression, not a real browser restoration assertion.
 
-The pinned provider predates `preferred_username`, so the verifier expects the
-Account fallback by default. For a disposable run paired with a provider source
-that emits the claim, set `LIFE_EXPECT_PREFERRED_USERNAME=1` to require the
-actual signed-in username in both the API response and the menu trigger.
+The real-provider verifier requires the actual signed-in `preferred_username`
+in both the API response and the accessible menu trigger by default.
+`LIFE_EXPECT_PREFERRED_USERNAME=0` is an explicit legacy diagnostic override,
+not the acceptance configuration. Unit tests retain fallback-label coverage
+for older encrypted sessions without username metadata.
 
 The private provider requires the repository Actions secret
 `PLAYER_CHARACTER_READ_TOKEN`: a dedicated wintermuted-owned fine-grained token
@@ -336,6 +432,57 @@ public tunnels, callback SSRF relaxation or TLS disabling is introduced.
 Certificate expiry requires a fresh harness/project.
 
 ## Verification evidence
+
+### Paired idle-session integration, 2026-12-07
+
+After the dedicated-endpoint correction, all 26 full real-provider gates passed
+in disposable project `life-identity-43fc30cb9609`, using the same baseline plus
+provider patch SHA-256
+`e92d3b033620d096abaf7ae0af364ae2ecae7c7774d71a87232c655b68694758`
+from provider PR #24 review head
+`27442474568d6f047292e09c8cfb95bfad7f6a0c`.
+Evidence is retained in
+`tmp/life-verify-2402466257bb4f6995b7bdc50898ec6a/evidence`.
+All owned containers, volumes and private runtime files were removed.
+The outage tests stopped each real service after the board-list request began,
+before forwarding it, so background session polling could not hide the clicked
+control first. Both authority and database outage/recovery assertions passed.
+The focused regressions passed 53 frontend/editor tests and eight
+protocol/lifecycle tests; the in-flight-read review thread was resolved.
+
+Workspace and BFF CI passed at consumer revision `7804176`. Ordinary browser
+run `47982837777` passed the restart/outage protocol gates and then failed closed
+because the immutable baseline lacks activity discovery. This remains a
+provider-main publication/pin dependency, not paired-source acceptance failure.
+Do not merge until the provider lands, its immutable main commit is pinned and
+ordinary pinned verification passes.
+
+Before the provider's metadata-only endpoint correction, the full verifier
+passed all 26 gates in disposable project
+`life-identity-840e8572d3bd`, using baseline `b11961f1b6f5661e236888536086182b91060b14`
+plus explicitly applied provider patch SHA-256
+`902fe5530abcc9d5353cda6d70ba557663e75df9c8b93faeae43aa1a82707ba4`.
+This is historical paired-source evidence, **not acceptance of the immutable
+baseline alone or of the subsequent dedicated-endpoint correction**.
+
+Existing callback/security, restart, missed-callback, outage, board persistence,
+two-account isolation and logout gates remained intact. The added gates exercised
+real visible activity, non-extending reads, final-minute warning/continuation,
+concurrent token renewal, expiry and cross-app logout with the mounted editor
+and other device preserved. Desktop/mobile warning captures were inspected,
+including an explicit no-clipping check for the mobile continuation action.
+The focused suite also passed independently; 49 frontend/editor tests and seven
+protocol/lifecycle tests passed.
+
+Sanitized results/screenshots remain in
+`tmp/life-verify-43f2c3a184cc42849dab740fb90f168b/evidence`.
+All owned containers, volumes and private provider/identity/BFF files were
+removed. Publication of the provider bridge and its final immutable pin remain
+required before ordinary pinned local/CI acceptance.
+
+Historical December 5-6 evidence below used provider revision
+`943e5daf20aad1cacf736b3020bcde49e3cb7769`, not the updated baseline or
+unpublished activity bridge. Those results are not lifecycle acceptance.
 
 ### Authenticated board storage, 2026-12-06
 

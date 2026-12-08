@@ -3,19 +3,25 @@ param(
     [string] $StateDirectory,
     [ValidateRange(0,65535)][int] $UiPort = 0,
     [switch] $Ci,
+    [switch] $LifecycleOnly,
+    [string] $ProviderPatch,
     [switch] $RemoveOwnedState
 )
 $ErrorActionPreference = 'Stop'
 if ($Ci -and $Action -ne 'verify') { throw 'CI mode is only supported for disposable verification.' }
+if ($LifecycleOnly -and $Action -ne 'verify') { throw 'LifecycleOnly is only supported for disposable verification.' }
+if ($ProviderPatch -and ($Ci -or $Action -ne 'verify')) { throw 'Provider patches are only allowed for explicit local disposable verification.' }
+if ($ProviderPatch) { $ProviderPatch = (Resolve-Path -LiteralPath $ProviderPatch).Path }
 $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $server = Join-Path $root 'packages\server'
 if (-not $StateDirectory) { $StateDirectory = Join-Path $root 'tmp\life-identity-local' }
 $state = [System.IO.Path]::GetFullPath($StateDirectory)
 $manifest = Join-Path $state 'run.json'
-$revision = '943e5daf20aad1cacf736b3020bcde49e3cb7769'
+$revision = '4237dbed761664f335026a7a0e50fd76599afd59'
 function Run-Compose {
     $overlay = @()
-    if ($Ci) { $overlay = @('-f', (Join-Path $server 'compose.identity.ci.yaml')) }
+    if ($Action -eq 'verify') { $overlay += @('-f', (Join-Path $server 'compose.identity.verify.yaml')) }
+    if ($Ci) { $overlay += @('-f', (Join-Path $server 'compose.identity.ci.yaml')) }
     & docker compose --progress quiet --project-directory $script:source --env-file (Join-Path $script:source '.env') -p $script:run.project -f (Join-Path $script:source 'compose.yaml') -f (Join-Path $script:source 'compose.examples.yaml') -f (Join-Path $server 'compose.identity.yaml') @overlay @args
     if ($LASTEXITCODE -ne 0) { throw 'Task-owned Compose operation failed.' }
 }
@@ -59,6 +65,7 @@ try {
             $run = @{
                 project = 'life-identity-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
                 revision = $revision
+                providerPatchSha256 = $(if ($ProviderPatch) { (Get-FileHash -LiteralPath $ProviderPatch -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null })
                 ports = $ports
             }
             $run | ConvertTo-Json | Set-Content -LiteralPath $manifest
@@ -77,6 +84,16 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Pinned source download failed.' }
         & tar -xzf (Join-Path $state 'provider.tar.gz') -C $source --strip-components=1
         if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed.' }
+        if ($ProviderPatch) {
+            # Do not let Git discover this consumer's enclosing worktree and skip provider paths.
+            & git -C $source init --quiet
+            if ($LASTEXITCODE -ne 0) { throw 'Private paired-provider repository initialization failed.' }
+            & git -C $source apply -- $ProviderPatch
+            if ($LASTEXITCODE -ne 0) { throw 'Explicit paired-provider patch failed.' }
+            & git -C $source apply --reverse --check -- $ProviderPatch
+            if ($LASTEXITCODE -ne 0) { throw 'Paired-provider patch application could not be confirmed.' }
+            Write-Warning 'Verifying unpublished paired provider changes, not the immutable pin alone.'
+        }
         Remove-Item -LiteralPath "$state\provider.tar.gz"
         & (Join-Path $source 'scripts\setup.ps1')
     }
@@ -100,7 +117,9 @@ try {
         APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
         LIFE_STATE = $state; LIFE_PROJECT = $run.project
         LIFE_CI = $(if ($Ci) { '1' } else { '' })
+        LIFE_PROVIDER_PATCHED = $(if ($ProviderPatch) { '1' } else { '' })
         LOCAL_UI_ORIGIN = $(if ($UiPort) { "http://host.docker.internal:$UiPort" } else { '' })
+        LOCAL_SESSION_RENEWAL = '1'
     }
     foreach ($name in $values.Keys) {
         $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -119,7 +138,8 @@ try {
         if ($Action -eq 'verify') {
             Push-Location $root
             try {
-                & node --import tsx packages/server/scripts/verify.mjs
+                $verification = Join-Path $PSScriptRoot $(if ($LifecycleOnly) { 'verify-session.mjs' } else { 'verify.mjs' })
+                & node --import tsx $verification
                 if ($LASTEXITCODE -ne 0) { throw 'Live compatibility verification failed.' }
             } finally { Pop-Location }
         }
@@ -127,6 +147,14 @@ try {
     if ($Action -eq 'stop') {
         if ($RemoveOwnedState) { Run-Compose down --volumes } else { Run-Compose down }
     }
+} catch {
+    $failure = $_
+    if ($verificationOwned -and $composeReady) {
+        try { Run-Compose logs --no-color --tail 40 migrate-a migrate-b } catch { Write-Warning 'Migration diagnostics unavailable.' }
+        & node --input-type=module -e 'import {pathToFileURL} from "node:url";const {identityHarness}=await import(pathToFileURL(process.argv[1]).href);await (await identityHarness()).failureEvidence();' (Join-Path $server 'scripts\identity-harness.mjs')
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'Runtime diagnostics unavailable.' }
+    }
+    throw $failure
 } finally {
     try {
         if ($verificationOwned) {

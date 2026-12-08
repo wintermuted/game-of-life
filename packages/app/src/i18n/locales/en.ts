@@ -26,6 +26,11 @@ export default {
       'Sign out ends this app session first. Player Character then asks you to confirm ending this browser session across connected apps. Other devices stay signed in.',
     signIn: 'Sign in with Player Character',
     checkSession: 'Check session',
+    idleWarning:
+      'Your browser session ends in less than a minute. Choose Stay signed in to continue using account boards.',
+    staySignedIn: 'Stay signed in',
+    editsKept:
+      'Your edited grid and browser boards are kept. You can continue playing anonymously.',
     localProfile: 'Local profile',
     profileNote:
       'The local profile and its board labels are browser-only settings, not your signed-in account.',

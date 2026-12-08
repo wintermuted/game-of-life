@@ -13,6 +13,7 @@ import Account from './components/Account';
 import AccountMenu from './components/AccountMenu';
 import { IdentityProvider } from './identity/IdentityContext';
 import { useIdentity } from './identity/useIdentity';
+import { SessionNotice } from './identity/SessionNotice';
 import { LanguageSwitcher, useThemeMode } from '@game-of-life/ui';
 import { useTranslation } from 'react-i18next';
 import './styles/App.css';
@@ -218,6 +219,7 @@ function App(): React.JSX.Element {
         </div>
       </header>
       <main className="app-main">
+        <SessionNotice />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/play/select" element={<PlayStart />} />

@@ -7,6 +7,12 @@ import { Store, opaque, type Session } from './store.js';
 import { localUiOrigin, proxyLocalUi } from './local-ui.js';
 import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
 import {
+  authorizeSession,
+  sessionActivity,
+  type IdleSession,
+  type SessionIntent,
+} from './session-lifecycle.js';
+import {
   active,
   configuration,
   transport,
@@ -82,6 +88,7 @@ function probe(
   );
 }
 class InvalidRequest extends Error {}
+class ForbiddenRequest extends Error {}
 async function body(request: IncomingMessage): Promise<URLSearchParams> {
   if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     throw new InvalidRequest('Expected form body.');
@@ -95,7 +102,7 @@ async function body(request: IncomingMessage): Promise<URLSearchParams> {
 }
 async function protectedSession(request: IncomingMessage): Promise<Session | undefined> {
   return store.admit(cookies(request).get(sessionCookie) ?? '', (session): Promise<boolean> =>
-    active(provider, config, session),
+    authorizeSession(provider, config, fetcher, session),
   );
 }
 
@@ -232,17 +239,54 @@ const server = createServer(async (request, response): Promise<void> => {
       );
       return redirect(response, config.origin + transaction.returnPath);
     }
-    if (request.method === 'GET' && ['/protected', '/api/session'].includes(url.pathname)) {
-      const session = await protectedSession(request);
+    if (
+      (request.method === 'GET' &&
+        ['/protected', '/api/session', '/api/session/lifecycle'].includes(url.pathname)) ||
+      (request.method === 'POST' && url.pathname === '/api/session/activity')
+    ) {
+      let intent: SessionIntent = 'read';
+      let csrfField: string | null = null;
+      const mutation = request.method === 'POST';
+      if (mutation) {
+        const fields = await body(request);
+        const value = fields.get('intent');
+        if (
+          request.headers.origin !== config.origin ||
+          fields.getAll('csrf').length !== 1 ||
+          !fields.get('csrf') ||
+          fields.get('csrf') !== cookies(request).get(csrfCookie)
+        )
+          throw new ForbiddenRequest('Origin or CSRF rejected.');
+        if (
+          fields.getAll('intent').length !== 1 ||
+          (value !== 'activity' && value !== 'continue') ||
+          [...fields.keys()].some((key) => !['csrf', 'intent'].includes(key))
+        )
+          throw new InvalidRequest('Invalid session activity.');
+        intent = value;
+        csrfField = fields.get('csrf');
+      }
+      let idle: IdleSession | undefined;
+      const session = ['/protected', '/api/session'].includes(url.pathname)
+        ? await protectedSession(request)
+        : await store.admit(cookies(request).get(sessionCookie) ?? '', async (current) => {
+            if (mutation && csrfField !== current.csrf)
+              throw new ForbiddenRequest('Session CSRF rejected.');
+            if (!(await authorizeSession(provider, config, fetcher, current))) return false;
+            idle = await sessionActivity(provider, config, fetcher, current, intent);
+            return Boolean(idle);
+          });
       if (!session) cookie(response, sessionCookie, '', 0);
-      if (url.pathname === '/api/session') {
+      if (url.pathname.startsWith('/api/session')) {
         const csrf = session?.csrf || cookies(request).get(csrfCookie) || opaque();
-        cookie(response, csrfCookie, csrf, 600);
+        cookie(response, csrfCookie, csrf, 900);
+        if (session) cookie(response, sessionCookie, session.id, 900);
         return json(response, session ? 200 : 401, {
           authenticated: Boolean(session),
           app: config.app,
           ...(session ? { userId: session.userId } : {}),
           ...(session?.username ? { username: session.username } : {}),
+          ...(session && idle ? { idle } : {}),
           csrf,
         });
       }
@@ -294,20 +338,32 @@ const server = createServer(async (request, response): Promise<void> => {
       console.warn('Board request rejected.', { code: error.code, status: error.status });
       return json(response, error.status, { error: error.code });
     }
+    const cause = error instanceof Error ? error.cause : undefined;
     console.error(
-      error instanceof InvalidRequest
+      error instanceof InvalidRequest || error instanceof ForbiddenRequest
         ? 'Invalid diagnostic request.'
         : error instanceof AuthorityUnavailable
           ? error.message
           : 'BFF request dependency failed.',
+      {
+        type: error instanceof Error ? error.name : 'unknown',
+        code:
+          cause && typeof cause === 'object' && 'code' in cause && typeof cause.code === 'string'
+            ? cause.code
+            : undefined,
+      },
     );
     if (!response.headersSent)
-      json(response, error instanceof InvalidRequest ? 400 : 503, {
-        error:
-          error instanceof InvalidRequest
-            ? error.message
-            : 'Identity or application service unavailable; retry.',
-      });
+      json(
+        response,
+        error instanceof InvalidRequest ? 400 : error instanceof ForbiddenRequest ? 403 : 503,
+        {
+          error:
+            error instanceof InvalidRequest || error instanceof ForbiddenRequest
+              ? error.message
+              : 'Identity or application service unavailable; retry.',
+        },
+      );
     else response.destroy();
   }
 });

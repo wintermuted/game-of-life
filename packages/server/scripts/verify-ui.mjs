@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { verifyBoards } from './verify-boards.mjs';
+import { verifyLifecycle } from './verify-lifecycle.mjs';
 
 export async function verifyUi({
   browser,
@@ -149,7 +150,7 @@ export async function verifyUi({
     if (new URL(page.url()).pathname === '/consent')
       await page.getByRole('button', { name: 'Allow sign-in', exact: true }).click();
     await page.waitForURL(apps.a + '/');
-    const expectUsername = process.env.LIFE_EXPECT_PREFERRED_USERNAME === '1';
+    const expectUsername = process.env.LIFE_EXPECT_PREFERRED_USERNAME !== '0';
     const triggerLabel = expectUsername ? username : 'User menu';
     const triggerText = expectUsername ? username : 'Account';
     const trigger = page
@@ -195,7 +196,7 @@ export async function verifyUi({
     await page.getByRole('status').filter({ hasText: 'identity service is unavailable' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
     await page.screenshot({ path: join(evidence, 'after-unavailable.png') });
-    compose('start', 'identity');
+    compose('up', '-d', '--wait', '--wait-timeout', '90', 'identity');
     await poll(async () => {
       await page.getByRole('button', { name: 'Check session' }).click();
       await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor({ timeout: 3000 });
@@ -259,6 +260,17 @@ export async function verifyUi({
     pass(
       'Real React logout used native provider confirmation, rejected Origin/CSRF/return tampering, retained local records and left the other device signed in.',
     );
+    await verifyLifecycle({
+      page,
+      second,
+      apps,
+      compose,
+      poll,
+      evidence,
+      username,
+      password,
+      pass,
+    });
   } finally {
     await before.close();
     if (vite) await vite.close();
