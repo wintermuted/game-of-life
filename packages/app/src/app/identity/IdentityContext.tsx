@@ -15,11 +15,19 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
   const continueBusy = useRef(false);
   const check = useCallback(async (intent?: 'activity' | 'continue'): Promise<void> => {
     if (!localIdentityEnabled || busy.current) return;
-    if (flight.current && !request.current?.signal.aborted) {
-      if (intent !== 'continue') return flight.current;
+    while (flight.current && !request.current?.signal.aborted) {
+      if (!intent) return flight.current;
       await flight.current;
     }
     if (busy.current) return;
+    if (
+      intent &&
+      (document.hidden ||
+        !document.hasFocus() ||
+        (intent === 'activity' &&
+          (deadline.current === null || deadline.current - Date.now() <= 60000)))
+    )
+      return;
     const csrf = current.current.session?.csrf;
     if (intent && (!csrf || current.current.status !== 'authenticated')) return;
     const controller = new AbortController();
@@ -36,18 +44,22 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
             ? started + session.idle.expiresAt - session.idle.serverNow
             : null;
           setWarning(Boolean(session.idle?.warning));
-          setState({
+          const next: IdentityState = {
             status: session.authenticated ? 'authenticated' : 'anonymous',
             session,
             pending: false,
             failed: false,
-          });
+          };
+          current.current = next;
+          setState(next);
         }
       } catch {
         if (!controller.signal.aborted) {
           deadline.current = null;
           setWarning(false);
-          setState({ status: 'unavailable', pending: false, failed: true });
+          const next: IdentityState = { status: 'unavailable', pending: false, failed: true };
+          current.current = next;
+          setState(next);
         }
       }
     })();

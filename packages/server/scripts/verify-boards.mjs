@@ -264,7 +264,7 @@ export async function verifyBoards({
     await panel.getByRole('status').filter({ hasText: 'could not be checked' }).waitFor();
     await panel.getByRole('heading', { name: 'Retained account board', exact: true }).waitFor();
     await preserved();
-    compose('start', '--wait', '--wait-timeout', '90', service);
+    compose('up', '-d', '--wait', '--wait-timeout', '90', service);
     await poll(async () => {
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await panel.getByRole('button', { name: 'List account boards' }).waitFor({ timeout: 3000 });

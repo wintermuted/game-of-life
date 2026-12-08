@@ -26,11 +26,16 @@ function session(): Session {
     expires: Date.now() + 60000,
   };
 }
-function client(claims: Record<string, unknown>, tokens: string[]): oidc.Configuration {
+function client(
+  claims: Record<string, unknown>,
+  tokens: string[],
+  activityEndpoint: unknown = `${settings.issuer}/oauth2/session-activity`,
+): oidc.Configuration {
   const config = new oidc.Configuration(
     {
       issuer: settings.issuer,
       introspection_endpoint: `${settings.issuer}/oauth2/introspect`,
+      player_character_session_activity_endpoint: activityEndpoint,
     },
     settings.clientId,
     undefined,
@@ -53,11 +58,11 @@ function claims(): Record<string, unknown> {
     exp: Math.floor(Date.now() / 1000) + 600,
   };
 }
-test('activity grant sends only confidential-client token binding and explicit intent, exposing no tokens', async () => {
+test('discovered activity endpoint sends only confidential-client binding and intent, exposing no tokens', async () => {
   const now = Math.floor(Date.now() / 1000);
   for (const intent of ['read', 'activity', 'continue'] as const) {
     const fetcher: typeof fetch = async (url, init): Promise<Response> => {
-      assert.equal(url, `${settings.issuer}/oauth2/token`);
+      assert.equal(url, `${settings.issuer}/oauth2/session-activity`);
       assert.ok(init);
       assert.equal(init?.method, 'POST');
       assert.deepStrictEqual(init.headers, { 'Content-Type': 'application/x-www-form-urlencoded' });
@@ -75,11 +80,14 @@ test('activity grant sends only confidential-client token binding and explicit i
         token_expires_at: now + 50,
       });
     };
-    assert.deepStrictEqual(await sessionActivity(settings, fetcher, session(), intent), {
-      expiresAt: (now + 60) * 1000,
-      serverNow: now * 1000,
-      warning: true,
-    });
+    assert.deepStrictEqual(
+      await sessionActivity(client(claims(), []), settings, fetcher, session(), intent),
+      {
+        expiresAt: (now + 60) * 1000,
+        serverNow: now * 1000,
+        warning: true,
+      },
+    );
   }
 });
 test('only authoritative invalid_grant ends a session; malformed state, auth failures and outages fail unavailable', async () => {
@@ -92,7 +100,10 @@ test('only authoritative invalid_grant ends a session; malformed state, auth fai
   };
   const inactive: typeof fetch = async () =>
     Response.json({ error: 'invalid_grant' }, { status: 400 });
-  assert.equal(await sessionActivity(settings, inactive, session(), 'read'), undefined);
+  assert.equal(
+    await sessionActivity(client(claims(), []), settings, inactive, session(), 'read'),
+    undefined,
+  );
   for (const [status, data] of [
     [503, {}],
     [401, { error: 'invalid_client' }],
@@ -107,9 +118,28 @@ test('only authoritative invalid_grant ends a session; malformed state, auth fai
   ] as const) {
     const fetcher: typeof fetch = async () => Response.json(data, { status });
     await assert.rejects(
-      sessionActivity(settings, fetcher, session(), 'read'),
+      sessionActivity(client(claims(), []), settings, fetcher, session(), 'read'),
       AuthorityUnavailable,
     );
+  }
+});
+test('missing or untrusted activity discovery fails closed before sending credentials', async () => {
+  for (const endpoint of [
+    null,
+    'https://attacker.example.com/api/auth/oauth2/session-activity',
+    `${settings.issuer}/oauth2/token`,
+    `${settings.issuer}/oauth2/session-activity?redirect=elsewhere`,
+  ]) {
+    let called = false;
+    const fetcher: typeof fetch = async () => {
+      called = true;
+      throw new Error('Must not fetch.');
+    };
+    await assert.rejects(
+      sessionActivity(client(claims(), [], endpoint), settings, fetcher, session(), 'read'),
+      AuthorityUnavailable,
+    );
+    assert.equal(called, false);
   }
 });
 test('near-expiry rotation introspects replacement binding before updating durable session fields', async () => {

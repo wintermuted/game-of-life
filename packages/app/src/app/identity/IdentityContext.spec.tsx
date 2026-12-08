@@ -60,6 +60,43 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe('visible activity and idle lifecycle', () => {
+  test.each(['active', 'warning', 'hidden', 'anonymous'] as const)(
+    'trusted activity waits for a pending read and rechecks the %s state before posting',
+    async (outcome) => {
+      vi.useFakeTimers();
+      const listeners = vi.spyOn(document, 'addEventListener');
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+      const fetcher = vi.fn().mockImplementation(() => Promise.resolve(reply()));
+      vi.stubGlobal('fetch', fetcher);
+      await mount();
+      let finishRead: (response: Response) => void = () => {
+        throw new Error('No pending read.');
+      };
+      fetcher.mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            finishRead = resolve;
+          }),
+      );
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Recheck' })));
+      const activity = listeners.mock.calls.find(([type]) => type === 'pointerdown')?.[1];
+      expect(typeof activity).toBe('function');
+      if (typeof activity !== 'function') throw new Error('Missing activity listener.');
+      await act(async () => activity.call(document, { isTrusted: true } as Event));
+      expect(fetcher.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(
+        0,
+      );
+      if (outcome === 'hidden') hidden.mockReturnValue(true);
+      await act(async () =>
+        finishRead(reply(outcome === 'warning' ? 55 : 900, outcome !== 'anonymous')),
+      );
+      const posts = fetcher.mock.calls.filter(([, options]) => options?.method === 'POST');
+      expect(posts).toHaveLength(outcome === 'active' ? 1 : 0);
+      if (outcome === 'active')
+        expect(posts[0][1].body.toString()).toBe('intent=activity&csrf=session-csrf');
+    },
+  );
+
   test('StrictMode recovers aborted reads; final minute requires explicit continuation without remounting edits', async () => {
     vi.useFakeTimers();
     const fetcher = vi

@@ -15,10 +15,11 @@ async function grant(
   fetcher: typeof fetch,
   name: string,
   parameters: Record<string, string>,
+  endpoint = `${settings.issuer}/oauth2/token`,
 ): Promise<Record<string, unknown> | undefined> {
   let response: Response;
   try {
-    response = await fetcher(`${settings.issuer}/oauth2/token`, {
+    response = await fetcher(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
@@ -36,7 +37,7 @@ async function grant(
         return undefined;
       const code = 'error' in data && typeof data.error === 'string' ? data.error : 'unknown';
       console.error('Identity lifecycle grant rejected.', {
-        endpoint: '/oauth2/token',
+        endpoint: new URL(endpoint).pathname,
         status: response.status,
         retryAfter: response.headers.get('x-retry-after'),
         error: [
@@ -60,15 +61,25 @@ async function grant(
 }
 
 export async function sessionActivity(
+  config: oidc.Configuration,
   settings: Settings,
   fetcher: typeof fetch,
   session: Session,
   intent: SessionIntent,
 ): Promise<IdleSession | undefined> {
-  const data = await grant(settings, fetcher, 'session-activity', {
-    subject_token: session.accessToken,
-    intent,
-  });
+  const endpoint = config.serverMetadata().player_character_session_activity_endpoint;
+  if (endpoint !== `${settings.issuer}/oauth2/session-activity`)
+    throw new AuthorityUnavailable('Identity session activity endpoint unavailable or untrusted.');
+  const data = await grant(
+    settings,
+    fetcher,
+    'session-activity',
+    {
+      subject_token: session.accessToken,
+      intent,
+    },
+    endpoint,
+  );
   if (!data) return undefined;
   const { expires_at: expires, server_now: now, warning, token_expires_at: tokenExpires } = data;
   if (

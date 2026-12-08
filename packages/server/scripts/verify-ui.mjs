@@ -196,7 +196,7 @@ export async function verifyUi({
     await page.getByRole('status').filter({ hasText: 'identity service is unavailable' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Sign out', exact: true }).count(), 0);
     await page.screenshot({ path: join(evidence, 'after-unavailable.png') });
-    compose('start', '--wait', '--wait-timeout', '90', 'identity');
+    compose('up', '-d', '--wait', '--wait-timeout', '90', 'identity');
     await poll(async () => {
       await page.getByRole('button', { name: 'Check session' }).click();
       await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor({ timeout: 3000 });

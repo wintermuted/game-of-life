@@ -373,7 +373,7 @@ try {
   compose('stop', 'identity');
   await protectedAccess(second, 'b', 503);
   assert.ok(sessionRows('a', otherCookie)[0]);
-  compose('start', '--wait', '--wait-timeout', '90', 'identity');
+  compose('up', '-d', '--wait', '--wait-timeout', '90', 'identity');
   await poll(async () => {
     await protectedAccess(second, 'b', 200);
   });

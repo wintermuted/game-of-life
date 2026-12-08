@@ -273,7 +273,7 @@ const server = createServer(async (request, response): Promise<void> => {
             if (mutation && csrfField !== current.csrf)
               throw new ForbiddenRequest('Session CSRF rejected.');
             if (!(await authorizeSession(provider, config, fetcher, current))) return false;
-            idle = await sessionActivity(config, fetcher, current, intent);
+            idle = await sessionActivity(provider, config, fetcher, current, intent);
             return Boolean(idle);
           });
       if (!session) cookie(response, sessionCookie, '', 0);

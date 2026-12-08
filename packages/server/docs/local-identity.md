@@ -24,13 +24,13 @@ bridge**. This slice requires the paired Player Character change before the
 normal pinned local/CI harness can pass. An unsupported bridge returns a
 truthful 503, not an anonymous session or an activity success. Replace the pin
 with the bridge's immutable main commit after publication; do not silently
-substitute a moving branch or claim the baseline supports the new grant.
+substitute a moving branch or claim the baseline supports the activity endpoint.
 
 The paired bridge is published for review in
-[wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24),
-at immutable PR head `3bd5535d86053272359fb81934e6583865f1c0e1`.
-It is not merged into provider main. Keep the existing baseline pin until that
-PR lands, then use its immutable main commit and rerun ordinary pinned
+[wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24).
+The reviewed provider contract now uses a dedicated metadata-only endpoint,
+not an OAuth token response. It is not merged into provider main. Keep the
+existing baseline pin until that PR lands, then use its immutable main commit and rerun ordinary pinned
 verification before merging the consumer integration.
 
 For disposable local verification only, `local.ps1 verify -ProviderPatch`
@@ -59,11 +59,17 @@ session policy, persistent `start`, or the full restart/persistence gates.
 Failures retain sanitized startup/container-health evidence in
 `evidence/runtime-failure.json` before task-owned resources are removed.
 
-The BFF sends confidential-client form grants to `/api/auth/oauth2/token`
+The BFF discovers `player_character_session_activity_endpoint` and requires
+its exact value to be the trusted issuer's `/oauth2/session-activity` endpoint
+before sending confidential-client credentials. Missing or untrusted discovery
+fails closed; no token-endpoint fallback or cross-origin credential forwarding
+is allowed. It sends a form to `/api/auth/oauth2/session-activity`
 with `grant_type=urn:wintermuted:params:oauth:grant-type:session-activity`,
 `client_id`, `client_secret`, `subject_token` and `intent=read|activity|continue`.
 The harness explicitly enables `LOCAL_SESSION_RENEWAL=1` for the provider and
-its seed step. Only enrolled local clients may use either extension grant.
+its seed step. Only local clients enrolled for the renewal extension grant may
+use activity; the activity URI is not advertised in `grant_types_supported`.
+The metadata-only response is not cast or padded into an OAuth token response.
 No browser cookie, Origin, scope, user ID, sid or extra parameter is forwarded
 to the provider. The provider binds the existing opaque token to its live
 session/client/user and returns `{ expires_at, server_now, warning,
@@ -72,13 +78,15 @@ token_expires_at }` in Unix seconds. Browser JSON exposes only
 
 `GET /api/session/lifecycle` adds the idle state to an authoritative session
 check. Existing `GET /api/session` remains introspection-only for board and
-login/logout preflights, so rapid board operations do not consume the shared
-20-token-grants-per-minute budget. No authorization result is cached.
+login/logout preflights, so rapid board operations do not consume activity
+requests. No authorization result is cached.
 Visible pages read lifecycle state every 30 seconds; focus/visibility restoration
 also rechecks. Reads and simulation frames/timers never extend idle expiry.
 Trusted pointer, key and wheel input in a visible, focused page reports activity
 at most once per 30 seconds. Hidden tabs and synthetic input do not report
-activity. In the final minute ordinary activity stops extending the session;
+activity. Input overlapping a read waits for that request, then rechecks
+visibility, focus, current session and the warning deadline before posting;
+a read cannot satisfy an activity request. In the final minute ordinary activity stops extending the session;
 a translated inline warning offers **Stay signed in**, which explicitly
 continues a still-live session. Neither intent can revive expiry or logout.
 Warning/expiry timing uses the server's remaining lifetime, not agreement
@@ -430,11 +438,13 @@ Certificate expiry requires a fresh harness/project.
 
 ### Paired idle-session integration, 2026-12-07
 
-The full verifier passed all 26 gates in disposable project
+Before the provider's metadata-only endpoint correction, the full verifier
+passed all 26 gates in disposable project
 `life-identity-840e8572d3bd`, using baseline `b11961f1b6f5661e236888536086182b91060b14`
 plus explicitly applied provider patch SHA-256
 `902fe5530abcc9d5353cda6d70ba557663e75df9c8b93faeae43aa1a82707ba4`.
-This is paired-source evidence, **not acceptance of the immutable baseline alone**.
+This is historical paired-source evidence, **not acceptance of the immutable
+baseline alone or of the subsequent dedicated-endpoint correction**.
 
 Existing callback/security, restart, missed-callback, outage, board persistence,
 two-account isolation and logout gates remained intact. The added gates exercised
