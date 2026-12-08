@@ -16,24 +16,17 @@ deployment. Pages, Storybook and production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
 
-## Idle-session integration (paired provider prerequisite)
+## Idle-session integration
 
-The immutable baseline below includes usernames and the provider's 15-minute
-idle policy, but **does not yet include the confidential-client activity
-bridge**. This slice requires the paired Player Character change before the
-normal pinned local/CI harness can pass. An unsupported bridge returns a
-truthful 503, not an anonymous session or an activity success. Replace the pin
-with the bridge's immutable main commit after publication; do not silently
-substitute a moving branch or claim the baseline supports the activity endpoint.
-
-The paired bridge is published for review in
+The harness pins immutable provider main commit
+`4237dbed761664f335026a7a0e50fd76599afd59`, which merged
 [wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24).
-The dedicated-endpoint implementation is at immutable review head
-`27442474568d6f047292e09c8cfb95bfad7f6a0c`.
-The reviewed provider contract now uses a dedicated metadata-only endpoint,
-not an OAuth token response. It is not merged into provider main. Keep the
-existing baseline pin until that PR lands, then use its immutable main commit and rerun ordinary pinned
-verification before merging the consumer integration.
+It includes usernames, the provider's 15-minute idle policy and the
+confidential-client activity bridge. Ordinary local/CI verification uses this
+published source without a provider patch. The bridge uses a dedicated
+metadata-only endpoint, not an OAuth token response. Missing or unsupported
+discovery still returns a truthful 503, not an anonymous session or an activity
+success. No moving branch is substituted for the immutable pin.
 
 For disposable local verification only, `local.ps1 verify -ProviderPatch`
 accepts an explicitly supplied patch against the pinned source. It applies
@@ -203,8 +196,8 @@ not anonymous access or a successful save; recheck after the authority recovers.
 ## Source and protocol contract
 
 The harness downloads official `wintermuted/player-character` source at
-[`b11961f1b6f5661e236888536086182b91060b14`](https://github.com/wintermuted/player-character/commit/b11961f1b6f5661e236888536086182b91060b14),
-including usernames, idle controls and the React provider homepage.
+[`4237dbed761664f335026a7a0e50fd76599afd59`](https://github.com/wintermuted/player-character/commit/4237dbed761664f335026a7a0e50fd76599afd59),
+including usernames, idle controls, the activity bridge and the React provider homepage.
 The source is task-local, ignored, and never added to this repository.
 Its `docs/local-oidc.md`, `apps/identity/src/seed-clients.ts`,
 `apps/identity/src/local-tls.ts`,

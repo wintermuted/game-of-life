@@ -17,7 +17,7 @@ $server = Join-Path $root 'packages\server'
 if (-not $StateDirectory) { $StateDirectory = Join-Path $root 'tmp\life-identity-local' }
 $state = [System.IO.Path]::GetFullPath($StateDirectory)
 $manifest = Join-Path $state 'run.json'
-$revision = 'b11961f1b6f5661e236888536086182b91060b14'
+$revision = '4237dbed761664f335026a7a0e50fd76599afd59'
 function Run-Compose {
     $overlay = @()
     if ($Action -eq 'verify') { $overlay += @('-f', (Join-Path $server 'compose.identity.verify.yaml')) }
