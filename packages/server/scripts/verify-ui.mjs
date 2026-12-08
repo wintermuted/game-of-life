@@ -5,6 +5,11 @@ import { writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { verifyBoards } from './verify-boards.mjs';
 import { verifyLifecycle } from './verify-lifecycle.mjs';
+import {
+  authorityDiagnostics,
+  authorityWindow,
+  installAuthorityPacing,
+} from './authority-window.mjs';
 
 export async function verifyUi({
   browser,
@@ -28,6 +33,7 @@ export async function verifyUi({
   const root = resolve('packages/app');
   const configFile = join(root, 'vite.config.mts');
   const before = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  for (const context of browser.contexts()) await installAuthorityPacing(context);
   try {
     process.env.VITE_BASE_URL = '/';
     delete process.env.VITE_LOCAL_IDENTITY;
@@ -205,7 +211,16 @@ export async function verifyUi({
       'React account feedback distinguished real authority outage and recovered the surviving durable session.',
     );
     await verifyBoards({ browser, page, second, apps, inbox, compose, poll, evidence, pass });
+    // Let upstream calls settle, then leave a complete native quiet window before logout.
+    await authorityWindow(browser);
+    const recovered = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/session/lifecycle',
+    );
     await page.goto(apps.a + '/account');
+    const recovery = await recovered;
+    assert.equal(recovery.status(), 200, 'Late-phase session must recover authoritatively.');
+    assert.equal((await recovery.json()).authenticated, true);
+    await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
     await page.evaluate(({ local, session }) => {
       localStorage.clear();
       sessionStorage.clear();
@@ -272,6 +287,10 @@ export async function verifyUi({
       pass,
     });
   } finally {
+    await writeFile(
+      join(evidence, 'authority-requests.json'),
+      JSON.stringify(authorityDiagnostics(browser), null, 2),
+    );
     await before.close();
     if (vite) await vite.close();
     for (const [name, value] of [

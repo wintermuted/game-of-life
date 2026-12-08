@@ -11,7 +11,8 @@ separate from the signed-in account.
 
 Anonymous play and synchronous `packages/api/src/browserStorage.ts` remain
 unchanged. Explicit private **account boards** are now available through this
-local BFF/PostgreSQL harness; there is no import, sync, social login or hosted
+local BFF/PostgreSQL harness, including explicit selected browser-board copies
+and confirmed account-board deletion; there is no sync, social login or hosted
 deployment. Pages, Storybook and production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
@@ -110,9 +111,38 @@ independently of the original token deadline. No token reaches browser storage.
 
 Open `/play` through the printed BFF URL. The account-board section offers
 **Save new account board**, **List account boards** and a confirmed **Load**.
+Each listed board also offers **Delete**, followed by explicit confirmation
+of its title, revision and destination account. Deletion erases the saved
+snapshot, never the editor or browser original, and detaches an edited board's
+update destination. A stale revision cannot delete a newer save. An unconfirmed
+deletion can safely be retried against the same listed revision.
 Signing in never reads, imports or uploads browser boards automatically.
 The existing browser Save, local library, drafts and storage-mode APIs remain
 synchronous and independent. Static targets do not call board/session APIs.
+
+**Choose browser boards** reads only the current browser storage mode after
+the user requests it. Select individual sources, review the destination's
+opaque signed-in account identifier, then confirm the copy. Source snapshots
+are captured at selection-list time; later local edits are not silently uploaded.
+Only title, decoded colored grid, rules (legacy missing rules use the existing
+standard defaults) and lock state are copied. Browser records, favorites,
+metadata and drafts remain intact, and the mounted editor is never replaced.
+Results appear per source, including invalid data, completed copies and
+unconfirmed requests. Retry explicitly reuses unfinished snapshots; successful
+items are skipped. A session/outage failure stops the remaining batch, retaining
+partial results. Temporary unknown authority aborts in-flight requests but keeps
+the captured sources, prepared snapshots and outcomes under the last confirmed
+session. No requests resume until that exact owner/CSRF is revalidated and the
+user confirms a retry. Confirmed sign-out, account changes and replacement
+sessions clear the batch and confirmation; sources must be selected again.
+
+Copies are content-addressed by SHA-256 over the browser source identifier and
+canonical snapshot. The database uniquely binds this import receipt to the
+server-owned account. Concurrent/reloaded retries return the existing account
+copy without updating it, even if a newer revision was saved remotely.
+A deleted copy returns 410 rather than being resurrected. Change and explicitly
+save the browser source before copying a new snapshot, or use ordinary explicit
+save-as-new from the editor. There is no background replay or automatic upload.
 
 The smallest saved snapshot is the current grid (including cell colors), full
 game rules/custom life-like profile, rules-lock state and an explicitly entered
@@ -145,16 +175,28 @@ may have lost its response. No mutation is automatically retried.
 
 Migration **2**, `002-boards.sql`, adds owned JSONB snapshots, random UUID board
 IDs, integer revisions and database timestamps. Apply it using the existing
-migration service before starting the BFF; `/health` checks version 2. The
+migration service before starting the BFF. Migration **3**,
+`003-board-management.sql`, adds account-scoped import receipts and deletion
+timestamps; `/health` requires version 3. Deletion clears the JSONB snapshot
+and keeps only a content-free ownership/revision/import receipt, so retries
+remain safe and cannot recreate deleted content. The
 migration runner is transactional/advisory-locked and safely rerunnable.
 Existing identity mappings/sessions and browser data are not migrated or
-rewritten. Runtime cannot change owners, delete boards or modify schema.
+rewritten. Runtime cannot change owners/import receipts, physically delete rows
+or modify schema; its column-limited UPDATE grant additionally permits setting
+the deletion timestamp while erasing the snapshot.
 
 `GET /api/boards` returns summaries `{ id, title, revision, updatedAt }`.
 `GET /api/boards/:id` returns the complete snapshot plus those server fields.
 `POST /api/boards` takes `{ snapshot: { title, grid, rules, rulesLocked } }`
 and returns 201/revision 1. `PUT /api/boards/:id` takes
 `{ snapshot, revision }` and returns 200 with the incremented revision.
+`DELETE /api/boards/:id` takes `{ revision }` and returns
+`{ deleted: true }` (200, including retries of that exact deleted revision).
+`POST /api/boards/import` takes `{ snapshot, importKey }`, where `importKey`
+is a 64-character lowercase hex digest, and returns the existing or created
+record (200). Reusing a receipt with different content returns
+409 `import_conflict`; a deleted import returns 410 `import_deleted`.
 All operations authorize with the current server session's immutable
 `userId`, never a browser owner or provider token. Missing/other-owner records
 both return 404. Every request introspects the opaque authority token.
@@ -164,7 +206,9 @@ its browser cookie. Board requests send it in `X-CSRF-Token`; mutations also
 require exact Origin and JSON. An old session's CSRF is rejected after account
 switching, including GETs, preventing old-account requests from being admitted
 under a new cookie. The adapter checks authority before and after the request
-and discards switched-account results. Existing login/logout form checks remain.
+and discards switched-account results. UI confirmations are bound to the exact
+session CSRF as well as account, including a new login to the same account.
+Existing login/logout form checks remain.
 All responses are no-store. Inactive sessions return 401; mismatched
 Origin/CSRF returns 403; malformed snapshots return 400; dependencies return
 503 without silently admitting anonymous access.
@@ -182,13 +226,29 @@ coordinate, color and complete rules shapes are validated without truncation.
 actual React save/list/load, concurrent-device revision conflict, provider/BFF/
 database restarts and outages, migration rerun, two separately registered real
 accounts, shared-cookie switching and local source/draft preservation.
+The additional management phase verifies explicit source selection/destination
+confirmation, a committed import whose browser response is deliberately lost,
+per-source retry without duplication, stale deletion rejection and deleted-import
+non-resurrection. It uses separate native-clock quota windows before/after and
+trusted second-device UI activity (or explicit continuation when warned), so the
+longer suite does not accidentally expire the device later asserted alive after
+another device logs out. Provider rate and idle policies remain unchanged.
 The task-owned cleanup contract below is unchanged.
 The dense board verification phases are separated by a 61-second quiet window
 to respect the real provider's 100-introspections-per-60-seconds policy.
-The verifier pauses browser execution during these boundaries, preserving
-mounted editors and native clocks while preventing background session polls
-from keeping either quota window hot. It first allows ten seconds for
+The verifier installs a test-only interval gate before navigation and pauses only
+periodic callbacks during these boundaries, preserving mounted editors, native
+clocks, in-flight responses and React's task queue. Disabling script execution
+can lose React scheduler callbacks when an in-flight response dispatches state;
+a real-browser regression covers this case and subsequent outage feedback.
+The gate prevents background session polls from keeping either quota window hot.
+It first allows ten seconds for
 in-flight upstream calls, then the full 61-second quiet window.
+The same gate separates management from the later logout checks; the verifier
+requires a fresh successful authenticated lifecycle response before proceeding.
+`authority-requests.json` records sanitized browser endpoint counts, peak
+requests per minute, relative timings, statuses and numeric retry headers across
+participating contexts. It omits cookies, bodies, query strings and board IDs.
 Provider limits and authoritative admission remain unchanged; the verifier
 does not retry mutations. Real throttling is an explicit unavailable response,
 not anonymous access or a successful save; recheck after the authority recovers.
@@ -561,8 +621,7 @@ cookies; callback negatives and code reuse; identity/BFF/PostgreSQL restarts;
 signed current-session logout, deliberately missed callback, and authority
 503/recovery.
 
-Future slices require separate approval for explicit board CRUD/save/load,
-selected import and hosted enrollment,
+Future slices require separate approval for hosted enrollment,
 ingress, secret rotation, retention/restore, operational readiness and deployment.
 Automatic synchronization, LWW, offline replay and first-login backfill in
 the historical backend discovery plan are explicitly superseded.

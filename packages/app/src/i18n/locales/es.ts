@@ -41,7 +41,7 @@ export default {
   accountBoards: {
     title: 'Tableros de cuenta (desarrollo local)',
     separate:
-      'Los tableros de cuenta son guardados privados en PostgreSQL, separados de los tableros del navegador. Se guardan las celdas, colores y reglas actuales. Los guardados y borradores del navegador no se suben ni sincronizan.',
+      'Los tableros de cuenta son guardados privados en PostgreSQL, separados de los tableros del navegador. Se guardan las celdas, colores y reglas actuales. Los guardados y borradores del navegador nunca se suben automáticamente ni se sincronizan.',
     name: 'Nombre del tablero de cuenta',
     saveNew: 'Guardar nuevo tablero de cuenta',
     update: 'Guardar de nuevo (revisión {{revision}})',
@@ -60,6 +60,37 @@ export default {
     saved: 'Tablero de cuenta guardado. No se cambiaron el editor ni los originales del navegador.',
     loaded: 'Tablero de cuenta cargado en el editor. No se cambiaron los originales del navegador.',
     listed: 'Lista de tableros de cuenta actualizada.',
+    delete: 'Eliminar',
+    deleteNamed: 'Eliminar {{title}}',
+    confirmDelete: 'Confirmar eliminación del tablero de cuenta',
+    deleteWarning:
+      '¿Eliminar "{{title}}" (revisión {{revision}}) de la cuenta {{destination}}? No se puede deshacer. Se conservarán el editor y los originales del navegador. No se eliminará una revisión más reciente.',
+    deleted:
+      'Tablero de cuenta eliminado. Se conservaron el editor y los originales del navegador.',
+    delete_unconfirmed:
+      'No se pudo confirmar la eliminación. Se conservaron el editor y los originales del navegador. Comprueba tu sesión y lista los tableros para verificar si se completó. Si sigue en la lista, confirma de nuevo; los reintentos no eliminan una revisión más reciente.',
+    importTitle: 'Copiar tableros del navegador a esta cuenta',
+    importNote:
+      'Elige tableros guardados del modo de almacenamiento actual del navegador. Solo se copian las instantáneas seleccionadas; los originales, favoritos y borradores no cambian. No hay subidas ni sincronización automáticas.',
+    chooseLocal: 'Elegir tableros del navegador',
+    selectLocal: 'Seleccionar tableros del navegador para copiar',
+    localEmpty: 'No hay tableros guardados en el modo de almacenamiento actual.',
+    reviewImport: 'Revisar copias seleccionadas / reintentar',
+    confirmImport: 'Confirmar copia a esta cuenta',
+    importDestination:
+      '¿Copiar {{count}} tablero(s) seleccionado(s) a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+    notImported: 'Sin copiar.',
+    imported:
+      'Copia confirmada (o ya copiada). Se conservaron los cambios más recientes de la cuenta.',
+    importPending:
+      'Copiando tableros seleccionados. Los resultados aparecen junto a cada original.',
+    import_stopped:
+      'La copia se detuvo porque cambió la sesión o no se confirmó una respuesta. Se conservan las copias completadas. Comprueba tu sesión y reintenta los tableros pendientes; no se duplicarán.',
+    import_conflict: 'Este recibo corresponde a datos diferentes. No se realizaron cambios.',
+    import_deleted:
+      'Esta instantánea ya se copió y su copia de cuenta fue eliminada. No se volvió a crear. Para crear otra copia, cambia y guarda explícitamente el tablero del navegador primero.',
+    local_unavailable:
+      'No se pudieron leer los tableros del navegador. Los originales no cambiaron.',
     unavailable:
       'El servicio de tableros o identidad no está disponible. Se conservaron tus cambios y originales del navegador. Comprueba tu sesión y reintenta; un guardado puede no estar confirmado, así que lista los tableros antes de volver a guardar una nueva copia.',
     invalid_board: 'Se rechazaron los datos del tablero. Se conservaron tus cambios.',

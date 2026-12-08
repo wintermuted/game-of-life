@@ -44,7 +44,7 @@ export default {
   accountBoards: {
     title: 'Account boards (local development)',
     separate:
-      'Account boards are private PostgreSQL saves, separate from browser boards. Save captures the current cells, colors and rules. Browser saves and drafts are not uploaded or synchronized.',
+      'Account boards are private PostgreSQL saves, separate from browser boards. Save captures the current cells, colors and rules. Browser saves and drafts are never uploaded automatically or synchronized.',
     name: 'Account board name',
     saveNew: 'Save new account board',
     update: 'Save again (revision {{revision}})',
@@ -63,6 +63,33 @@ export default {
     saved: 'Account board saved. The editor and browser originals were not changed.',
     loaded: 'Account board loaded into the editor. Browser originals were not changed.',
     listed: 'Account board list refreshed.',
+    delete: 'Delete',
+    deleteNamed: 'Delete {{title}}',
+    confirmDelete: 'Confirm account board deletion',
+    deleteWarning:
+      'Delete "{{title}}" (revision {{revision}}) from account {{destination}}? This cannot be undone. Your editor and browser originals will be kept. A newer revision will not be deleted.',
+    deleted: 'Account board deleted. Your editor and browser originals were kept.',
+    delete_unconfirmed:
+      'Deletion could not be confirmed. Your editor and browser originals were kept. Check your session and list account boards to see whether it completed. If the board is still listed, confirm deletion again; retries cannot delete a newer revision.',
+    importTitle: 'Copy browser boards to this account',
+    importNote:
+      'Choose saved boards from the current browser storage mode. Only selected snapshots are copied; originals, favorites and drafts stay unchanged. No automatic uploads or synchronization.',
+    chooseLocal: 'Choose browser boards',
+    selectLocal: 'Select browser boards to copy',
+    localEmpty: 'No saved boards in the current browser storage mode.',
+    reviewImport: 'Review selected copies / retry',
+    confirmImport: 'Confirm copy to this account',
+    importDestination:
+      'Copy {{count}} selected board(s) to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
+    notImported: 'Not copied.',
+    imported: 'Copy confirmed (or already copied). Newer account changes were kept.',
+    importPending: 'Copying selected boards. Results appear beside each original.',
+    import_stopped:
+      'Copying stopped because the session changed or a response was unconfirmed. Completed copies are kept. Check your session, then retry selected unfinished boards; retries do not duplicate copies.',
+    import_conflict: 'This copy receipt belongs to different data. No changes were made.',
+    import_deleted:
+      'This snapshot was copied before and its account copy was deleted. It was not recreated. To create another copy, change and explicitly save the browser board first.',
+    local_unavailable: 'Browser boards could not be read. Browser originals were not changed.',
     unavailable:
       'The account board or identity service is unavailable. Your edits and browser originals were kept. Check your session and retry; a save response may be unconfirmed, so list boards before saving a new copy again.',
     invalid_board: 'The board data was rejected. Your edits were kept.',

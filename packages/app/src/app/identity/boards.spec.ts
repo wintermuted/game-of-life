@@ -1,6 +1,12 @@
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { DEFAULT_RULES } from '@game-of-life/core';
-import { listAccountBoards, saveAccountBoard, loadAccountBoard } from './boards';
+import {
+  deleteAccountBoard,
+  importAccountBoard,
+  listAccountBoards,
+  saveAccountBoard,
+  loadAccountBoard,
+} from './boards';
 import * as sessions from './session';
 vi.mock('./session', async (original) => ({
   ...(await original<typeof import('./session')>()),
@@ -20,6 +26,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('Authoritative account board adapter', () => {
+  test('fences confirmation to the exact session, including another login to the same account', async () => {
+    vi.spyOn(sessions, 'readSession').mockResolvedValue({
+      authenticated: true,
+      userId: 'one',
+      app: 'a',
+      csrf: 'replacement',
+    });
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    await expect(
+      deleteAccountBoard('one', record, new AbortController().signal, 'confirmed'),
+    ).rejects.toMatchObject({ code: 'session_changed' });
+    await expect(
+      importAccountBoard('one', record, 'a'.repeat(64), new AbortController().signal, 'confirmed'),
+    ).rejects.toMatchObject({ code: 'session_changed' });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  test('sends only deletion revision and explicit import receipt, and validates deletion acknowledgement', async () => {
+    vi.spyOn(sessions, 'readSession').mockResolvedValue({
+      authenticated: true,
+      userId: 'one',
+      app: 'a',
+      csrf: 'confirmed',
+    });
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"deleted":true}'))
+      .mockResolvedValueOnce(new Response(JSON.stringify(record)))
+      .mockResolvedValueOnce(new Response('{}'));
+    vi.stubGlobal('fetch', fetcher);
+    await deleteAccountBoard('one', record, new AbortController().signal, 'confirmed');
+    expect(fetcher.mock.calls[0][1].method).toBe('DELETE');
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toStrictEqual({ revision: 1 });
+    await importAccountBoard(
+      'one',
+      record,
+      'a'.repeat(64),
+      new AbortController().signal,
+      'confirmed',
+    );
+    expect(fetcher.mock.calls[1][0]).toBe('/api/boards/import');
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).importKey).toBe('a'.repeat(64));
+    await expect(
+      deleteAccountBoard('one', record, new AbortController().signal, 'confirmed'),
+    ).rejects.toMatchObject({ code: 'unavailable' });
+  });
   test('uses current session-bound CSRF, no browser owner, and explicit revision updates', async () => {
     vi.spyOn(sessions, 'readSession').mockResolvedValue({
       authenticated: true,

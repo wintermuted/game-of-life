@@ -35,9 +35,11 @@ const identity = {
 function Harness({
   owner = 'one',
   status = 'authenticated',
+  csrf = 'csrf',
 }: {
   owner?: string;
   status?: 'authenticated' | 'anonymous' | 'disabled' | 'unavailable';
+  csrf?: string;
 }): React.JSX.Element {
   const [grid, setGrid] = useState<AccountBoardRecord['grid']>(snapshot.grid);
   return (
@@ -50,6 +52,7 @@ function Harness({
             ...identity.session,
             authenticated: status === 'authenticated',
             userId: owner,
+            csrf,
           },
         }}
       >
@@ -94,6 +97,120 @@ async function listAndLoad(): Promise<void> {
   await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
 }
 describe('Explicit separate account destinations', () => {
+  test('keeps captured partial imports through an outage and requires confirmation after exact-session recovery', async () => {
+    localStorage.setItem(
+      'gol.storage.savedBoards',
+      JSON.stringify([
+        {
+          boardId: 'captured-local',
+          title: 'Captured local',
+          hash: btoa('{"0,0":"#123456"}'),
+          updatedAt: 1,
+        },
+      ]),
+    );
+    const importer = vi
+      .spyOn(api, 'importAccountBoard')
+      .mockRejectedValueOnce(new AccountBoardError('unavailable'))
+      .mockResolvedValue(record);
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose browser boards' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Captured local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected copies / retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm copy to this account' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Review selected copies / retry' })).toBeEnabled(),
+    );
+    expect(importer).toHaveBeenCalledTimes(1);
+    const captured = importer.mock.calls[0];
+    rerender(<Harness status="unavailable" />);
+    expect(screen.queryByRole('button', { name: 'Choose browser boards' })).toBeNull();
+    localStorage.setItem(
+      'gol.storage.savedBoards',
+      JSON.stringify([
+        {
+          boardId: 'captured-local',
+          title: 'Edited during outage',
+          hash: btoa('{"3,4":"#abcdef"}'),
+          updatedAt: 2,
+        },
+      ]),
+    );
+    rerender(<Harness />);
+    expect(screen.getByRole('checkbox', { name: 'Captured local' })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Edited during outage' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm copy to this account' })).toBeNull();
+    expect(importer).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected copies / retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm copy to this account' }));
+    await waitFor(() => expect(importer).toHaveBeenCalledTimes(2));
+    expect(importer.mock.calls[1][1]).toStrictEqual(captured[1]);
+    expect(importer.mock.calls[1][2]).toBe(captured[2]);
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent(JSON.stringify(snapshot.grid));
+  });
+  test('withdraws destructive confirmation after a new session for the same account', async () => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
+    const remove = vi.spyOn(api, 'deleteAccountBoard').mockResolvedValue();
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'List account boards' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Private colors' }));
+    expect(screen.getByRole('button', { name: 'Confirm account board deletion' })).toBeVisible();
+    rerender(<Harness csrf="new-session" />);
+    expect(screen.queryByRole('button', { name: 'Confirm account board deletion' })).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
+  });
+  test('does not claim success after an unconfirmed delete or clear the edited snapshot', async () => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
+    vi.spyOn(api, 'loadAccountBoard').mockResolvedValue(record);
+    vi.spyOn(api, 'deleteAccountBoard').mockRejectedValue(new AccountBoardError('unavailable'));
+    render(<Harness />);
+    await listAndLoad();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Private colors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm account board deletion' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deletion could not be confirmed');
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
+    expect(screen.getByRole('button', { name: 'List account boards' })).toBeEnabled();
+  });
+  test('confirms exact deletion, allows cancel, and detaches the deleted destination without clearing the editor', async () => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
+    vi.spyOn(api, 'loadAccountBoard').mockResolvedValue(record);
+    const remove = vi.spyOn(api, 'deleteAccountBoard').mockResolvedValue();
+    render(<Harness />);
+    await listAndLoad();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Private colors' }));
+    expect(
+      screen.getByText(/Delete "Private colors" \(revision 1\) from account one/),
+    ).toBeVisible();
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Confirm account board deletion' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Private colors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm account board deletion' }));
+    await screen.findByText('Account board deleted. Your editor and browser originals were kept.');
+    expect(remove).toHaveBeenCalledWith(
+      'one',
+      expect.objectContaining({ id: record.id, revision: 1 }),
+      expect.any(AbortSignal),
+      'csrf',
+    );
+    expect(screen.queryByRole('button', { name: /Save again/ })).toBeNull();
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
+    expect(screen.getByRole('heading', { name: record.title })).toBeVisible();
+  });
+  test('leaves a newer remote revision and editor intact when deletion conflicts', async () => {
+    vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
+    vi.spyOn(api, 'loadAccountBoard').mockResolvedValue(record);
+    vi.spyOn(api, 'deleteAccountBoard').mockRejectedValue(
+      new AccountBoardError('revision_conflict'),
+    );
+    render(<Harness />);
+    await listAndLoad();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Private colors' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm account board deletion' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another save changed');
+    expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
+    expect(screen.getByRole('button', { name: 'Save again (revision 1)' })).toBeVisible();
+  });
   test('does not read server boards automatically, asks before replacing, and preserves local sources', async () => {
     const list = vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);
     vi.spyOn(api, 'loadAccountBoard').mockResolvedValue(record);
