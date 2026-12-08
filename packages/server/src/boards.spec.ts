@@ -207,7 +207,113 @@ test(
         (await api(`/api/boards/${created.id}`, 'PUT', { snapshot: data, revision: 1 })).status,
         409,
       );
+      const imported = await api('/api/boards/import', 'POST', {
+        snapshot: data,
+        importKey: 'a'.repeat(64),
+      });
+      assert.equal(imported.status, 200);
+      const copy = await imported.json();
+      const retries = await Promise.all([
+        api('/api/boards/import', 'POST', { snapshot: data, importKey: 'a'.repeat(64) }),
+        api('/api/boards/import', 'POST', { snapshot: data, importKey: 'a'.repeat(64) }),
+      ]);
+      for (const retry of retries) assert.deepStrictEqual(await retry.json(), copy);
+      const advanced = await boards.save(
+        first.userId,
+        { ...data, title: 'Newer copy' },
+        copy.id,
+        1,
+      );
+      assert.deepStrictEqual(
+        await (
+          await api('/api/boards/import', 'POST', { snapshot: data, importKey: 'a'.repeat(64) })
+        ).json(),
+        advanced,
+        'Retry must not replace newer account content.',
+      );
+      const altered = await api('/api/boards/import', 'POST', {
+        snapshot: { ...data, title: 'Different content' },
+        importKey: 'a'.repeat(64),
+      });
+      assert.equal(altered.status, 409);
+      assert.equal((await altered.json()).error, 'import_conflict');
+      assert.equal(
+        (await api('/api/boards/import', 'POST', { snapshot: data, importKey: 'x' })).status,
+        400,
+      );
+      assert.equal(
+        (
+          await api('/api/boards/import', 'POST', {
+            snapshot: data,
+            importKey: 'b'.repeat(64),
+            userId: second.userId,
+          })
+        ).status,
+        400,
+      );
+      assert.equal((await api(`/api/boards/${copy.id}`, 'DELETE', { revision: 1 })).status, 409);
+      assert.equal(
+        (
+          await api(
+            `/api/boards/${copy.id}`,
+            'DELETE',
+            { revision: 2 },
+            first.csrf,
+            'https://attacker.test',
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (await api(`/api/boards/${copy.id}`, 'DELETE', { revision: 2 }, 'wrong')).status,
+        403,
+      );
+      assert.equal((await api(`/api/boards/${copy.id}`, 'DELETE', {})).status, 400);
+      assert.equal((await api(`/api/boards/${copy.id}`, 'DELETE', { revision: 2 })).status, 200);
+      assert.equal(
+        (await api(`/api/boards/${copy.id}`, 'DELETE', { revision: 2 })).status,
+        200,
+        'Lost delete responses can be retried.',
+      );
+      assert.equal((await api(`/api/boards/${copy.id}`)).status, 404);
+      await assert.rejects(boards.save(first.userId, data, copy.id, 2), { status: 404 });
+      assert.equal(
+        (await boards.list(first.userId)).some((entry) => entry.id === copy.id),
+        false,
+      );
+      const erased = await database.query('SELECT snapshot FROM boards WHERE id=$1', [copy.id]);
+      assert.equal(
+        erased.rows[0].snapshot,
+        null,
+        'Deletion erases content, retaining only the receipt.',
+      );
+      assert.equal(
+        (await api('/api/boards/import', 'POST', { snapshot: data, importKey: 'a'.repeat(64) }))
+          .status,
+        410,
+        'An import retry cannot resurrect a deleted copy.',
+      );
       admitted = second;
+      assert.equal(
+        (await api(`/api/boards/${created.id}`, 'DELETE', { revision: 2 }, second.csrf)).status,
+        404,
+      );
+      assert.equal(
+        (await api(`/api/boards/${copy.id}`, 'DELETE', { revision: 2 }, second.csrf)).status,
+        404,
+      );
+      const otherCopy = await api(
+        '/api/boards/import',
+        'POST',
+        { snapshot: data, importKey: 'a'.repeat(64) },
+        second.csrf,
+      );
+      assert.equal(otherCopy.status, 200);
+      assert.notEqual(
+        (await otherCopy.json()).id,
+        copy.id,
+        'Import receipts are isolated by account.',
+      );
       assert.equal(
         (await api(`/api/boards/${created.id}`, 'GET', undefined, second.csrf)).status,
         404,

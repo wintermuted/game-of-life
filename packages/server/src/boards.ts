@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Pool } from 'pg';
 import type { Session } from './store.js';
@@ -141,14 +141,14 @@ export class BoardStore {
       updatedAt: Date;
     }>(
       `SELECT id,snapshot->>'title' AS title,revision,updated_at AS "updatedAt"
-       FROM boards WHERE user_id=$1 ORDER BY updated_at DESC,id`,
+       FROM boards WHERE user_id=$1 AND deleted_at IS NULL ORDER BY updated_at DESC,id`,
       [userId],
     );
     return result.rows.map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() }));
   }
   async get(userId: string, id: string): Promise<BoardRecord> {
     const result = await this.db.query<BoardRow>(
-      `SELECT ${columns} FROM boards WHERE user_id=$1 AND id=$2`,
+      `SELECT ${columns} FROM boards WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL`,
       [userId, id],
     );
     if (!result.rows[0]) throw new BoardRequestError(404, 'board_not_found');
@@ -169,12 +169,50 @@ export class BoardStore {
     }
     const result = await this.db.query<BoardRow>(
       `UPDATE boards SET snapshot=$3,revision=revision+1,updated_at=clock_timestamp()
-       WHERE user_id=$1 AND id=$2 AND revision=$4 RETURNING ${columns}`,
+       WHERE user_id=$1 AND id=$2 AND revision=$4 AND deleted_at IS NULL RETURNING ${columns}`,
       [userId, id, data, revision],
     );
     if (result.rows[0]) return record(result.rows[0]);
     await this.get(userId, id);
     throw new BoardRequestError(409, 'revision_conflict');
+  }
+  async remove(userId: string, id: string, revision: number): Promise<{ deleted: true }> {
+    const result = await this.db.query(
+      `UPDATE boards SET snapshot=NULL,deleted_at=COALESCE(deleted_at,clock_timestamp())
+       WHERE user_id=$1 AND id=$2 AND revision=$3 RETURNING id`,
+      [userId, id, revision],
+    );
+    if (result.rowCount) return { deleted: true };
+    await this.get(userId, id);
+    throw new BoardRequestError(409, 'revision_conflict');
+  }
+  async import(userId: string, key: string, data: BoardSnapshot): Promise<BoardRecord> {
+    const canonical = JSON.stringify(data, (_key, value: unknown): unknown =>
+      object(value)
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, value[key]]),
+          )
+        : value,
+    );
+    const digest = createHash('sha256').update(canonical).digest('hex');
+    const inserted = await this.db.query<BoardRow>(
+      `INSERT INTO boards (id,user_id,snapshot,import_key,import_digest) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (user_id,import_key) WHERE import_key IS NOT NULL DO NOTHING
+       RETURNING ${columns}`,
+      [randomUUID(), userId, data, key, digest],
+    );
+    if (inserted.rows[0]) return record(inserted.rows[0]);
+    const existing = await this.db.query<BoardRow & { deleted: boolean; digest: string }>(
+      `SELECT ${columns},deleted_at IS NOT NULL AS deleted,import_digest AS digest
+       FROM boards WHERE user_id=$1 AND import_key=$2`,
+      [userId, key],
+    );
+    const row = existing.rows[0];
+    if (!row || row.digest !== digest) throw new BoardRequestError(409, 'import_conflict');
+    if (row.deleted) throw new BoardRequestError(410, 'import_deleted');
+    return record(row);
   }
 }
 
@@ -214,33 +252,55 @@ export async function boardRequest(
   if (!session) throw new BoardRequestError(401, 'session_ended');
   if (
     request.headers['x-csrf-token'] !== session.csrf ||
-    (['POST', 'PUT'].includes(request.method ?? '') && request.headers.origin !== origin)
+    (['POST', 'PUT', 'DELETE'].includes(request.method ?? '') && request.headers.origin !== origin)
   )
     throw new BoardRequestError(403, 'session_changed');
   const path = new URL(request.url ?? '/', origin).pathname;
   const id = path.slice('/api/boards/'.length);
   const collection = path === '/api/boards';
-  if (!collection && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+  const importing = path === '/api/boards/import';
+  if (
+    !collection &&
+    !importing &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  )
     throw new BoardRequestError(404, 'board_not_found');
   let result: unknown;
   let status = 200;
-  if (request.method === 'GET') {
+  if (request.method === 'GET' && !importing) {
     result = collection ? await boards.list(session.userId) : await boards.get(session.userId, id);
   } else if (
-    (collection && request.method === 'POST') ||
-    (!collection && request.method === 'PUT')
+    ((collection || importing) && request.method === 'POST') ||
+    (!collection && !importing && ['PUT', 'DELETE'].includes(request.method ?? ''))
   ) {
     const data = await readBody(request);
-    if (!object(data) || !exact(data, collection ? ['snapshot'] : ['snapshot', 'revision']))
+    const deleting = request.method === 'DELETE';
+    const keys = importing
+      ? ['snapshot', 'importKey']
+      : collection
+        ? ['snapshot']
+        : deleting
+          ? ['revision']
+          : ['snapshot', 'revision'];
+    if (!object(data) || !exact(data, keys)) throw new BoardRequestError(400, 'invalid_board');
+    if (
+      !collection &&
+      !importing &&
+      (!Number.isSafeInteger(data.revision) || Number(data.revision) < 1)
+    )
       throw new BoardRequestError(400, 'invalid_board');
-    if (!collection && (!Number.isSafeInteger(data.revision) || Number(data.revision) < 1))
+    if (importing && (typeof data.importKey !== 'string' || !/^[a-f0-9]{64}$/.test(data.importKey)))
       throw new BoardRequestError(400, 'invalid_board');
-    result = await boards.save(
-      session.userId,
-      snapshot(data.snapshot),
-      collection ? undefined : id,
-      collection ? undefined : Number(data.revision),
-    );
+    result = deleting
+      ? await boards.remove(session.userId, id, Number(data.revision))
+      : importing
+        ? await boards.import(session.userId, String(data.importKey), snapshot(data.snapshot))
+        : await boards.save(
+            session.userId,
+            snapshot(data.snapshot),
+            collection ? undefined : id,
+            collection ? undefined : Number(data.revision),
+          );
     status = collection ? 201 : 200;
   } else {
     throw new BoardRequestError(405, 'method_not_allowed');

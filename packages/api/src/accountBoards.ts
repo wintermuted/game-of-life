@@ -13,6 +13,14 @@ export interface AccountBoardSummary {
   updatedAt: string;
 }
 export interface AccountBoardRecord extends AccountBoardSnapshot, AccountBoardSummary {}
+export type AccountBoardMutation =
+  | {
+      method: 'POST' | 'PUT';
+      snapshot: AccountBoardSnapshot;
+      revision?: number;
+      importKey?: string;
+    }
+  | { method: 'DELETE'; revision: number };
 export class AccountBoardError extends Error {
   constructor(readonly code: string) {
     super(code);
@@ -35,7 +43,10 @@ export function isAccountBoardSummary(value: unknown): value is AccountBoardSumm
   );
 }
 export function isAccountBoardRecord(value: unknown): value is AccountBoardRecord {
-  if (!isAccountBoardSummary(value) || !object(value)) return false;
+  return isAccountBoardSummary(value) && isAccountBoardSnapshot(value);
+}
+export function isAccountBoardSnapshot(value: unknown): value is AccountBoardSnapshot {
+  if (!object(value) || typeof value.title !== 'string' || !value.title.trim()) return false;
   if (!object(value.grid) || typeof value.rulesLocked !== 'boolean' || !object(value.rules))
     return false;
   if (
@@ -78,7 +89,7 @@ export async function requestAccountBoards(
   path: string,
   csrf: string,
   signal: AbortSignal,
-  mutation?: { method: 'POST' | 'PUT'; snapshot: AccountBoardSnapshot; revision?: number },
+  mutation?: AccountBoardMutation,
 ): Promise<unknown> {
   const response = await fetch(path, {
     method: mutation?.method ?? 'GET',
@@ -91,12 +102,19 @@ export async function requestAccountBoards(
     ...(mutation
       ? {
           body: JSON.stringify({
-            snapshot: {
-              title: mutation.snapshot.title,
-              grid: mutation.snapshot.grid,
-              rules: mutation.snapshot.rules,
-              rulesLocked: mutation.snapshot.rulesLocked,
-            },
+            ...(mutation.method !== 'DELETE'
+              ? {
+                  snapshot: {
+                    title: mutation.snapshot.title,
+                    grid: mutation.snapshot.grid,
+                    rules: mutation.snapshot.rules,
+                    rulesLocked: mutation.snapshot.rulesLocked,
+                  },
+                  ...('importKey' in mutation && mutation.importKey
+                    ? { importKey: mutation.importKey }
+                    : {}),
+                }
+              : {}),
             ...(mutation.revision ? { revision: mutation.revision } : {}),
           }),
         }
@@ -110,8 +128,14 @@ export async function requestAccountBoards(
       403: 'session_changed',
       404: 'board_not_found',
       409: 'revision_conflict',
+      410: 'import_deleted',
       413: 'request_too_large',
     };
+    if (response.status === 409) {
+      const error: unknown = await response.json();
+      if (object(error) && error.error === 'import_conflict')
+        throw new AccountBoardError('import_conflict');
+    }
     throw new AccountBoardError(codes[response.status] ?? 'unavailable');
   }
   return response.json();

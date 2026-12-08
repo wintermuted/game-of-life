@@ -110,7 +110,7 @@ const server = createServer(async (request, response): Promise<void> => {
   headers(response);
   try {
     if (request.url === '/health' && request.method === 'GET') {
-      const ready = await database.query('SELECT version FROM schema_migrations WHERE version=2');
+      const ready = await database.query('SELECT version FROM schema_migrations WHERE version=3');
       if (!ready.rowCount) return json(response, 503, { error: 'Board migration unavailable.' });
       return json(response, 200, { status: 'ready' });
     }

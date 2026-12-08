@@ -6,12 +6,18 @@ import {
   type AccountBoardSummary,
 } from '@game-of-life/api';
 import { useIdentity } from '../../identity/useIdentity';
-import { listAccountBoards, loadAccountBoard, saveAccountBoard } from '../../identity/boards';
+import {
+  deleteAccountBoard,
+  listAccountBoards,
+  loadAccountBoard,
+  saveAccountBoard,
+} from '../../identity/boards';
 import type { Dispatch, SetStateAction } from 'react';
 
 export interface AccountBoardsState {
   identity: ReturnType<typeof useIdentity>;
   owner?: string;
+  csrf?: string;
   records: AccountBoardSummary[] | null;
   target: AccountBoardSummary | null;
   editorRecord: AccountBoardSummary | null;
@@ -22,6 +28,7 @@ export interface AccountBoardsState {
   list: () => Promise<void>;
   save: (snapshot: Omit<AccountBoardSnapshot, 'title'>, update: boolean) => Promise<void>;
   load: (id: string, apply: (record: AccountBoardRecord) => void) => Promise<void>;
+  remove: (record: AccountBoardSummary) => Promise<void>;
 }
 function summarize({ id, title, revision, updatedAt }: AccountBoardRecord): AccountBoardSummary {
   return { id, title, revision, updatedAt };
@@ -31,8 +38,10 @@ export function useAccountBoards(): AccountBoardsState {
   const identity = useIdentity();
   const owner =
     identity.status === 'authenticated' && !identity.pending ? identity.session?.userId : undefined;
-  const scope = useRef(owner);
-  scope.current = owner;
+  const csrf = owner ? identity.session?.csrf : undefined;
+  const sessionScope = owner && csrf ? `${owner}:${csrf}` : undefined;
+  const scope = useRef(sessionScope);
+  scope.current = sessionScope;
   const request = useRef<AbortController | null>(null);
   const [records, setRecords] = useState<AccountBoardSummary[] | null>(null);
   const [target, setTarget] = useState<(AccountBoardSummary & { owner: string }) | null>(null);
@@ -48,7 +57,7 @@ export function useAccountBoards(): AccountBoardsState {
     setPending(false);
     setMessage((current) => (owner ? '' : current));
     // The edited snapshot and its title survive account changes and authority outages.
-  }, [owner]);
+  }, [sessionScope]);
   useEffect(() => () => request.current?.abort(), []);
 
   async function run<T>(
@@ -56,7 +65,7 @@ export function useAccountBoards(): AccountBoardsState {
     apply: (result: T) => void,
     success: string,
   ): Promise<void> {
-    if (!owner || request.current) return;
+    if (!owner || !csrf || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
@@ -66,18 +75,18 @@ export function useAccountBoards(): AccountBoardsState {
         owner,
         AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       );
-      if (controller.signal.aborted || scope.current !== owner) return;
+      if (controller.signal.aborted || scope.current !== sessionScope) return;
       apply(result);
       setMessage(success);
     } catch (error) {
-      if (controller.signal.aborted || scope.current !== owner) return;
+      if (controller.signal.aborted || scope.current !== sessionScope) return;
       console.warn('Account board operation failed.');
       const code = error instanceof AccountBoardError ? error.code : 'unavailable';
       if (code === 'unavailable' || code === 'session_ended' || code === 'session_changed') {
         setRecords(null);
         setTarget(null);
       }
-      setMessage(code);
+      setMessage(success === 'deleted' && code === 'unavailable' ? 'delete_unconfirmed' : code);
       void identity.refresh();
     } finally {
       if (request.current === controller) {
@@ -87,7 +96,7 @@ export function useAccountBoards(): AccountBoardsState {
     }
   }
   async function list(): Promise<void> {
-    await run(listAccountBoards, setRecords, 'listed');
+    await run((user, signal) => listAccountBoards(user, signal, csrf), setRecords, 'listed');
   }
   async function save(
     snapshot: Omit<AccountBoardSnapshot, 'title'>,
@@ -99,7 +108,13 @@ export function useAccountBoards(): AccountBoardsState {
     const captured = structuredClone({ ...snapshot, title: title.trim() });
     await run(
       (user, signal) =>
-        saveAccountBoard(user, captured, signal, update ? (selected ?? undefined) : undefined),
+        saveAccountBoard(
+          user,
+          captured,
+          signal,
+          update ? (selected ?? undefined) : undefined,
+          csrf,
+        ),
       (result) => {
         const summary = summarize(result);
         setTarget({ ...summary, owner: owner! });
@@ -113,7 +128,7 @@ export function useAccountBoards(): AccountBoardsState {
   }
   async function load(id: string, apply: (record: AccountBoardRecord) => void): Promise<void> {
     await run(
-      (user, signal) => loadAccountBoard(user, id, signal),
+      (user, signal) => loadAccountBoard(user, id, signal, csrf),
       (result) => {
         apply(result);
         const summary = summarize(result);
@@ -124,9 +139,21 @@ export function useAccountBoards(): AccountBoardsState {
       'loaded',
     );
   }
+  async function remove(record: AccountBoardSummary): Promise<void> {
+    if (!csrf) return;
+    await run(
+      (user, signal) => deleteAccountBoard(user, record, signal, csrf),
+      () => {
+        setRecords((previous) => previous?.filter((entry) => entry.id !== record.id) ?? null);
+        setTarget((previous) => (previous?.id === record.id ? null : previous));
+      },
+      'deleted',
+    );
+  }
   return {
     identity,
     owner,
+    csrf,
     records,
     target: target?.owner === owner ? target : null,
     editorRecord,
@@ -137,5 +164,6 @@ export function useAccountBoards(): AccountBoardsState {
     list,
     save,
     load,
+    remove,
   };
 }

@@ -44,7 +44,8 @@ The opt-in [local identity BFF](packages/server/docs/local-identity.md) runs
 independently with PostgreSQL and the shared Player Character provider.
 Its development-only React integration adds account navigation, session feedback,
 sign-in, provider-confirmed logout and explicit private account-board
-save/list/load with optimistic revisions while preserving anonymous play,
+save/list/load, confirmed deletion and selected browser-board copies with
+optimistic revisions and idempotent import receipts while preserving anonymous play,
 browser-local board APIs and static deployment. Identity remains disabled for
 Pages/Storybook/production previews. Account storage is entirely local
 PostgreSQL development; browser boards are never automatically imported or

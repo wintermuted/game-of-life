@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { AccountBoardSnapshot } from '@game-of-life/api';
+import type { AccountBoardSnapshot, AccountBoardSummary } from '@game-of-life/api';
 import type { useAccountBoards } from './useAccountBoards';
+import { useBoardImports } from './useBoardImports';
+import { BoardImportsPanel } from './BoardImportsPanel';
 
 export function AccountBoardsPanel({
   storage,
@@ -15,9 +17,16 @@ export function AccountBoardsPanel({
 }): React.JSX.Element | null {
   const { t } = useTranslation();
   const [confirmation, setConfirmation] = useState<string | null>(null);
-  useEffect(() => setConfirmation(null), [storage.owner]);
+  const [deletion, setDeletion] = useState<AccountBoardSummary | null>(null);
+  const imports = useBoardImports(storage.owner, storage.csrf);
+  const busy = storage.pending || imports.pending;
+  useEffect(() => {
+    setConfirmation(null);
+    setDeletion(null);
+  }, [storage.owner, storage.csrf]);
   if (storage.identity.status === 'disabled') return null;
-  const failed = storage.message && !['saved', 'loaded', 'listed'].includes(storage.message);
+  const failed =
+    storage.message && !['saved', 'loaded', 'listed', 'deleted'].includes(storage.message);
   return (
     <section className="card card-body" aria-label={t('accountBoards.title')}>
       {storage.editorRecord && <h1>{storage.editorRecord.title}</h1>}
@@ -37,7 +46,7 @@ export function AccountBoardsPanel({
             <input
               className="wm-input"
               value={storage.title}
-              disabled={storage.pending}
+              disabled={busy}
               onChange={(event) => storage.setTitle(event.target.value)}
             />
           </label>
@@ -45,7 +54,7 @@ export function AccountBoardsPanel({
             <button
               className="btn btn-sm btn-primary"
               type="button"
-              disabled={storage.pending || !storage.title.trim()}
+              disabled={busy || !storage.title.trim()}
               onClick={() => void storage.save(snapshot(), false)}
             >
               {t('accountBoards.saveNew')}
@@ -54,7 +63,7 @@ export function AccountBoardsPanel({
               <button
                 className="btn btn-sm btn-secondary-neutral"
                 type="button"
-                disabled={storage.pending || !storage.title.trim()}
+                disabled={busy || !storage.title.trim()}
                 onClick={() => void storage.save(snapshot(), true)}
               >
                 {t('accountBoards.update', { revision: storage.target.revision })}
@@ -64,7 +73,7 @@ export function AccountBoardsPanel({
           <button
             className="btn btn-sm btn-secondary-neutral"
             type="button"
-            disabled={storage.pending}
+            disabled={busy}
             onClick={() => void storage.list()}
           >
             {t('accountBoards.list')}
@@ -78,11 +87,26 @@ export function AccountBoardsPanel({
                   <button
                     className="btn btn-sm btn-secondary-neutral"
                     type="button"
-                    disabled={storage.pending}
+                    disabled={busy}
                     aria-label={t('accountBoards.loadNamed', { title: record.title })}
-                    onClick={() => setConfirmation(record.id)}
+                    onClick={() => {
+                      setDeletion(null);
+                      setConfirmation(record.id);
+                    }}
                   >
                     {t('accountBoards.load')}
+                  </button>{' '}
+                  <button
+                    className="btn btn-sm btn-danger"
+                    type="button"
+                    disabled={busy}
+                    aria-label={t('accountBoards.deleteNamed', { title: record.title })}
+                    onClick={() => {
+                      setConfirmation(null);
+                      setDeletion(record);
+                    }}
+                  >
+                    {t('accountBoards.delete')}
                   </button>
                 </li>
               ))}
@@ -94,7 +118,7 @@ export function AccountBoardsPanel({
               <button
                 className="btn btn-sm btn-primary"
                 type="button"
-                disabled={storage.pending}
+                disabled={busy}
                 onClick={() => {
                   void onLoad(confirmation).then(() => setConfirmation(null));
                 }}
@@ -104,13 +128,48 @@ export function AccountBoardsPanel({
               <button
                 className="btn btn-sm btn-secondary-neutral"
                 type="button"
-                disabled={storage.pending}
+                disabled={busy}
                 onClick={() => setConfirmation(null)}
               >
                 {t('accountBoards.cancel')}
               </button>
             </div>
           )}
+          {deletion && (
+            <div role="group" aria-label={t('accountBoards.confirmDelete')}>
+              <p>
+                {t('accountBoards.deleteWarning', {
+                  title: deletion.title,
+                  revision: deletion.revision,
+                  destination: storage.owner,
+                })}
+              </p>
+              <button
+                className="btn btn-sm btn-danger"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  void storage.remove(deletion).then(() => setDeletion(null));
+                }}
+              >
+                {t('accountBoards.confirmDelete')}
+              </button>{' '}
+              <button
+                className="btn btn-sm btn-secondary-neutral"
+                type="button"
+                disabled={busy}
+                onClick={() => setDeletion(null)}
+              >
+                {t('accountBoards.cancel')}
+              </button>
+            </div>
+          )}
+          <BoardImportsPanel
+            imports={imports}
+            destination={storage.owner}
+            scope={`${storage.owner}:${storage.csrf}`}
+            busy={busy}
+          />
         </>
       )}
       <p role={failed ? 'alert' : 'status'} aria-live="polite">

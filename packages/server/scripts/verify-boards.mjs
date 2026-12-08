@@ -1,33 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-
-export async function authorityWindow(browser, milliseconds = 71000) {
-  // The provider allows 100 introspections and 20 token grants per 60 seconds. Each React
-  // action admits before/during/after; separate dense phases without policy changes
-  // or mutation retries. Leave a full quiet window, not just time since phase start.
-  const suspended = [];
-  try {
-    for (const context of browser.contexts()) {
-      for (const target of context.pages()) {
-        const client = await context.newCDPSession(target);
-        suspended.push(client);
-        await client.send('Emulation.setScriptExecutionDisabled', { value: true });
-      }
-    }
-    // Stop interval checks without changing clocks, navigating or losing editor state.
-    // Allow two in-flight five-second upstream calls, then a genuinely quiet minute.
-    await new Promise((resolve) => setTimeout(resolve, milliseconds));
-  } finally {
-    for (const client of suspended) {
-      try {
-        await client.send('Emulation.setScriptExecutionDisabled', { value: false });
-      } finally {
-        await client.detach();
-      }
-    }
-  }
-}
+import { verifyBoardManagement } from './verify-board-management.mjs';
+import { authorityWindow, installAuthorityPacing } from './authority-window.mjs';
 
 export async function verifyBoards({
   browser,
@@ -97,6 +72,14 @@ export async function verifyBoards({
           title: 'Browser original',
           updatedAt: 1,
           rulesLocked: false,
+          visibility: 'private',
+        },
+        {
+          boardId: 'local-companion',
+          hash: btoa(JSON.stringify(grid)),
+          title: 'Browser companion',
+          updatedAt: 1,
+          rulesLocked: true,
           visibility: 'private',
         },
       ]),
@@ -266,6 +249,7 @@ export async function verifyBoards({
   const originalCookies = await page.context().cookies(apps.a);
   const originalSession = await page.evaluate(async () => (await fetch('/api/session')).json());
   const other = await browser.newContext();
+  await installAuthorityPacing(other);
   const stranger = await other.newPage();
   try {
     const username = `board${Date.now()}`;
@@ -352,4 +336,24 @@ export async function verifyBoards({
   } finally {
     await other.close();
   }
+  await authorityWindow(browser);
+  // The later logout gate asserts this device remains alive. Keep it genuinely
+  // active across the added phase instead of silently exceeding native idle expiry.
+  await second.goto(apps.a + '/account');
+  await second.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+  await second.bringToFront();
+  const continuation = second.getByRole('button', { name: 'Stay signed in', exact: true });
+  await Promise.all([
+    second.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/session/activity' &&
+        response.request().method() === 'POST' &&
+        response.status() === 200,
+    ),
+    (await continuation.isVisible())
+      ? continuation.click()
+      : second.getByRole('button', { name: 'Check session', exact: true }).click(),
+  ]);
+  await page.bringToFront();
+  await verifyBoardManagement({ page, api, panel, list, preserved, evidence, pass });
 }
