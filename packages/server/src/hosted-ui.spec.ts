@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { serveHostedUi } from './hosted-ui.js';
+import { hostedUi } from './hosted-ui.js';
 
 test('packaged UI supports app routes without exposing source maps, dotfiles or missing assets', async (): Promise<void> => {
   const directory = await mkdtemp(join(tmpdir(), 'life-hosted-ui-'));
@@ -20,10 +20,10 @@ test('packaged UI supports app routes without exposing source maps, dotfiles or 
   await writeFile(join(directory, 'assets', 'app.js'), 'export const app = true;');
   await writeFile(join(directory, 'assets', 'app.js.map'), 'private source');
   await writeFile(join(directory, '.env'), 'private settings');
+  const serve = await hostedUi(directory);
+  await writeFile(join(directory, 'assets', 'not-packaged.js'), 'not part of startup assets');
   const server = createServer((request, response): void => {
-    void serveHostedUi(directory, request.url ?? '/', response).catch((): void => {
-      response.writeHead(503).end();
-    });
+    serve(request.url ?? '/', response);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
@@ -41,6 +41,7 @@ test('packaged UI supports app routes without exposing source maps, dotfiles or 
     assert.equal(await asset.text(), 'export const app = true;');
     for (const path of [
       '/assets/missing.js',
+      '/assets/not-packaged.js',
       '/assets/app.js.map',
       '/.env',
       '/%2eenv',
@@ -50,10 +51,20 @@ test('packaged UI supports app routes without exposing source maps, dotfiles or 
     ]) {
       assert.equal((await fetch(origin + path)).status, 404);
     }
+    assert.equal((await fetch(origin + '/%invalid')).status, 400);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await rm(directory, { recursive: true });
     await rm(outside, { recursive: true });
+  }
+});
+
+test('hosted UI readiness fails when the packaged entry point is missing', async (): Promise<void> => {
+  const directory = await mkdtemp(join(tmpdir(), 'life-hosted-missing-'));
+  try {
+    await assert.rejects(hostedUi(directory), /Packaged UI entry point missing/);
+  } finally {
+    await rm(directory, { recursive: true });
   }
 });

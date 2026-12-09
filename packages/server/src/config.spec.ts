@@ -44,7 +44,12 @@ test('configuration requires canonical HTTPS and distinct cookie hosts outside t
 });
 
 test('hosted settings and TLS pool use managed secrets with separate least-privilege roles', async (): Promise<void> => {
-  const values = {
+  const values: Record<string, string | undefined> = {
+    ...Object.fromEntries(
+      Object.keys(process.env)
+        .filter((key) => key.startsWith('LOCAL_'))
+        .map((key) => [key, undefined]),
+    ),
     GAME_OF_LIFE_RUNTIME: 'hosted',
     PG_TLS: 'require',
     GAME_OF_LIFE_ORIGIN: 'https://life.example.test',
@@ -58,9 +63,11 @@ test('hosted settings and TLS pool use managed secrets with separate least-privi
     PGPASSWORD: 'runtime-fixture',
     MIGRATION_USER: undefined,
     MIGRATION_PASSWORD: undefined,
-    LOCAL_IDENTITY_TEST: undefined,
+    CLIENT_FILE: undefined,
     PGPASSWORD_FILE: undefined,
     MIGRATION_PASSWORD_FILE: undefined,
+    GAME_OF_LIFE_CLEANUP_SECRET_FILE: undefined,
+    NODE_TLS_REJECT_UNAUTHORIZED: undefined,
   };
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   try {

@@ -37,7 +37,11 @@ loads local certificates.
 
 `GAME_OF_LIFE_RUNTIME=hosted` rejects all `LOCAL_*` variables, client/password
 files and unverified TLS. The runtime cannot receive migrator credentials.
-The packaged UI is served on this same origin. Its dedicated Vite production
+The packaged UI is served on this same origin. Startup snapshots an allowlist
+of regular public assets in memory, excluding symlinks, hidden paths and source
+maps. Requests only select those assets or the fixed SPA entry point; no
+request-derived path reaches the filesystem. Restart to pick up packaged asset
+changes. Its dedicated Vite production
 mode is `hosted-development`, with `VITE_HOSTED_IDENTITY=1` and
 `VITE_BASE_URL=/`. Ordinary Pages, Storybook and production builds keep identity
 disabled. The Vite configuration rejects mixing the hosted opt-in with local

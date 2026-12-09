@@ -1,7 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import * as oidc from 'openid-client';
 import { settings, pool } from './config.js';
 import { Store, opaque, type Session } from './store.js';
@@ -9,7 +8,7 @@ import { localUiOrigin, proxyLocalUi } from './local-ui.js';
 import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
 import { cleanupSecret, cleanupEndpoint } from './account-cleanup.js';
 import { hostedRuntime, trustedIngress } from './hosted.js';
-import { serveHostedUi } from './hosted-ui.js';
+import { hostedUi } from './hosted-ui.js';
 import {
   authorizeSession,
   sessionActivity,
@@ -26,7 +25,7 @@ import {
 } from './protocol.js';
 
 const hosted = hostedRuntime();
-if (hosted) await readFile(join(hosted.assets, 'index.html'));
+const packagedUi = hosted ? await hostedUi(hosted.assets) : undefined;
 const config = await settings();
 const uiOrigin = localUiOrigin();
 const database = pool();
@@ -141,7 +140,7 @@ async function backchannel(request: IncomingMessage, response: ServerResponse): 
 }
 
 async function ui(path: string, response: ServerResponse): Promise<void> {
-  if (hosted) return serveHostedUi(hosted.assets, path.split('?')[0], response);
+  if (packagedUi) return packagedUi(path.split('?')[0], response);
   if (uiOrigin) return proxyLocalUi(uiOrigin, path, response);
   throw new Error('UI not configured.');
 }
