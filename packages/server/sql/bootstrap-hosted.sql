@@ -6,8 +6,9 @@ SELECT current_database() = :'consumer_db'
   AND current_database() NOT IN ('identity', 'postgres', 'template0', 'template1') AS correct_database \gset
 \if :correct_database
 \else
-  \echo 'Refusing bootstrap outside the explicit isolated consumer database.'
-  \quit 1
+  DO $$ BEGIN
+    RAISE EXCEPTION 'Refusing bootstrap outside the explicit isolated consumer database.';
+  END $$;
 \endif
 BEGIN;
 CREATE ROLE life_migrator NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;

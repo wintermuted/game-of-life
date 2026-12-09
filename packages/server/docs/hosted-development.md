@@ -129,6 +129,8 @@ bootstrap after separate approved database creation. It requires the explicit
 and system database names, creates fresh NOLOGIN least-privilege roles and
 revokes PUBLIC database/schema privileges. Existing role names fail instead
 of being silently adopted. It creates no database and embeds no passwords.
+Both operator scripts raise SQL exceptions on refusal, so `ON_ERROR_STOP`
+returns a nonzero process status instead of reporting a successful preflight.
 Role names are branch-wide in Neon: confirm no other application uses them.
 Keep the bootstrap owner for administration; migrations own their created
 tables through `life_migrator`'s schema CREATE grant.

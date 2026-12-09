@@ -28,6 +28,7 @@ SELECT current_database() = :'consumer_db'
 \if :isolated
   \echo 'Role attributes and bidirectional database CONNECT isolation passed.'
 \else
-  \echo 'Database isolation failed. Do not initialize runtime credentials or deploy.'
-  \quit 1
+  DO $$ BEGIN
+    RAISE EXCEPTION 'Database isolation failed. Do not initialize runtime credentials or deploy.';
+  END $$;
 \endif
