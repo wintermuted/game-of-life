@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": false,
+  "preview_urls": false,
+  "secrets": {
+    "required": [
+      "GAME_OF_LIFE_CLIENT_SECRET",
+      "GAME_OF_LIFE_STORAGE_SECRET",
+      "GAME_OF_LIFE_EDGE_SECRET",
+      "GAME_OF_LIFE_CLEANUP_SECRET",
+      "PGPASSWORD"
+    ]
+  },
+  "containers": [
+    {
+      "class_name": "LifeContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "life": { "dockerfile": "../Dockerfile.hosted", "build_context": "../../.." }
+      },
+      "observability": { "enabled": false },
+      "ssh": { "enabled": false }
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "LIFE", "class_name": "LifeContainer" }] },
+  "exports": { "LifeContainer": { "type": "durable-object", "storage": "sqlite" } },
+  "observability": { "enabled": false },
+  "vars": { "CONFIG_REVISION": "", "LIFE_CONFIG": {} }
+}

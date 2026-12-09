@@ -13,8 +13,13 @@ export interface IdentitySession {
   idle?: IdleSession;
 }
 
-export const localIdentityEnabled =
-  import.meta.env.DEV && import.meta.env.VITE_LOCAL_IDENTITY === '1';
+export const identityEnabled =
+  (import.meta.env.DEV && import.meta.env.VITE_LOCAL_IDENTITY === '1') ||
+  (import.meta.env.PROD &&
+    import.meta.env.MODE === 'hosted-development' &&
+    import.meta.env.BASE_URL === '/' &&
+    import.meta.env.VITE_HOSTED_IDENTITY === '1' &&
+    import.meta.env.VITE_LOCAL_IDENTITY === undefined);
 
 function validIdle(value: unknown): value is IdleSession {
   return (

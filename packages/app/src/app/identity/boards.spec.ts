@@ -10,7 +10,7 @@ import {
 import * as sessions from './session';
 vi.mock('./session', async (original) => ({
   ...(await original<typeof import('./session')>()),
-  localIdentityEnabled: true,
+  identityEnabled: true,
 }));
 const record = {
   id: '00000000-0000-4000-8000-000000000001',

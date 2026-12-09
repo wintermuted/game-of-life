@@ -1,12 +1,15 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as oidc from 'openid-client';
 import { settings, pool } from './config.js';
 import { Store, opaque, type Session } from './store.js';
 import { localUiOrigin, proxyLocalUi } from './local-ui.js';
 import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
 import { cleanupSecret, cleanupEndpoint } from './account-cleanup.js';
+import { hostedRuntime, trustedIngress } from './hosted.js';
+import { serveHostedUi } from './hosted-ui.js';
 import {
   authorizeSession,
   sessionActivity,
@@ -22,11 +25,18 @@ import {
   AuthorityUnavailable,
 } from './protocol.js';
 
+const hosted = hostedRuntime();
+if (hosted) await readFile(join(hosted.assets, 'index.html'));
 const config = await settings();
 const uiOrigin = localUiOrigin();
 const database = pool();
 const store = new Store(database, config);
-const cleanupBearer = await cleanupSecret(process.env.GAME_OF_LIFE_CLEANUP_SECRET_FILE);
+const cleanupBearer = await cleanupSecret(
+  process.env.GAME_OF_LIFE_CLEANUP_SECRET_FILE,
+  hosted ? process.env.GAME_OF_LIFE_CLEANUP_SECRET : undefined,
+);
+if (hosted && !cleanupBearer)
+  throw new Error('Hosted account cleanup requires its dedicated secret.');
 const boards = new BoardStore(database);
 const fetcher = transport(config);
 const provider = await configuration(config, fetcher);
@@ -108,17 +118,49 @@ async function protectedSession(request: IncomingMessage): Promise<Session | und
   );
 }
 
+async function backchannel(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  try {
+    const fields = await body(request);
+    const tokens = fields.getAll('logout_token');
+    if (tokens.length !== 1 || !tokens[0]) throw new InvalidRequest('Missing logout token.');
+    let claims: Awaited<ReturnType<typeof logoutClaims>>;
+    try {
+      claims = await logoutClaims(tokens[0], config, fetcher);
+    } catch (error) {
+      if (error instanceof AuthorityUnavailable) throw error;
+      throw new InvalidRequest('Invalid signed logout token.');
+    }
+    await store.logout(claims.jti, claims.sid, claims.expires);
+    response.writeHead(204).end();
+  } catch (error) {
+    console.warn('Back-channel validation or persistence failed.');
+    json(response, error instanceof InvalidRequest ? 400 : 503, {
+      error: 'Logout callback rejected or unavailable.',
+    });
+  }
+}
+
+async function ui(path: string, response: ServerResponse): Promise<void> {
+  if (hosted) return serveHostedUi(hosted.assets, path.split('?')[0], response);
+  if (uiOrigin) return proxyLocalUi(uiOrigin, path, response);
+  throw new Error('UI not configured.');
+}
+
 const server = createServer(async (request, response): Promise<void> => {
   headers(response);
   try {
+    if (hosted && !trustedIngress(request, config.origin, hosted))
+      return json(response, 400, { error: 'Untrusted HTTPS ingress.' });
     if (request.url === '/health' && request.method === 'GET') {
       const ready = await database.query('SELECT version FROM schema_migrations WHERE version=4');
       if (!ready.rowCount) return json(response, 503, { error: 'Board migration unavailable.' });
       return json(response, 200, { status: 'ready' });
     }
-    if (request.headers.host !== origin.host)
+    if (!hosted && request.headers.host !== origin.host)
       return json(response, 400, { error: 'Unexpected app host.' });
     const url = new URL(request.url ?? '/', config.origin);
+    if (hosted && url.pathname === '/backchannel' && request.method === 'POST')
+      return await backchannel(request, response);
     if (url.pathname === '/api/account-cleanup')
       return await cleanupEndpoint(request, response, store, cleanupBearer);
     if (url.pathname === '/account/deletion' && request.method === 'GET') {
@@ -329,23 +371,23 @@ const server = createServer(async (request, response): Promise<void> => {
           });
         }
         note = 'The identity provider ended this browser session. Other devices remain signed in.';
-        if (uiOrigin) return redirect(response, config.origin + '/');
+        if (uiOrigin || hosted) return redirect(response, config.origin + '/');
       }
-      if (uiOrigin && url.pathname === '/')
-        return await proxyLocalUi(uiOrigin, url.pathname + url.search, response);
+      if ((uiOrigin || hosted) && url.pathname === '/')
+        return await ui(url.pathname + url.search, response);
       const session = await protectedSession(request);
       const csrf = opaque();
       cookie(response, csrfCookie, csrf, 600);
       return probe(response, session, csrf, note);
     }
     if (
-      uiOrigin &&
+      (uiOrigin || hosted) &&
       request.method === 'GET' &&
       !/^\/(?:api(?:\/|$)|login(?:\/|$)|logout(?:\/|$)|callback(?:\/|$)|logged-out(?:\/|$)|backchannel(?:\/|$))/.test(
         url.pathname,
       )
     ) {
-      return await proxyLocalUi(uiOrigin, url.pathname + url.search, response);
+      return await ui(url.pathname + url.search, response);
     }
     json(response, 404, { error: 'Not found.' });
   } catch (error) {
@@ -385,48 +427,38 @@ const server = createServer(async (request, response): Promise<void> => {
 server.requestTimeout = 10000;
 server.headersTimeout = 10000;
 
-const tls = createTlsServer(
-  {
-    key: await readFile('/tls/key.pem'),
-    cert: await readFile('/tls/cert.pem'),
-  },
-  async (request, response): Promise<void> => {
-    headers(response);
-    if (
-      request.method !== 'POST' ||
-      !['/backchannel', '/api/account-cleanup'].includes(request.url ?? '') ||
-      request.headers.host !== `app-${config.app}.example.com:3443`
-    ) {
-      return json(response, 400, { error: 'Invalid callback endpoint.' });
-    }
-    try {
-      if (request.url === '/api/account-cleanup')
-        return await cleanupEndpoint(request, response, store, cleanupBearer);
-      const fields = await body(request);
-      const tokens = fields.getAll('logout_token');
-      if (tokens.length !== 1 || !tokens[0]) throw new InvalidRequest('Missing logout token.');
-      let claims: Awaited<ReturnType<typeof logoutClaims>>;
-      try {
-        claims = await logoutClaims(tokens[0], config, fetcher);
-      } catch (error) {
-        if (error instanceof AuthorityUnavailable) throw error;
-        throw new InvalidRequest('Invalid signed logout token.');
-      }
-      await store.logout(claims.jti, claims.sid, claims.expires);
-      response.writeHead(204);
-      response.end();
-    } catch (error) {
-      console.warn('Back-channel validation or persistence failed.');
-      const unavailable = !(error instanceof InvalidRequest);
-      json(response, unavailable ? 503 : 400, {
-        error: 'Logout callback rejected or unavailable.',
-      });
-    }
-  },
-);
-tls.requestTimeout = 10000;
+const tls = hosted
+  ? undefined
+  : createTlsServer(
+      {
+        key: await readFile('/tls/key.pem'),
+        cert: await readFile('/tls/cert.pem'),
+      },
+      async (request, response): Promise<void> => {
+        headers(response);
+        if (
+          request.method !== 'POST' ||
+          !['/backchannel', '/api/account-cleanup'].includes(request.url ?? '') ||
+          request.headers.host !== `app-${config.app}.example.com:3443`
+        ) {
+          return json(response, 400, { error: 'Invalid callback endpoint.' });
+        }
+        try {
+          if (request.url === '/api/account-cleanup')
+            return await cleanupEndpoint(request, response, store, cleanupBearer);
+          await backchannel(request, response);
+        } catch (error) {
+          console.warn('Back-channel validation or persistence failed.');
+          const unavailable = !(error instanceof InvalidRequest);
+          json(response, unavailable ? 503 : 400, {
+            error: 'Logout callback rejected or unavailable.',
+          });
+        }
+      },
+    );
+if (tls) tls.requestTimeout = 10000;
 server.listen(3000, '0.0.0.0');
-tls.listen(3443, '0.0.0.0');
+tls?.listen(3443, '0.0.0.0');
 await store.prune();
 const pruneTimer = setInterval((): void => {
   void store.prune().catch((): void => {
@@ -437,9 +469,11 @@ pruneTimer.unref();
 function stop(): void {
   clearInterval(pruneTimer);
   server.close((): void => {
-    tls.close((): void => {
-      void database.end();
-    });
+    if (tls)
+      tls.close((): void => {
+        void database.end();
+      });
+    else void database.end();
   });
 }
 process.on('SIGTERM', stop);

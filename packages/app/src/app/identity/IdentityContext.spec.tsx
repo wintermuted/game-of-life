@@ -8,7 +8,7 @@ import { useIdentity } from './useIdentity';
 
 vi.mock('./session', async (original) => ({
   ...(await original<typeof import('./session')>()),
-  localIdentityEnabled: true,
+  identityEnabled: true,
 }));
 function reply(seconds = 900, authenticated = true): Response {
   const now = Date.now();

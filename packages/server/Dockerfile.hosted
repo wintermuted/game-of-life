@@ -1,0 +1,20 @@
+FROM node:22.22.2-bookworm-slim AS ui
+WORKDIR /source
+COPY package.json package-lock.json ./
+COPY packages ./packages
+COPY nx.json tsconfig.json tsconfig.node.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN VITE_BASE_URL=/ VITE_HOSTED_IDENTITY=1 NX_DAEMON=false npm exec --workspace packages/app -- vite build --mode hosted-development
+
+FROM node:22.22.2-bookworm-slim
+RUN apt-get update -qq && apt-get install -y --no-install-recommends ca-certificates >/dev/null && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY packages/server/package.json packages/server/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY packages/server/src ./src
+COPY packages/server/migrations ./migrations
+COPY --from=ui /source/packages/app/build ./public
+ENV NODE_ENV=production
+USER node
+EXPOSE 3000
+CMD ["npm", "start"]

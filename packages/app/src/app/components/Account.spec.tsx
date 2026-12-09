@@ -8,7 +8,7 @@ import * as identitySession from '../identity/session';
 
 vi.mock('../identity/session', async (original) => ({
   ...(await original<typeof import('../identity/session')>()),
-  localIdentityEnabled: true,
+  identityEnabled: true,
 }));
 
 afterEach(() => {
