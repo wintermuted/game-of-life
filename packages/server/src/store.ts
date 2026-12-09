@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { CompactEncrypt, compactDecrypt } from 'jose';
 import type { Pool, PoolClient } from 'pg';
 import { digest, type Settings } from './config.js';
+import { accountBinding, lockAccount, CLEANUP_RETENTION_MS } from './account-cleanup.js';
 
 export interface Transaction {
   purpose: 'login' | 'logout';
@@ -102,9 +103,19 @@ export class Store {
     );
     return result.rows[0] ? this.open<Session>(result.rows[0].encrypted) : undefined;
   }
-  async save(session: Session, previousId: string): Promise<void> {
+  async save(
+    session: Session,
+    previousId: string,
+    authority: (session: Session) => Promise<boolean>,
+  ): Promise<boolean> {
     const previous = await this.get(previousId);
-    await this.atomic(async (connection): Promise<void> => {
+    return this.atomic(async (connection): Promise<boolean> => {
+      const binding = accountBinding(this.config, session.issuer, session.subject);
+      await lockAccount(connection, binding);
+      const deleted = await connection.query('SELECT 1 FROM account_cleanup WHERE binding=$1', [
+        binding,
+      ]);
+      if (deleted.rowCount) return false;
       for (const sid of [...new Set([session.sid, ...(previous ? [previous.sid] : [])])].sort()) {
         await this.lock(connection, sid);
       }
@@ -113,6 +124,8 @@ export class Store {
         [session.issuer, this.config.clientId, session.sid],
       );
       if (revoked.rowCount) throw new Error('Provider session already revoked.');
+      // Recheck inside the purge lock, not before waiting for another admission/cleanup.
+      if (!(await authority(session))) return false;
       await connection.query(
         'INSERT INTO app_users VALUES ($1,$2,$3) ON CONFLICT (issuer,subject) DO NOTHING',
         [randomUUID(), session.issuer, session.subject],
@@ -132,6 +145,7 @@ export class Store {
         await this.seal(session),
         session.expires,
       ]);
+      return true;
     });
   }
   async remove(id: string): Promise<void> {
@@ -149,6 +163,7 @@ export class Store {
     const local = await this.get(id);
     if (!local) return undefined;
     return this.atomic(async (connection): Promise<Session | undefined> => {
+      await lockAccount(connection, accountBinding(this.config, local.issuer, local.subject));
       await this.lock(connection, local.sid);
       const row = await connection.query<{ encrypted: string }>(
         'SELECT encrypted FROM app_sessions WHERE id=$1 AND expires>$2 AND issuer=$3 AND client_id=$4',
@@ -186,11 +201,10 @@ export class Store {
         [this.config.issuer, this.config.clientId, jti, sid, expires],
       );
       if (!result.rowCount) return false;
-      await connection.query('INSERT INTO revoked_sids VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [
-        this.config.issuer,
-        this.config.clientId,
-        sid,
-      ]);
+      await connection.query(
+        'INSERT INTO revoked_sids (issuer,client_id,sid) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
+        [this.config.issuer, this.config.clientId, sid],
+      );
       await connection.query(
         'DELETE FROM app_sessions WHERE issuer=$1 AND client_id=$2 AND sid=$3',
         [this.config.issuer, this.config.clientId, sid],
@@ -202,5 +216,10 @@ export class Store {
     await this.db.query('DELETE FROM oidc_transactions WHERE expires<$1', [Date.now()]);
     await this.db.query('DELETE FROM app_sessions WHERE expires<$1', [Date.now()]);
     await this.db.query('DELETE FROM logout_replay WHERE expires<$1', [Date.now()]);
+    await this.db.query('DELETE FROM revoked_sids WHERE expires_at<clock_timestamp()');
+    await this.db.query(
+      "DELETE FROM account_cleanup WHERE completed_at<clock_timestamp()-($1::bigint * interval '1 millisecond')",
+      [CLEANUP_RETENTION_MS],
+    );
   }
 }

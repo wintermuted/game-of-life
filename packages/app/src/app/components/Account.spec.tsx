@@ -34,6 +34,7 @@ function session(authenticated: boolean, username?: string): Response {
       ...(authenticated
         ? {
             userId: 'app-user-id',
+            deletionAvailable: true,
             username,
             idle: { expiresAt: 900000, serverNow: 0, warning: false },
           }
@@ -88,6 +89,13 @@ describe('Account session presentation', () => {
     expect(screen.getByText(/No email or profile details/)).toBeVisible();
     expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    const deletion = screen.getByRole('link', {
+      name: 'Review shared-account deletion (opens a new tab)',
+    });
+    expect(deletion).toHaveAttribute('href', '/account/deletion');
+    expect(deletion).toHaveAttribute('target', '_blank');
+    expect(deletion).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(deletion).toHaveAccessibleDescription(/Browser boards and unsaved grids are kept/);
   });
 
   test('uses the signed-in username as the visible and accessible menu trigger without renaming actions', async () => {
@@ -112,6 +120,7 @@ describe('Account session presentation', () => {
     expect(screen.getByText('Account unavailable')).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: 'Sign out' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign in with Player Character' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Review shared-account deletion/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Check session' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Signed in'));
   });

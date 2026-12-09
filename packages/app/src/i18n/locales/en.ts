@@ -26,6 +26,10 @@ export default {
       'Sign out ends this app session first. Player Character then asks you to confirm ending this browser session across connected apps. Other devices stay signed in.',
     signIn: 'Sign in with Player Character',
     checkSession: 'Check session',
+    deletionTitle: 'Delete shared account',
+    deletionImpact:
+      'Deletion affects Player Character and all enrolled apps, including private Game of Life account boards. All account sessions end. Browser boards and unsaved grids are kept. Review the affected apps, verify your password and confirm in Player Character. Its status page tracks cleanup; opening it does not delete anything.',
+    reviewDeletion: 'Review shared-account deletion (opens a new tab)',
     idleWarning:
       'Your browser session ends in less than a minute. Choose Stay signed in to continue using account boards.',
     staySignedIn: 'Stay signed in',

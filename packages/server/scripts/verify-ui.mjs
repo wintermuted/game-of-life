@@ -5,10 +5,12 @@ import { writeFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { verifyBoards } from './verify-boards.mjs';
 import { verifyLifecycle } from './verify-lifecycle.mjs';
+import { verifySharedDeletion } from './verify-shared-deletion.mjs';
 import {
   authorityDiagnostics,
   authorityWindow,
   installAuthorityPacing,
+  activateDevice,
 } from './authority-window.mjs';
 
 export async function verifyUi({
@@ -104,6 +106,8 @@ export async function verifyUi({
     assert.ok(address && typeof address !== 'string');
     process.env.LOCAL_UI_ORIGIN = `http://host.docker.internal:${address.port}`;
     compose('up', '-d', '--wait', '--wait-timeout', '90', 'app-a', 'app-b');
+    for (const app of ['a', 'b']) await activateDevice(second, apps[app] + '/account');
+    await page.bringToFront();
     await poll(async () => {
       await page.goto(apps.a + '/account');
       await page
@@ -167,13 +171,17 @@ export async function verifyUi({
     await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
     const payload = await page.evaluate(async () => (await fetch('/api/session')).json());
     assert.equal(payload.authenticated, true);
-    assert.deepEqual(Object.keys(payload).sort(), [
-      'app',
-      'authenticated',
-      'csrf',
-      'userId',
-      ...(expectUsername ? ['username'] : []),
-    ]);
+    assert.deepEqual(
+      Object.keys(payload).sort(),
+      [
+        'app',
+        'authenticated',
+        'csrf',
+        'userId',
+        ...(expectUsername ? ['username'] : []),
+        ...(process.env.LIFE_SHARED_DELETION === '1' ? ['deletionAvailable'] : []),
+      ].sort(),
+    );
     assert.equal(payload.username, expectUsername ? username : undefined);
     assert.ok((await page.locator('main').innerText()).includes(payload.userId));
     assert.ok(!(await page.locator('main').innerText()).includes('@'));
@@ -187,6 +195,22 @@ export async function verifyUi({
     await page.screenshot({ path: join(evidence, 'after-authenticated.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: join(evidence, 'after-mobile.png') });
+    if (process.env.LIFE_SHARED_DELETION === '1') {
+      assert.equal(
+        await page
+          .locator('section.card')
+          .evaluate((card) => card.scrollHeight <= card.clientHeight + 1),
+        true,
+        'Mobile account card must not clip deletion controls.',
+      );
+      const review = page.getByRole('link', {
+        name: 'Review shared-account deletion (opens a new tab)',
+        exact: true,
+      });
+      await review.scrollIntoViewIfNeeded();
+      await review.click({ trial: true });
+      await page.screenshot({ path: join(evidence, 'account-deletion-mobile.png') });
+    }
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,
@@ -286,6 +310,8 @@ export async function verifyUi({
       password,
       pass,
     });
+    if (process.env.LIFE_SHARED_DELETION === '1')
+      await verifySharedDeletion({ browser, apps, inbox, compose, poll, evidence, pass });
   } finally {
     await writeFile(
       join(evidence, 'authority-requests.json'),

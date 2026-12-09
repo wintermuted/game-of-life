@@ -1,10 +1,13 @@
-# Linux runners need an explicit route from the BFF containers to host Vite.
+# Linux runners need explicit routes to host Vite and the deletion fault proxy.
 # Keep Docker Desktop's native host resolution unchanged in local runs.
 services:
   tls-setup:
     user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
   seed-clients:
     user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
+  identity:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
   app-a:
     user: '${LOCAL_UID:?CI runner UID}:${LOCAL_GID:?CI runner GID}'
     extra_hosts:

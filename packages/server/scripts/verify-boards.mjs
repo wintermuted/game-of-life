@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { verifyBoardManagement } from './verify-board-management.mjs';
-import { authorityWindow, installAuthorityPacing } from './authority-window.mjs';
+import { authorityWindow, installAuthorityPacing, activateDevice } from './authority-window.mjs';
 
 export async function verifyBoards({
   browser,
@@ -339,21 +339,7 @@ export async function verifyBoards({
   await authorityWindow(browser);
   // The later logout gate asserts this device remains alive. Keep it genuinely
   // active across the added phase instead of silently exceeding native idle expiry.
-  await second.goto(apps.a + '/account');
-  await second.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
-  await second.bringToFront();
-  const continuation = second.getByRole('button', { name: 'Stay signed in', exact: true });
-  await Promise.all([
-    second.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/api/session/activity' &&
-        response.request().method() === 'POST' &&
-        response.status() === 200,
-    ),
-    (await continuation.isVisible())
-      ? continuation.click()
-      : second.getByRole('button', { name: 'Check session', exact: true }).click(),
-  ]);
+  for (const app of ['a', 'b']) await activateDevice(second, apps[app] + '/account');
   await page.bringToFront();
   await verifyBoardManagement({ page, api, panel, list, preserved, evidence, pass });
 }

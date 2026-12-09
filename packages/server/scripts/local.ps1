@@ -4,12 +4,16 @@ param(
     [ValidateRange(0,65535)][int] $UiPort = 0,
     [switch] $Ci,
     [switch] $LifecycleOnly,
+    [switch] $SharedDeletion,
+    [switch] $DeletionOnly,
     [string] $ProviderPatch,
     [switch] $RemoveOwnedState
 )
 $ErrorActionPreference = 'Stop'
 if ($Ci -and $Action -ne 'verify') { throw 'CI mode is only supported for disposable verification.' }
 if ($LifecycleOnly -and $Action -ne 'verify') { throw 'LifecycleOnly is only supported for disposable verification.' }
+if ($SharedDeletion -and ($Action -ne 'verify' -or $LifecycleOnly)) { throw 'SharedDeletion requires disposable verification, separate from LifecycleOnly.' }
+if ($DeletionOnly -and -not $SharedDeletion) { throw 'DeletionOnly requires SharedDeletion.' }
 if ($ProviderPatch -and ($Ci -or $Action -ne 'verify')) { throw 'Provider patches are only allowed for explicit local disposable verification.' }
 if ($ProviderPatch) { $ProviderPatch = (Resolve-Path -LiteralPath $ProviderPatch).Path }
 $root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
@@ -17,7 +21,7 @@ $server = Join-Path $root 'packages\server'
 if (-not $StateDirectory) { $StateDirectory = Join-Path $root 'tmp\life-identity-local' }
 $state = [System.IO.Path]::GetFullPath($StateDirectory)
 $manifest = Join-Path $state 'run.json'
-$revision = '4237dbed761664f335026a7a0e50fd76599afd59'
+$revision = '127334fb9ab51b0419814d023583cfe99607ab5f'
 function Run-Compose {
     $overlay = @()
     if ($Action -eq 'verify') { $overlay += @('-f', (Join-Path $server 'compose.identity.verify.yaml')) }
@@ -30,11 +34,13 @@ function Free-Port {
     $listener.Start()
     try { return $listener.LocalEndpoint.Port } finally { $listener.Stop() }
 }
-function Secret-File([string] $path) {
+function Secret-File([string] $path, [switch] $Base64Url) {
     if (-not (Test-Path -LiteralPath $path)) {
         $bytes = [byte[]]::new(48)
         [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-        [System.IO.File]::WriteAllText($path, [Convert]::ToBase64String($bytes))
+        $value = [Convert]::ToBase64String($bytes)
+        if ($Base64Url) { $value = $value.TrimEnd('=').Replace('+','-').Replace('/','_') }
+        [System.IO.File]::WriteAllText($path, $value)
     }
 }
 if ($Action -eq 'verify' -and -not $PSBoundParameters.ContainsKey('StateDirectory')) {
@@ -108,7 +114,11 @@ try {
             New-Item -ItemType Directory -Force $directory | Out-Null
             Secret-File (Join-Path $directory 'runtime')
             Secret-File (Join-Path $directory 'migration')
+            Secret-File (Join-Path $directory 'cleanup') -Base64Url
         }
+        $enrollment = Join-Path $state 'bff\deletion'
+        New-Item -ItemType Directory -Force $enrollment | Out-Null
+        if ($SharedDeletion) { [IO.File]::WriteAllText((Join-Path $enrollment 'apps.json'), '[]') }
     }
     $values = @{
         BFF_SOURCE = $server; BFF_STATE = Join-Path $state 'bff'
@@ -120,6 +130,10 @@ try {
         LIFE_PROVIDER_PATCHED = $(if ($ProviderPatch) { '1' } else { '' })
         LOCAL_UI_ORIGIN = $(if ($UiPort) { "http://host.docker.internal:$UiPort" } else { '' })
         LOCAL_SESSION_RENEWAL = '1'
+        LIFE_SHARED_DELETION = $(if ($SharedDeletion) { '1' } else { '' })
+        LIFE_CLEANUP_SECRET_FILE = $(if ($SharedDeletion) { '/secrets/cleanup' } else { '' })
+        LIFE_DELETION_APPS_FILE = $(if ($SharedDeletion) { '/deletion/apps.json' } else { '' })
+        SHARED_DELETION_LOCAL_HTTP = $(if ($SharedDeletion) { '1' } else { '0' })
     }
     foreach ($name in $values.Keys) {
         $old[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -133,12 +147,20 @@ try {
         Run-Compose run --rm --no-deps --build tls-setup
         Run-Compose up -d --build --wait --wait-timeout 240 identity
         Run-Compose run --rm seed-clients
+        if ($SharedDeletion) {
+            $apps = foreach ($app in @('a','b')) {
+                $client = Get-Content -Raw (Join-Path $state "identity\clients\$app\client.json") | ConvertFrom-Json
+                Copy-Item -LiteralPath (Join-Path $state "bff\$app\cleanup") -Destination (Join-Path $state "bff\deletion\$app.secret")
+                @{ appId = "life-$app"; clientId = $client.clientId; name = "Game of Life $($app.ToUpperInvariant())"; cleanupUrl = "https://app-$app.example.com:3443/api/account-cleanup"; secretFile = "/deletion/$app.secret" }
+            }
+            [IO.File]::WriteAllText((Join-Path $state 'bff\deletion\apps.json'), (ConvertTo-Json -InputObject @($apps) -Depth 4))
+        }
         Run-Compose up -d --build --wait --wait-timeout 240 app-a app-b
         Write-Host "A: http://app-a.localhost:$($run.ports[2]); B: http://app-b.localhost:$($run.ports[3]); inbox: http://localhost:$($run.ports[1])"
         if ($Action -eq 'verify') {
             Push-Location $root
             try {
-                $verification = Join-Path $PSScriptRoot $(if ($LifecycleOnly) { 'verify-session.mjs' } else { 'verify.mjs' })
+                $verification = Join-Path $PSScriptRoot $(if ($DeletionOnly) { 'verify-deletion.mjs' } elseif ($LifecycleOnly) { 'verify-session.mjs' } else { 'verify.mjs' })
                 & node --import tsx $verification
                 if ($LASTEXITCODE -ne 0) { throw 'Live compatibility verification failed.' }
             } finally { Pop-Location }

@@ -74,6 +74,24 @@ export function authorityDiagnostics(browser) {
   return { endpoints, requests };
 }
 
+export async function activateDevice(page, accountUrl) {
+  await page.goto(accountUrl);
+  await page.getByRole('button', { name: 'Sign out', exact: true }).waitFor();
+  await page.bringToFront();
+  const continuation = page.getByRole('button', { name: 'Stay signed in', exact: true });
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/session/activity' &&
+        response.request().method() === 'POST' &&
+        response.status() === 200,
+    ),
+    (await continuation.isVisible())
+      ? continuation.click()
+      : page.getByRole('button', { name: 'Check session', exact: true }).click(),
+  ]);
+}
+
 export async function authorityWindow(browser, milliseconds = 71000) {
   const paused = [];
   try {

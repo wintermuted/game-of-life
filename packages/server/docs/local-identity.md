@@ -17,13 +17,20 @@ deployment. Pages, Storybook and production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
 
+Operator-enrolled shared-account deletion adds a separate provider review
+handoff and narrow authenticated cleanup endpoint. See
+[the cleanup contract and 30-day retention policy](shared-account-cleanup.md).
+The immutable provider pin below includes the paired feature.
+`verify -SharedDeletion` enrolls both disposable instances and extends the
+original full compatibility suite with deletion/retry/preservation coverage.
+
 ## Idle-session integration
 
 The harness pins immutable provider main commit
-`4237dbed761664f335026a7a0e50fd76599afd59`, which merged
-[wintermuted/player-character#24](https://github.com/wintermuted/player-character/pull/24).
+`127334fb9ab51b0419814d023583cfe99607ab5f`, which merged
+[wintermuted/player-character#25](https://github.com/wintermuted/player-character/pull/25).
 It includes usernames, the provider's 15-minute idle policy and the
-confidential-client activity bridge. Ordinary local/CI verification uses this
+confidential-client activity bridge plus coordinated account deletion. Ordinary local/CI verification uses this
 published source without a provider patch. The bridge uses a dedicated
 metadata-only endpoint, not an OAuth token response. Missing or unsupported
 discovery still returns a truthful 503, not an anonymous session or an activity
@@ -256,8 +263,9 @@ not anonymous access or a successful save; recheck after the authority recovers.
 ## Source and protocol contract
 
 The harness downloads official `wintermuted/player-character` source at
-[`4237dbed761664f335026a7a0e50fd76599afd59`](https://github.com/wintermuted/player-character/commit/4237dbed761664f335026a7a0e50fd76599afd59),
-including usernames, idle controls, the activity bridge and the React provider homepage.
+[`127334fb9ab51b0419814d023583cfe99607ab5f`](https://github.com/wintermuted/player-character/commit/127334fb9ab51b0419814d023583cfe99607ab5f),
+including usernames, idle controls, the activity bridge, shared-account deletion
+and the React provider homepage.
 The source is task-local, ignored, and never added to this repository.
 Its `docs/local-oidc.md`, `apps/identity/src/seed-clients.ts`,
 `apps/identity/src/local-tls.ts`,
