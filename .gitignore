@@ -41,3 +41,15 @@ packages/*/node_modules
 packages/*/build
 packages/*/dist
 *.tsbuildinfo
+
+# Protected Terraform inputs, state, plans and operator credentials
+infra/terraform/**/.terraform/
+infra/terraform/**/*.tfstate*
+infra/terraform/**/*.tfplan
+infra/terraform/**/*.tfplan.*
+infra/terraform/**/*.tfvars
+infra/terraform/**/*.tfvars.json
+!infra/terraform/**/hosted.tfvars.example.json
+infra/terraform/**/r2.backend.hcl
+infra/terraform/**/terraform.env
+infra/terraform/**/crash*.log
