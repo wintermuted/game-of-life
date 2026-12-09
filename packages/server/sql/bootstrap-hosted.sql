@@ -1,0 +1,20 @@
+-- Operator only, after approved isolated consumer database creation.
+-- Connect as that database's bootstrap owner and provide -v consumer_db=<actual-name>.
+-- Passwords are deliberately absent; initialize independent credentials through the operator/vault.
+\set ON_ERROR_STOP on
+SELECT current_database() = :'consumer_db'
+  AND current_database() NOT IN ('identity', 'postgres', 'template0', 'template1') AS correct_database \gset
+\if :correct_database
+\else
+  \echo 'Refusing bootstrap outside the explicit isolated consumer database.'
+  \quit 1
+\endif
+BEGIN;
+CREATE ROLE life_migrator NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+CREATE ROLE life_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+REVOKE ALL ON DATABASE :"consumer_db" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"consumer_db" TO life_migrator, life_runtime;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO life_migrator;
+GRANT USAGE ON SCHEMA public TO life_runtime;
+COMMIT;

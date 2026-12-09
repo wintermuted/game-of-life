@@ -2,18 +2,30 @@
 
 ## Status and approval boundary
 
-This is **consumer runtime and ingress code, not a deployed consumer**. There is
-no approved Game of Life hostname, Worker/account allocation, container spending
-limit, Neon database or registered confidential client in this repository.
-Do not deploy the example unchanged or infer approval from the identity
-provider's resources. GitHub Pages remains an anonymous static demo, not a BFF.
-No Terraform apply, DNS mutation, paid resource creation or deployment is part
-of these changes.
+This is **consumer runtime and release-preparation code, not a deployed consumer**.
+The user selected `https://game-of-life-development.wintermuted.workers.dev`
+for same-origin UI+BFF, without a custom domain. The existing provider account
+is `a309a3b40a4ea0e79eb00215b827da37`; pinning that known account in source is
+not authorization to allocate consumer resources. Container spending approval,
+current account/Neon quota verification, an active operator, isolated database
+credentials and confidential-client issuance remain outstanding.
+GitHub Pages remains an anonymous static demo, not a BFF. No provisioning,
+deployment, Terraform apply, environment/secret creation or paid resources
+are part of this preparation.
+
+On 2026-12-09 this consumer repository had no `hosted-development` environment,
+no repository variables and only its existing provider-read token secret.
+The session had no Cloudflare API token, Neon API token, database password or
+issued client secret. The previous provider deployment session was archived;
+do not recover credentials from its removed worktree or archived files.
 
 The identity deploy owner confirmed this public issuer on 2026-12-08:
 `https://player-character-hosted-development.wintermuted.workers.dev/api/auth`.
 That owner's anonymous HTTPS/discovery evidence is not evidence of this
 consumer's sign-in, persistence, logout, expiry or deletion.
+Provider lifecycle source was merged at `70e00845fe0105fb9e19f7200d78152af9e57510`,
+but the provider peer reported its last live release still at `e75ac53` on
+2026-12-09: renewal/activity and scheduled deletion were not yet live.
 
 The implementation follows the provider's tracked Cloudflare native
 `DurableObject.ctx.container` architecture (provider source
@@ -56,8 +68,10 @@ storage and exact issuer/subject ownership are unchanged.
 ## Explicit configuration
 
 `packages/server/cloudflare/wrangler.example.json` intentionally has no Worker
-name, account, hostname/route or populated runtime configuration. An operator
-must supply approved values; do not substitute a guessed hostname.
+name, account, hostname/route or populated runtime configuration. The release
+helper pins the selected consumer Worker `game-of-life-development`, origin,
+issuer and known account; an operator must supply the actual issued client ID
+and approved isolated database endpoint/name. Do not copy identity credentials.
 
 `vars.LIFE_CONFIG` accepts exactly these nonsecret keys:
 
@@ -95,11 +109,40 @@ environment keys. Errors omit credential values.
 
 Use an independently approved consumer database, not identity's database,
 roles or connection string. An operator with database administration rights
-must create `life_migrator` and `life_runtime` as separate login roles without
-superuser, role creation, database creation or inheritance of owner privileges.
-Make the consumer schema owned by `life_migrator`; revoke public schema creation
-and deny runtime DDL. Keep runtime restricted to CONNECT/schema USAGE plus the
-table-specific grants in migrations 1-4. Runtime has no general UPDATE grant.
+must provision `life_migrator` and `life_runtime` without superuser, role
+creation, database creation or inheritance of owner privileges. Enable LOGIN
+only after isolation checks. Grant schema USAGE/CREATE to `life_migrator` so it
+owns the tables it migrates; revoke public schema creation and deny runtime DDL.
+Keep runtime restricted to CONNECT/schema USAGE plus the table-specific grants
+in migrations 1-4. Runtime has no general UPDATE grant.
+
+The previously observed Neon Free project was `late-sky-16729029`, branch
+`br-shy-wind-bfz4jglu`, Oregon, 0.25 CU with a 300-second idle timeout.
+These are historical resource identifiers, **not current quota or authorization**.
+An active owner must freshly confirm database/role quotas and Free-tier limits,
+including whether another database is supported without upgrade. If not, stop
+for an explicit resource/budget decision rather than create a paid project.
+
+`packages/server/sql/bootstrap-hosted.sql` is an operator-only, one-time
+bootstrap after separate approved database creation. It requires the explicit
+`consumer_db` psql variable to match the connected database, refuses provider
+and system database names, creates fresh NOLOGIN least-privilege roles and
+revokes PUBLIC database/schema privileges. Existing role names fail instead
+of being silently adopted. It creates no database and embeds no passwords.
+Role names are branch-wide in Neon: confirm no other application uses them.
+Keep the bootstrap owner for administration; migrations own their created
+tables through `life_migrator`'s schema CREATE grant.
+
+Before enabling LOGIN, run `verify-hosted-isolation.sql` on the consumer database
+with explicit `consumer_db` and `identity_db` psql variables. It checks role
+attributes, runtime DDL denial and **both directions** of database CONNECT
+denial for identity/consumer runtime and migration roles. PUBLIC privileges
+on identity must already be revoked by its owner; this script never mutates
+identity. The check fails if provider roles are absent. Separately prove denied
+real connections using each runtime credential against the other app's database,
+because metadata checks alone do not prove the configured endpoint/password.
+Initialize separate role login passwords via the approved operator/vault,
+never tracked SQL, shell history, chat or workflow artifacts.
 
 Run the existing `packages/server/src/migrate.ts` entry point as a separate
 operator action using the **direct** TLS database endpoint and:
@@ -122,7 +165,9 @@ restore/retention policy is documented.
 
 ## Provider enrollment
 
-Once the consumer origin is approved, register exactly these endpoints:
+The selected origin is approved; issuance and resource approval are still
+separate gates. Register exactly these endpoints on
+`https://game-of-life-development.wintermuted.workers.dev`:
 
 | Purpose                           | Exact suffix on approved app origin |
 | --------------------------------- | ----------------------------------- |
@@ -144,6 +189,17 @@ UUID/exact issuer/immutable subject/requestedAt contract and acknowledges only
 after atomic purge; it does not follow redirects or accept browser credentials.
 Retries remain idempotent and fenced against late admissions/board writes.
 
+The provider operator needs an existing verified active administrator, direct
+`identity_migrator` credentials, the persistent provider auth secret and
+off-machine secret recovery. Its `scripts/register-hosted-client.ts` operator
+flow requires explicit registration approval and writes a new protected output,
+not console credentials. Transfer only the actual issued client ID, client
+secret and dedicated cleanup secret through the operator/vault to consumer CI.
+Provider `HOSTED_SESSION_CLIENTS` and matching `HOSTED_DELETION_APPS` must use
+that issued ID and cleanup secret. The provider-only deletion runner secret
+must never enter this consumer. Provider migration/grants and lifecycle release
+must precede authenticated consumer acceptance.
+
 ## CI release and acceptance gates
 
 The existing identity-BFF workflow now checks the native Worker API and builds
@@ -151,14 +207,48 @@ the dedicated hosted image in CI without deployment secrets. Local
 lint/typecheck/build is deliberately not required. The root Docker context is
 allowlisted and excludes credentials and unrelated workspace data.
 
-An actual release workflow is intentionally **not enabled** before target and
-budget approval. Mirror the identity owner's protected, manually dispatched
-release pattern when approval arrives: exact immutable checkout, existing
-test/typecheck/image gates, environment-bound account/API credentials and
-runtime secrets, serialized non-cancelling deploy, mode-0600 ephemeral secret
-files outside the image context, unconditional cleanup and no migration or
-Terraform apply in the image release. Use pinned Wrangler 4.169.0 from the
-standalone Cloudflare lockfile. Do not deploy from a local image build.
+The existing registered identity-BFF workflow now includes a manual release
+path, default **off**, restricted to `master`. Nothing has dispatched it.
+An active owner must first create and protect `hosted-development`, restrict
+deployment branches to `master` and configure reviewers before storing secrets.
+The owner records actual approved spending/account scope in its protected
+`HOSTED_APPROVAL_REFERENCE` variable; an arbitrary workflow checkbox is not
+spending approval. Dispatch must match that exact reference and attest the
+separate database migration/isolation and provider enrollment/release checks.
+Do not populate the approval variable while approval is pending.
+
+Protected environment inputs:
+
+| Binding                     | Type     | Contents                                                                                     |
+| --------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `HOSTED_APPROVAL_REFERENCE` | Variable | Existing operator-recorded spending/account approval                                         |
+| `HOSTED_INPUTS_JSON`        | Variable | `{accountId, workerName, life}` with exact target and the six public runtime keys above      |
+| `HOSTED_RUNTIME_SECRETS`    | Secret   | JSON object with exactly the five consumer secrets above                                     |
+| `CLOUDFLARE_API_TOKEN`      | Secret   | Approved account-scoped Worker/Containers deployment token, no identity/database credentials |
+
+Use the real issued client ID, pooled Neon host, isolated database and
+`life_runtime`; placeholders cannot be deployed safely. No migrator password
+or provider auth/runner secret belongs in any consumer runtime binding.
+Do not rotate the storage key while filling or updating these inputs.
+
+Both CLI entry points refuse local execution, mismatched approval, missing
+attestation and non-master/manual CI context. Preparation validates public and
+private allowlists, masks runtime secrets and writes an ignored public Wrangler
+configuration plus a new mode-0600 secret file under `RUNNER_TEMP`, outside the
+image build context. Deployment revalidates the reviewed template and source
+revision before pinned Wrangler 4.169.0 deploys. Revision
+`github.sha.run_id.run_attempt` forces replacement on secret/config rotations.
+The job waits for server/storage, Worker/image and disposable database-isolation
+gates, checks out immutable source and serializes non-cancelling deployment.
+Secrets are scoped to preparation/deployment steps, never dependency install
+or anonymous verification. Cleanup always removes the named runner files.
+No release step migrates databases or applies Terraform.
+
+If deployment fails or is interrupted, inspect actual Worker/container state
+before retrying a mutation. Anonymous verification performs only HTTPS GETs and
+is not sign-in/lifecycle acceptance. CI has not yet run this new release path
+or its additional SQL checks; no new image/release claim is made from local
+focused tests. Local Docker was unavailable during preparation.
 
 Before calling this milestone deployed, record the actual Worker version,
 container digest, consumer URL, exact enrollment and release revision, then
