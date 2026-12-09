@@ -23,7 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: packages/server/cloudflare
       - name: Verify hosted ingress contracts
-        run: node --import tsx --test packages/server/src/hosted.spec.ts packages/server/src/hosted-ui.spec.ts packages/server/cloudflare/src/config.spec.ts
+        run: node --import tsx --test packages/server/src/hosted.spec.ts packages/server/src/hosted-ui.spec.ts packages/server/cloudflare/src/*.spec.ts
       - name: Typecheck native Worker/Containers API
         run: npx tsc --project packages/server/cloudflare/tsconfig.json
       - name: Build dedicated hosted UI and BFF image without deployment credentials
