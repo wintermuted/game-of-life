@@ -113,8 +113,7 @@ anonymous/non-PII data. Raw subject, issuer, tokens, username, board contents an
 requested timestamp are not copied into acknowledgments.
 
 Completed acknowledgments/fences are retained **30 days**. Previously unlinked
-sid revocation tombstones (including legacy rows assigned expiry by migration
-004) are retained at most 30 days, far longer than the one-hour opaque-token and
+sid revocation tombstones (including legacy rows assigned expiry by migration 004) are retained at most 30 days, far longer than the one-hour opaque-token and
 ten-minute callback lifetimes. Expired transactions, sessions and signed-logout
 replay records retain their existing expiration semantics.
 
