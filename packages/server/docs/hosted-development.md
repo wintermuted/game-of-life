@@ -6,9 +6,12 @@ This is **consumer runtime and release-preparation code, not a deployed consumer
 The user selected `https://game-of-life-development.wintermuted.workers.dev`
 for same-origin UI+BFF, without a custom domain. The existing provider account
 is `a309a3b40a4ea0e79eb00215b827da37`; pinning that known account in source is
-not authorization to allocate consumer resources. Container spending approval,
-current account/Neon quota verification, an active operator, isolated database
-credentials and confidential-client issuance remain outstanding.
+not authorization to allocate consumer resources. The user accepted the
+combined $10/month planning target and added a container alert; that alert is
+not a hard spending cap. Current Neon quota/cadence verification, protected
+operator inputs, isolated database credentials and confidential-client issuance
+are separate prerequisites. This IaC source-only step authorizes no live plan
+or apply.
 GitHub Pages remains an anonymous static demo, not a BFF. No provisioning,
 deployment, Terraform apply, environment/secret creation or paid resources
 are part of this preparation.
@@ -32,8 +35,9 @@ The implementation follows the provider's tracked Cloudflare native
 `e75ac53f8a147b4c3d101eb6e3febf4f7b3cb0e9`), not the legacy Containers SDK.
 One fixed `life` object starts one named `life` image on the `basic` instance
 class. The object sets a 120-second inactivity timeout. This is not a spending
-cap: request traffic, polls and callbacks can keep it alive. Approve an
-independent consumer budget before enabling it.
+cap: request traffic, polls and callbacks can keep it alive. Warn before likely
+combined-budget exceedance; do not upgrade the existing subscription or Neon
+Free plan implicitly.
 
 ## Runtime and trust boundary
 
@@ -106,6 +110,17 @@ adds only fixed `NODE_ENV=production`, `GAME_OF_LIFE_RUNTIME=hosted`,
 environment keys. Errors omit credential values.
 
 ## Persistent database and migration
+
+Consumer IaC is defined in
+[`infra/terraform/hosted-development`](../../../infra/terraform/hosted-development/README.md).
+Terraform owns only `game_of_life` on the existing shared Neon branch; existing
+project/compute, administrative roles, provider resources and R2 bucket are
+references, never imported or managed. Restricted application roles, passwords
+and migrations remain separately approved operator SQL; Wrangler remains the
+sole Worker/DO/container release owner. The runbook covers separate locked R2
+state, recovery, exact credential destinations and reviewed plan/apply order.
+This source addition neither provisions resources nor authorizes a live plan,
+apply or release.
 
 Use an independently approved consumer database, not identity's database,
 roles or connection string. An operator with database administration rights
