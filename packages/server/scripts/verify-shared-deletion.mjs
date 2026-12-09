@@ -288,16 +288,17 @@ export async function verifySharedDeletion({
         '/play?mode=edit&pattern=' +
         encodeURIComponent(Buffer.from(JSON.stringify(snapshot.grid)).toString('base64')),
     );
-    await editor.locator('canvas.canvas-grid-surface').waitFor();
+    await editor.locator('.code-block code.language-json').waitFor();
     await editor.evaluate(() => {
       localStorage.setItem('cleanup-browser-original', 'keep-original');
       sessionStorage.setItem('cleanup-unsaved-draft', 'keep-draft');
     });
     const original = await editor.evaluate(() => ({
-      grid: document.querySelector('canvas.canvas-grid-surface').toDataURL(),
+      grid: JSON.parse(document.querySelector('.code-block code.language-json').textContent),
       local: Object.fromEntries(Object.entries(localStorage)),
       session: Object.fromEntries(Object.entries(sessionStorage)),
     }));
+    assert.deepStrictEqual(original.grid, snapshot.grid);
     await editor.screenshot({ path: join(evidence, 'deletion-editor-before.png') });
     await authorityWindow(browser);
     await owner.goto(apps.a + '/account');
@@ -445,7 +446,7 @@ export async function verifySharedDeletion({
       .filter({ hasText: 'No active Game of Life session' })
       .waitFor();
     const preserved = await editor.evaluate(() => ({
-      grid: document.querySelector('canvas.canvas-grid-surface').toDataURL(),
+      grid: JSON.parse(document.querySelector('.code-block code.language-json').textContent),
       local: Object.fromEntries(Object.entries(localStorage)),
       session: Object.fromEntries(Object.entries(sessionStorage)),
     }));
@@ -460,7 +461,7 @@ export async function verifySharedDeletion({
     assert.deepStrictEqual(errors, []);
     assert.ok(otherCredentials.username !== credentials.username);
     pass(
-      'Both databases purged live boards/import receipts/deleted tombstones/mappings/sessions; other account, browser originals and the open unsaved editor canvas remained unchanged.',
+      'Both databases purged live boards/import receipts/deleted tombstones/mappings/sessions; other account, browser originals and the open unsaved editor cell coordinates/colors remained unchanged.',
     );
   } catch (error) {
     const pages = contexts.flatMap((context) => context.pages()).filter((page) => !page.isClosed());
