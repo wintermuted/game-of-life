@@ -100,8 +100,8 @@ test(
       }
     });
     try {
-      await identities.save(first, '');
-      await identities.save(second, '');
+      await identities.save(first, '', async (): Promise<boolean> => true);
+      await identities.save(second, '', async (): Promise<boolean> => true);
       const migration = await database.query(
         'SELECT version FROM schema_migrations WHERE version=2',
       );

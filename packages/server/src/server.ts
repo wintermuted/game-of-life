@@ -6,6 +6,7 @@ import { settings, pool } from './config.js';
 import { Store, opaque, type Session } from './store.js';
 import { localUiOrigin, proxyLocalUi } from './local-ui.js';
 import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
+import { cleanupSecret, cleanupEndpoint } from './account-cleanup.js';
 import {
   authorizeSession,
   sessionActivity,
@@ -25,6 +26,7 @@ const config = await settings();
 const uiOrigin = localUiOrigin();
 const database = pool();
 const store = new Store(database, config);
+const cleanupBearer = await cleanupSecret(process.env.GAME_OF_LIFE_CLEANUP_SECRET_FILE);
 const boards = new BoardStore(database);
 const fetcher = transport(config);
 const provider = await configuration(config, fetcher);
@@ -110,13 +112,20 @@ const server = createServer(async (request, response): Promise<void> => {
   headers(response);
   try {
     if (request.url === '/health' && request.method === 'GET') {
-      const ready = await database.query('SELECT version FROM schema_migrations WHERE version=3');
+      const ready = await database.query('SELECT version FROM schema_migrations WHERE version=4');
       if (!ready.rowCount) return json(response, 503, { error: 'Board migration unavailable.' });
       return json(response, 200, { status: 'ready' });
     }
     if (request.headers.host !== origin.host)
       return json(response, 400, { error: 'Unexpected app host.' });
     const url = new URL(request.url ?? '/', config.origin);
+    if (url.pathname === '/api/account-cleanup')
+      return await cleanupEndpoint(request, response, store, cleanupBearer);
+    if (url.pathname === '/account/deletion' && request.method === 'GET') {
+      if (!cleanupBearer)
+        return json(response, 503, { error: 'Shared-account deletion is not enrolled.' });
+      return redirect(response, new URL('/account/deletion', config.issuer).href);
+    }
     if (url.pathname === '/api/boards' || url.pathname.startsWith('/api/boards/')) {
       return await boardRequest(request, response, config.origin, boards, () =>
         protectedSession(request),
@@ -228,9 +237,14 @@ const server = createServer(async (request, response): Promise<void> => {
         expires: Date.now() + Math.min(tokens.expires_in, 3600) * 1000,
         csrf: opaque(),
       };
-      if (!(await active(provider, config, session)))
+      if (
+        !(await store.save(
+          session,
+          cookies(request).get(sessionCookie) ?? '',
+          (current): Promise<boolean> => active(provider, config, current),
+        ))
+      )
         return json(response, 401, { error: 'Provider session ended.' });
-      await store.save(session, cookies(request).get(sessionCookie) ?? '');
       cookie(
         response,
         sessionCookie,
@@ -286,6 +300,7 @@ const server = createServer(async (request, response): Promise<void> => {
           app: config.app,
           ...(session ? { userId: session.userId } : {}),
           ...(session?.username ? { username: session.username } : {}),
+          ...(session && cleanupBearer ? { deletionAvailable: true } : {}),
           ...(session && idle ? { idle } : {}),
           csrf,
         });
@@ -379,12 +394,14 @@ const tls = createTlsServer(
     headers(response);
     if (
       request.method !== 'POST' ||
-      request.url !== '/backchannel' ||
+      !['/backchannel', '/api/account-cleanup'].includes(request.url ?? '') ||
       request.headers.host !== `app-${config.app}.example.com:3443`
     ) {
       return json(response, 400, { error: 'Invalid callback endpoint.' });
     }
     try {
+      if (request.url === '/api/account-cleanup')
+        return await cleanupEndpoint(request, response, store, cleanupBearer);
       const fields = await body(request);
       const tokens = fields.getAll('logout_token');
       if (tokens.length !== 1 || !tokens[0]) throw new InvalidRequest('Missing logout token.');
@@ -410,7 +427,15 @@ const tls = createTlsServer(
 tls.requestTimeout = 10000;
 server.listen(3000, '0.0.0.0');
 tls.listen(3443, '0.0.0.0');
+await store.prune();
+const pruneTimer = setInterval((): void => {
+  void store.prune().catch((): void => {
+    console.error('Account/session retention sweep failed; records retained for retry.');
+  });
+}, 60000);
+pruneTimer.unref();
 function stop(): void {
+  clearInterval(pruneTimer);
   server.close((): void => {
     tls.close((): void => {
       void database.end();

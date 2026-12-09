@@ -50,14 +50,14 @@ test(
         expires: Date.now() + 60000,
         csrf: opaque(),
       };
-      await store.save(first, '');
+      await store.save(first, '', async (): Promise<boolean> => true);
       const second = {
         ...first,
         id: opaque(),
         sid: namespace + '-device',
         username: 'fixture-player',
       };
-      await store.save(second, '');
+      await store.save(second, '', async (): Promise<boolean> => true);
       assert.equal(second.userId, first.userId);
       assert.deepStrictEqual(await store.get(first.id), first);
       assert.deepStrictEqual(await store.get(second.id), second);
@@ -92,13 +92,16 @@ test(
       assert.deepStrictEqual(logout.sort(), [false, true]);
       assert.equal(await store.get(first.id), undefined);
       assert.ok(await store.get(second.id));
-      await assert.rejects(store.save({ ...first, id: opaque() }, ''), /revoked/);
+      await assert.rejects(
+        store.save({ ...first, id: opaque() }, '', async (): Promise<boolean> => true),
+        /revoked/,
+      );
       assert.equal(await store.admit(second.id, async (): Promise<boolean> => false), undefined);
       assert.equal(await store.get(second.id), undefined);
       const rotated = { ...first, sid: namespace + '-rotate', id: opaque() };
-      await store.save(rotated, '');
+      await store.save(rotated, '', async (): Promise<boolean> => true);
       const replacement = { ...rotated, id: opaque() };
-      await store.save(replacement, rotated.id);
+      await store.save(replacement, rotated.id, async (): Promise<boolean> => true);
       assert.equal(await store.get(rotated.id), undefined);
       assert.ok(await store.get(replacement.id));
       const observed: string[] = [];

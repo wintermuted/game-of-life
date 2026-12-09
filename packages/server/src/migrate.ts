@@ -14,6 +14,7 @@ try {
     [1, '001-identity.sql'],
     [2, '002-boards.sql'],
     [3, '003-board-management.sql'],
+    [4, '004-account-cleanup.sql'],
   ] as const) {
     const result = await connection.query(
       'SELECT version FROM schema_migrations WHERE version=$1',
@@ -26,7 +27,7 @@ try {
     await connection.query('INSERT INTO schema_migrations VALUES ($1)', [version]);
   }
   await connection.query('COMMIT');
-  console.log('BFF migrations 1-3 ready.');
+  console.log('BFF migrations 1-4 ready.');
 } catch (error) {
   await connection.query('ROLLBACK');
   throw error;

@@ -9,6 +9,7 @@ export interface IdentitySession {
   csrf: string;
   userId?: string;
   username?: string;
+  deletionAvailable?: boolean;
   idle?: IdleSession;
 }
 
@@ -87,6 +88,9 @@ export async function readSession(
       ? { userId: data.userId }
       : {}),
     ...(data.authenticated && typeof username === 'string' && username.trim() ? { username } : {}),
+    ...(data.authenticated && 'deletionAvailable' in data && data.deletionAvailable === true
+      ? { deletionAvailable: true }
+      : {}),
     ...(data.authenticated && idle ? { idle } : {}),
   };
 }

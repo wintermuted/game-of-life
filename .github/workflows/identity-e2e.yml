@@ -41,7 +41,7 @@ jobs:
           if (-not $env:GH_TOKEN) {
             throw 'Set PLAYER_CHARACTER_READ_TOKEN to a wintermuted-owned token with read-only Contents access to wintermuted/player-character. Fork PRs require a trusted maintainer branch; do not use pull_request_target.'
           }
-          & ./packages/server/scripts/local.ps1 verify -Ci -StateDirectory (Join-Path $env:GITHUB_WORKSPACE 'tmp/identity-e2e')
+          & ./packages/server/scripts/local.ps1 verify -Ci -SharedDeletion -StateDirectory (Join-Path $env:GITHUB_WORKSPACE 'tmp/identity-e2e')
       - name: Upload sanitized browser evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -11,6 +11,7 @@ x-bff: &bff
     PGPASSWORD_FILE: /secrets/runtime
     MIGRATION_USER: life_migrator
     MIGRATION_PASSWORD_FILE: /secrets/migration
+    GAME_OF_LIFE_CLEANUP_SECRET_FILE: ${LIFE_CLEANUP_SECRET_FILE:-}
   healthcheck:
     test:
       [
@@ -41,6 +42,10 @@ services:
   identity:
     environment:
       LOCAL_SESSION_RENEWAL: '${LOCAL_SESSION_RENEWAL:?Run local.ps1}'
+      SHARED_DELETION_APPS_FILE: ${LIFE_DELETION_APPS_FILE:-}
+      SHARED_DELETION_LOCAL_HTTP: ${SHARED_DELETION_LOCAL_HTTP:-0}
+    volumes:
+      - ${BFF_STATE}/deletion:/deletion:ro
   seed-clients:
     environment:
       LOCAL_SESSION_RENEWAL: '${LOCAL_SESSION_RENEWAL:?Run local.ps1}'
@@ -89,6 +94,7 @@ services:
       - ${LOCAL_STATE}/clients/a:/clients:ro
       - ${LOCAL_STATE}/tls/a:/tls:ro
       - ${BFF_STATE}/a/runtime:/secrets/runtime:ro
+      - ${BFF_STATE}/a/cleanup:/secrets/cleanup:ro
     depends_on:
       migrate-a:
         condition: service_completed_successfully
@@ -107,6 +113,7 @@ services:
       - ${LOCAL_STATE}/clients/b:/clients:ro
       - ${LOCAL_STATE}/tls/b:/tls:ro
       - ${BFF_STATE}/b/runtime:/secrets/runtime:ro
+      - ${BFF_STATE}/b/cleanup:/secrets/cleanup:ro
     depends_on:
       migrate-b:
         condition: service_completed_successfully

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join } from 'node:path';
 
 export async function identityHarness() {
@@ -16,32 +17,42 @@ export async function identityHarness() {
   };
   const evidence = join(state, 'evidence');
   await mkdir(evidence, { recursive: true });
+  function composeArgs(...args) {
+    return [
+      'compose',
+      '--project-directory',
+      source,
+      '--env-file',
+      join(source, '.env'),
+      '-p',
+      run.project,
+      '-f',
+      join(source, 'compose.yaml'),
+      '-f',
+      join(source, 'compose.examples.yaml'),
+      '-f',
+      join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
+      '-f',
+      join(process.env.BFF_SOURCE, 'compose.identity.verify.yaml'),
+      ...(process.env.LIFE_CI === '1'
+        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
+        : []),
+      ...args,
+    ];
+  }
   function compose(...args) {
-    return execFileSync(
-      'docker',
-      [
-        'compose',
-        '--project-directory',
-        source,
-        '--env-file',
-        join(source, '.env'),
-        '-p',
-        run.project,
-        '-f',
-        join(source, 'compose.yaml'),
-        '-f',
-        join(source, 'compose.examples.yaml'),
-        '-f',
-        join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
-        '-f',
-        join(process.env.BFF_SOURCE, 'compose.identity.verify.yaml'),
-        ...(process.env.LIFE_CI === '1'
-          ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
-          : []),
-        ...args,
-      ],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
+    return execFileSync('docker', composeArgs(...args), {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  }
+  async function composeAsync(...args) {
+    return (
+      await promisify(execFile)('docker', composeArgs(...args), {
+        encoding: 'utf8',
+        maxBuffer: 8 * 1024 * 1024,
+      })
+    ).stdout;
   }
   async function poll(check) {
     let last;
@@ -123,5 +134,17 @@ export async function identityHarness() {
       console.error('Runtime failure evidence could not be collected.');
     }
   }
-  return { state, run, source, identity, inbox, apps, evidence, compose, poll, failureEvidence };
+  return {
+    state,
+    run,
+    source,
+    identity,
+    inbox,
+    apps,
+    evidence,
+    compose,
+    composeAsync,
+    poll,
+    failureEvidence,
+  };
 }

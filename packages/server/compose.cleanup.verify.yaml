@@ -1,0 +1,36 @@
+# Disposable server-only PostgreSQL checks; no provider credentials or published ports.
+services:
+  bff-postgres-a:
+    image: postgres:17.7-bookworm
+    environment:
+      POSTGRES_DB: life
+      POSTGRES_USER: life_migrator
+      POSTGRES_PASSWORD_FILE: /secrets/migration
+    volumes:
+      - cleanup-data:/var/lib/postgresql/data
+      - ${CLEANUP_TEST_SECRETS:?Set a private generated secrets directory}:/secrets:ro
+      - ./scripts/init-db.sh:/docker-entrypoint-initdb.d/01-runtime.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U life_migrator -d life']
+      interval: 2s
+      timeout: 3s
+      retries: 90
+      start_period: 60s
+  cleanup-tests:
+    build: .
+    command: ['sh', '-c', 'npm run migrate && npm test']
+    environment:
+      LOCAL_IDENTITY_TEST: '1'
+      PGHOST: bff-postgres-a
+      PGDATABASE: life
+      PGUSER: life_runtime
+      PGPASSWORD_FILE: /secrets/runtime
+      MIGRATION_USER: life_migrator
+      MIGRATION_PASSWORD_FILE: /secrets/migration
+    volumes:
+      - ${CLEANUP_TEST_SECRETS}:/secrets:ro
+    depends_on:
+      bff-postgres-a:
+        condition: service_healthy
+volumes:
+  cleanup-data:

@@ -1,13 +1,54 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { createServer as createHttpServer } from 'node:http';
+import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import {
   authorityDiagnostics,
   authorityWindow,
   installAuthorityPacing,
+  activateDevice,
 } from './authority-window.mjs';
+
+test('device pacing uses genuine activity clicks and waits for successful POST acknowledgment', async () => {
+  const activity = [];
+  const server = createHttpServer(async (request, response) => {
+    if (request.url === '/api/session/activity') {
+      let body = '';
+      for await (const chunk of request) body += chunk;
+      activity.push({ method: request.method, ...JSON.parse(body) });
+      response.setHeader('content-type', 'application/json');
+      response.end('{}');
+      return;
+    }
+    const continuation = request.url.includes('continue');
+    response.setHeader('content-type', 'text/html');
+    response.end(`<button>Sign out</button><button id="activity">${continuation ? 'Stay signed in' : 'Check session'}</button>
+      <script>document.getElementById('activity').onclick = event => fetch('/api/session/activity', {
+        method: 'POST', body: JSON.stringify({ trusted: event.isTrusted, continuation: ${continuation} })
+      });</script>`);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const page = await browser.newPage();
+    await activateDevice(page, `http://127.0.0.1:${address.port}/account`);
+    await activateDevice(page, `http://127.0.0.1:${address.port}/account?continue`);
+    assert.deepStrictEqual(activity, [
+      { method: 'POST', trusted: true, continuation: false },
+      { method: 'POST', trusted: true, continuation: true },
+    ]);
+  } finally {
+    await browser.close();
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 
 test('quota windows stop real browser polling and resume every editor without changing clocks', async () => {
   const browser = await chromium.launch({ headless: true });
@@ -26,8 +67,10 @@ test('quota windows stop real browser polling and resume every editor without ch
       pages.push(page);
     }
     for (let index = 0; index < 3; index++) {
-      const quiet = authorityWindow(browser, 400);
-      await delay(100);
+      const quiet = authorityWindow(browser, 2000);
+      await Promise.all(
+        pages.map((page) => page.waitForFunction(() => window.__lifeVerificationIntervals.paused)),
+      );
       const before = await Promise.all(pages.map((page) => page.evaluate(() => window.polls)));
       const started = Date.now();
       await delay(150);

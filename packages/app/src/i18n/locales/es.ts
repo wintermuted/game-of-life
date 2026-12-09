@@ -28,6 +28,10 @@ export default {
       'Cerrar sesión termina primero la sesión de esta aplicación. Player Character te pide confirmar el cierre de la sesión de este navegador en las aplicaciones conectadas. Otros dispositivos mantienen su sesión.',
     signIn: 'Iniciar sesión con Player Character',
     checkSession: 'Comprobar sesión',
+    deletionTitle: 'Eliminar cuenta compartida',
+    deletionImpact:
+      'La eliminación afecta a Player Character y a todas las aplicaciones inscritas, incluidos los tableros privados de Game of Life. Se cierran todas las sesiones de la cuenta. Se conservan los tableros del navegador y las cuadrículas sin guardar. Revisa las aplicaciones afectadas, verifica tu contraseña y confirma en Player Character. Su página de estado muestra el progreso; abrirla no elimina nada.',
+    reviewDeletion: 'Revisar eliminación de cuenta compartida (abre una pestaña nueva)',
     localProfile: 'Perfil local',
     profileNote:
       'El perfil local y sus etiquetas de tableros son ajustes exclusivos del navegador, no tu cuenta autenticada.',
