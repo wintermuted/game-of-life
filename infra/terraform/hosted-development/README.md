@@ -25,7 +25,7 @@ Terraform owns only `neon_project.consumer`:
   and default-false provisioning/organization-Free-capacity attestations.
 - No custom endpoint suspension interval. The Free plan must retain its
   **300-second default**. The pinned project provider has a project-level zero
-  *plan-default sentinel*; `primary_compute.suspend_timeout_seconds` is omitted
+  _plan-default sentinel_; `primary_compute.suspend_timeout_seconds` is omitted
   so the endpoint updater sends no override. Never set an explicit endpoint
   zero, `-1`, or custom 300-second interval to work around a Free-plan 412.
   Mock plans cannot prove actual suspension: the operator must inspect the
@@ -111,13 +111,13 @@ project. Removing `prevent_destroy` or the resource from source is not recovery.
 
 ## Protected inputs
 
-| Input | Destination and purpose |
-| --- | --- |
-| `NEON_API_KEY` | Protected operator environment; **organization-scoped** for project creation, narrowed afterwards where supported |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Protected operator environment; existing R2 state/lock access |
-| `neon_org_id` | Private tfvars; actual existing organization ID |
-| `provisioning_approved` | Private tfvars, default false; reviewed dedicated-project plan approval |
-| `free_quota_verified` | Private tfvars, default false; freshly verified organization capacity for another Free project |
+| Input                                        | Destination and purpose                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `NEON_API_KEY`                               | Protected operator environment; **organization-scoped** for project creation, narrowed afterwards where supported |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Protected operator environment; existing R2 state/lock access                                                     |
+| `neon_org_id`                                | Private tfvars; actual existing organization ID                                                                   |
+| `provisioning_approved`                      | Private tfvars, default false; reviewed dedicated-project plan approval                                           |
+| `free_quota_verified`                        | Private tfvars, default false; freshly verified organization capacity for another Free project                    |
 
 Terraform has no database password inputs or `CLOUDFLARE_API_TOKEN`.
 Nonsecret outputs identify the **new** project, branch, direct/pooled endpoints

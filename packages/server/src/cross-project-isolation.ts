@@ -2,7 +2,7 @@ import { Client } from 'pg';
 import type { ClientConfig } from 'pg';
 
 export interface IsolationConnection {
-  connect(): Promise<void>;
+  connect(): Promise<unknown>;
   query(text: string): Promise<unknown>;
   end(): Promise<void>;
 }
@@ -15,11 +15,16 @@ export async function verifyCrossProjectIsolation(
   client: IsolationClient = (config): Client => new Client(config),
 ): Promise<void> {
   if (
-    !consumer.host || !identity.host ||
+    !consumer.host ||
+    !identity.host ||
     (consumer.host === identity.host && (consumer.port ?? 5432) === (identity.port ?? 5432)) ||
-    consumer.database !== 'game_of_life' || identity.database !== 'identity' ||
-    consumer.user !== 'life_runtime' || identity.user !== 'identity_runtime' ||
-    !consumer.password || !identity.password || consumer.password === identity.password
+    consumer.database !== 'game_of_life' ||
+    identity.database !== 'identity' ||
+    consumer.user !== 'life_runtime' ||
+    identity.user !== 'identity_runtime' ||
+    !consumer.password ||
+    !identity.password ||
+    consumer.password === identity.password
   )
     throw new Error('Distinct project endpoints and independent runtime credentials are required.');
 
@@ -31,10 +36,15 @@ export async function verifyCrossProjectIsolation(
         await connection.query('SELECT 1');
       } catch (error) {
         if (
-          denied && error instanceof Error && 'code' in error &&
+          denied &&
+          error instanceof Error &&
+          'code' in error &&
           (error.code === '28P01' || error.code === '28000')
-        ) return;
-        throw new Error('Project-isolation probe failed without the required authentication evidence.');
+        )
+          return;
+        throw new Error(
+          'Project-isolation probe failed without the required authentication evidence.',
+        );
       }
       if (denied) throw new Error('Foreign project accepted the other application credential.');
     } finally {

@@ -21,4 +21,6 @@ function configuration(prefix: 'CONSUMER' | 'IDENTITY'): ClientConfig {
 }
 
 await verifyCrossProjectIsolation(configuration('CONSUMER'), configuration('IDENTITY'));
-console.log('Own-project access and bidirectional foreign-project authentication rejection passed.');
+console.log(
+  'Own-project access and bidirectional foreign-project authentication rejection passed.',
+);

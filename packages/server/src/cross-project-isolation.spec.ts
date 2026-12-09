@@ -2,8 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { verifyCrossProjectIsolation, type IsolationClient } from './cross-project-isolation.js';
 
-const consumer = { host: 'consumer.example.test', database: 'game_of_life', user: 'life_runtime', password: 'consumer-fixture' };
-const identity = { host: 'identity.example.test', database: 'identity', user: 'identity_runtime', password: 'identity-fixture' };
+const consumer = {
+  host: 'consumer.example.test',
+  database: 'game_of_life',
+  user: 'life_runtime',
+  password: 'consumer-fixture',
+};
+const identity = {
+  host: 'identity.example.test',
+  database: 'identity',
+  user: 'identity_runtime',
+  password: 'identity-fixture',
+};
 
 test('independent endpoints must prove own access and reject both foreign credentials', async (): Promise<void> => {
   const seen: string[] = [];
@@ -14,15 +24,22 @@ test('independent endpoints must prove own access and reject both foreign creden
       if (
         (config.host === consumer.host && config.user !== consumer.user) ||
         (config.host === identity.host && config.user !== identity.user)
-      ) throw Object.assign(new Error('fixture'), { code: '28P01' });
+      )
+        throw Object.assign(new Error('fixture'), { code: '28P01' });
     },
-    async query(text): Promise<void> { assert.equal(text, 'SELECT 1'); },
-    async end(): Promise<void> { closed++; },
+    async query(text): Promise<void> {
+      assert.equal(text, 'SELECT 1');
+    },
+    async end(): Promise<void> {
+      closed++;
+    },
   });
   await verifyCrossProjectIsolation(consumer, identity, client);
   assert.deepStrictEqual(seen, [
-    `${consumer.host}:${consumer.user}`, `${identity.host}:${identity.user}`,
-    `${identity.host}:${consumer.user}`, `${consumer.host}:${identity.user}`,
+    `${consumer.host}:${consumer.user}`,
+    `${identity.host}:${identity.user}`,
+    `${identity.host}:${consumer.user}`,
+    `${consumer.host}:${identity.user}`,
   ]);
   assert.equal(closed, 4);
 });
@@ -36,14 +53,19 @@ test('network and own-auth failure never count as isolation', async (): Promise<
       async query(): Promise<void> {},
       async end(): Promise<void> {},
     });
-    await assert.rejects(verifyCrossProjectIsolation(consumer, identity, client), (error: unknown): boolean => {
-      assert.ok(error instanceof Error);
-      assert.doesNotMatch(error.message, /must-not-leak-password/);
-      return true;
-    });
+    await assert.rejects(
+      verifyCrossProjectIsolation(consumer, identity, client),
+      (error: unknown): boolean => {
+        assert.ok(error instanceof Error);
+        assert.doesNotMatch(error.message, /must-not-leak-password/);
+        return true;
+      },
+    );
   }
   await assert.rejects(verifyCrossProjectIsolation(consumer, { ...identity, host: consumer.host }));
-  await assert.rejects(verifyCrossProjectIsolation(consumer, { ...identity, password: consumer.password }));
+  await assert.rejects(
+    verifyCrossProjectIsolation(consumer, { ...identity, password: consumer.password }),
+  );
 });
 
 test('both foreign probes reject network, missing database and unexpected admission', async (): Promise<void> => {

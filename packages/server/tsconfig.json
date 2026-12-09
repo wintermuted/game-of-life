@@ -8,5 +8,10 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "scripts/*-hosted.ts", "scripts/verify-hosted-projects.ts", "cloudflare/src/release.spec.ts"]
+  "include": [
+    "src/**/*.ts",
+    "scripts/*-hosted.ts",
+    "scripts/verify-hosted-projects.ts",
+    "cloudflare/src/release.spec.ts"
+  ]
 }
