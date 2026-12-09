@@ -1,5 +1,19 @@
 name: Validate identity BFF
 on:
+  workflow_dispatch:
+    inputs:
+      deploy_hosted:
+        description: Deploy the approved hosted-development consumer (creates metered resources)
+        type: boolean
+        default: false
+      approval_reference:
+        description: Exact protected spending/account approval reference (not a new approval)
+        type: string
+        default: ''
+      migration_isolation_enrollment_verified:
+        description: Operator verified DB migration/isolation and provider lifecycle enrollment/release
+        type: boolean
+        default: false
   pull_request:
     branches: [master]
     paths:
@@ -28,6 +42,45 @@ jobs:
         run: npx tsc --project packages/server/cloudflare/tsconfig.json
       - name: Build dedicated hosted UI and BFF image without deployment credentials
         run: docker build --file packages/server/Dockerfile.hosted --tag life-hosted-ci .
+  database-isolation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17.7-bookworm
+        env:
+          POSTGRES_USER: bootstrap
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: life_consumer
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bootstrap -d life_consumer"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: bootstrap
+      PGDATABASE: life_consumer
+      PGPASSWORD: disposable-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify bootstrap, cross-app denial and failure on PUBLIC leakage
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -c 'CREATE DATABASE identity' -c 'CREATE ROLE identity_runtime NOLOGIN' -c 'CREATE ROLE identity_migrator NOLOGIN' -c 'REVOKE ALL ON DATABASE identity FROM PUBLIC' -c 'GRANT CONNECT ON DATABASE identity TO identity_runtime, identity_migrator'
+          psql -v consumer_db=life_consumer -f packages/server/sql/bootstrap-hosted.sql
+          psql -v consumer_db=life_consumer -v identity_db=identity -f packages/server/sql/verify-hosted-isolation.sql
+          psql -c 'GRANT CONNECT ON DATABASE identity TO PUBLIC'
+          if psql -v consumer_db=life_consumer -v identity_db=identity -f packages/server/sql/verify-hosted-isolation.sql; then
+            echo 'Isolation check incorrectly accepted PUBLIC database access.'
+            exit 1
+          fi
+          if psql -v consumer_db=another_database -f packages/server/sql/bootstrap-hosted.sql; then
+            echo 'Bootstrap incorrectly accepted the wrong target database.'
+            exit 1
+          fi
   server:
     runs-on: ubuntu-latest
     steps:
@@ -59,3 +112,52 @@ jobs:
           args=(--rm --network "$project" -e LOCAL_IDENTITY_TEST=1 -e PGHOST=bff-postgres-a -e PGDATABASE=life -e PGUSER=life_runtime -e PGPASSWORD_FILE=/secrets/runtime -e MIGRATION_USER=life_migrator -e MIGRATION_PASSWORD_FILE=/secrets/migration -v "$state:/secrets:ro")
           docker run "${args[@]}" "$project" npm run migrate
           docker run "${args[@]}" "$project" npm test
+  deploy-hosted:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_hosted && github.ref == 'refs/heads/master'
+    needs: [hosted, server, database-isolation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment: hosted-development
+    concurrency:
+      group: game-of-life-hosted-development
+      cancel-in-progress: false
+    env:
+      HOSTED_APPROVAL_REFERENCE: ${{ vars.HOSTED_APPROVAL_REFERENCE }}
+      REQUESTED_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      MIGRATION_VERIFIED: ${{ inputs.migration_isolation_enrollment_verified }}
+      HOSTED_INPUTS_JSON: ${{ vars.HOSTED_INPUTS_JSON }}
+    steps:
+      - name: Require existing operator approvals before checkout or deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$HOSTED_APPROVAL_REFERENCE"
+          test "$HOSTED_APPROVAL_REFERENCE" = "$REQUESTED_APPROVAL_REFERENCE"
+          test "$MIGRATION_VERIFIED" = true
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: packages/server/cloudflare
+      - name: Prepare strict public inputs and private runner secret file
+        env:
+          HOSTED_RUNTIME_SECRETS: ${{ secrets.HOSTED_RUNTIME_SECRETS }}
+        run: node --import tsx packages/server/scripts/prepare-hosted.ts
+      - name: Deploy reviewed image through pinned Wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node --import tsx packages/server/scripts/deploy-hosted.ts
+      - name: Verify anonymous HTTPS readiness (not authenticated acceptance)
+        run: node --import tsx packages/server/scripts/verify-hosted.ts
+      - name: Remove private runner inputs
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/life-runtime-secrets.json" packages/server/cloudflare/wrangler.generated.json
