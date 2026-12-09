@@ -22,10 +22,18 @@ export class CleanupRequestError extends Error {
 }
 export const CLEANUP_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-export async function cleanupSecret(file: string | undefined): Promise<string | undefined> {
-  if (!file) return undefined;
-  const secret = (await readFile(file, 'utf8')).trim();
-  if (!/^[A-Za-z0-9_-]{43,}$/.test(secret) || Buffer.from(secret, 'base64url').length < 32)
+export async function cleanupSecret(
+  file: string | undefined,
+  value?: string,
+): Promise<string | undefined> {
+  if (file && value !== undefined) throw new Error('Configure only one cleanup credential source.');
+  if (!file && value === undefined) return undefined;
+  const secret = file ? (await readFile(file, 'utf8')).trim() : value;
+  if (
+    typeof secret !== 'string' ||
+    !/^[A-Za-z0-9_-]{43,}$/.test(secret) ||
+    Buffer.from(secret, 'base64url').length < 32
+  )
     throw new Error('Cleanup bearer must contain at least 32 random bytes encoded as base64url.');
   return secret;
 }

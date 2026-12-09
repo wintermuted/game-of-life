@@ -12,10 +12,13 @@ separate from the signed-in account.
 Anonymous play and synchronous `packages/api/src/browserStorage.ts` remain
 unchanged. Explicit private **account boards** are now available through this
 local BFF/PostgreSQL harness, including explicit selected browser-board copies
-and confirmed account-board deletion; there is no sync, social login or hosted
-deployment. Pages, Storybook and production previews never enable identity:
+and confirmed account-board deletion; there is no sync or social login. This
+local harness is not a hosted deployment. Pages, Storybook and ordinary
+production previews never enable identity:
 the browser adapter requires both Vite development mode and
 `VITE_LOCAL_IDENTITY=1`. Diagnostic forms remain server-only probes.
+The separate [hosted-development runtime](hosted-development.md) uses its own
+explicit production target; it never enables the local transport flags.
 
 Operator-enrolled shared-account deletion adds a separate provider review
 handoff and narrow authenticated cleanup endpoint. See

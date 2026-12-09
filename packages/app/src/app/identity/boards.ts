@@ -8,7 +8,7 @@ import {
   type AccountBoardSummary,
   type AccountBoardMutation,
 } from '@game-of-life/api';
-import { readSession, localIdentityEnabled } from './session';
+import { readSession, identityEnabled } from './session';
 
 async function request(
   owner: string,
@@ -17,7 +17,7 @@ async function request(
   mutation?: AccountBoardMutation,
   csrf?: string,
 ): Promise<unknown> {
-  if (!localIdentityEnabled) throw new AccountBoardError('disabled');
+  if (!identityEnabled) throw new AccountBoardError('disabled');
   const before = await readSession(signal);
   if (!before.authenticated) throw new AccountBoardError('session_ended');
   if (before.userId !== owner || (csrf !== undefined && before.csrf !== csrf))

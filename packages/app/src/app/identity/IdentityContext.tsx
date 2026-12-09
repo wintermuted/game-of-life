@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { localIdentityEnabled, readSession, startIdentityFlow } from './session';
+import { identityEnabled, readSession, startIdentityFlow } from './session';
 import { IdentityContext, initialIdentityState, type IdentityState } from './useIdentity';
 
 export function IdentityProvider({ children }: { children: ReactNode }): React.JSX.Element {
@@ -14,7 +14,7 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
   const [continuing, setContinuing] = useState(false);
   const continueBusy = useRef(false);
   const check = useCallback(async (intent?: 'activity' | 'continue'): Promise<void> => {
-    if (!localIdentityEnabled || busy.current) return;
+    if (!identityEnabled || busy.current) return;
     while (flight.current && !request.current?.signal.aborted) {
       if (!intent) return flight.current;
       await flight.current;
@@ -84,7 +84,7 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
   }, [check]);
   const start = useCallback(
     async (action: 'login' | 'logout'): Promise<void> => {
-      if (!localIdentityEnabled || busy.current) return;
+      if (!identityEnabled || busy.current) return;
       busy.current = true;
       request.current?.abort();
       setState((current) => ({ ...current, pending: true, failed: false }));
@@ -110,7 +110,7 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
       if (!event.persisted) return;
       busy.current = false;
       setState({
-        status: localIdentityEnabled ? 'loading' : 'disabled',
+        status: identityEnabled ? 'loading' : 'disabled',
         pending: false,
         failed: false,
       });
@@ -127,7 +127,7 @@ export function IdentityProvider({ children }: { children: ReactNode }): React.J
     };
   }, [refresh]);
   useEffect((): (() => void) | undefined => {
-    if (!localIdentityEnabled) return;
+    if (!identityEnabled) return;
     let lastActivity = -Infinity;
     const onActivity = (event: Event): void => {
       if (

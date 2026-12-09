@@ -2,11 +2,32 @@ name: Validate identity BFF
 on:
   pull_request:
     branches: [master]
-    paths: ['packages/server/**', 'package-lock.json', '.github/workflows/server-identity.yml']
+    paths:
+      ['packages/**', 'package-lock.json', '.dockerignore', '.github/workflows/server-identity.yml']
   push:
     branches: [master]
-    paths: ['packages/server/**', 'package-lock.json', '.github/workflows/server-identity.yml']
+    paths:
+      ['packages/**', 'package-lock.json', '.dockerignore', '.github/workflows/server-identity.yml']
 jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: packages/server/cloudflare
+      - name: Verify hosted ingress contracts
+        run: node --import tsx --test packages/server/src/hosted.spec.ts packages/server/src/hosted-ui.spec.ts packages/server/cloudflare/src/*.spec.ts
+      - name: Typecheck native Worker/Containers API
+        run: npx tsc --project packages/server/cloudflare/tsconfig.json
+      - name: Build dedicated hosted UI and BFF image without deployment credentials
+        run: docker build --file packages/server/Dockerfile.hosted --tag life-hosted-ci .
   server:
     runs-on: ubuntu-latest
     steps:

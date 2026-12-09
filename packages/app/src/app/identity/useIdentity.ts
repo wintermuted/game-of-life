@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { localIdentityEnabled, type IdentitySession } from './session';
+import { identityEnabled, type IdentitySession } from './session';
 
 type IdentityStatus = 'disabled' | 'loading' | 'anonymous' | 'authenticated' | 'unavailable';
 export interface IdentityState {
@@ -16,7 +16,7 @@ interface IdentityContextValue extends IdentityState {
   continuing: boolean;
 }
 export const initialIdentityState: IdentityState = {
-  status: localIdentityEnabled ? 'loading' : 'disabled',
+  status: identityEnabled ? 'loading' : 'disabled',
   pending: false,
   failed: false,
 };
