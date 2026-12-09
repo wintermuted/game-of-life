@@ -21,7 +21,7 @@ export async function verifySharedDeletion({
   pass,
 }) {
   const state = process.env.LIFE_STATE;
-  const { composeAsync } = await identityHarness();
+  const { composeAsync, verifyHostRoute } = await identityHarness();
   const enrollmentFile = join(state, 'bff', 'deletion', 'apps.json');
   const enrollment = JSON.parse(await readFile(enrollmentFile, 'utf8'));
   const originalEnrollment = JSON.stringify(enrollment);
@@ -157,6 +157,10 @@ export async function verifySharedDeletion({
   // Test-only fault injection lives outside either product and never logs credentials.
   const proxy = createServer(async (request, response) => {
     try {
+      if (request.method === 'GET' && request.url === '/verification-health') {
+        response.writeHead(204).end();
+        return;
+      }
       assert.equal(request.url, '/api/account-cleanup');
       assert.equal(request.headers.authorization, `Bearer ${secret}`);
       assert.equal(revokedBeforeDelivery, true);
@@ -226,6 +230,7 @@ export async function verifySharedDeletion({
     await new Promise((resolve) => setTimeout(resolve, Math.ceil(milliseconds) + 1000));
   }
   try {
+    await verifyHostRoute(`http://host.docker.internal:${proxyAddress.port}/verification-health`);
     await replaceEnrollment(JSON.stringify(enrollment));
     const credentials = await signup(owner, 'a');
     const otherCredentials = await signup(survivor, 'b');

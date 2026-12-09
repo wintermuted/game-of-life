@@ -54,6 +54,16 @@ export async function identityHarness() {
       })
     ).stdout;
   }
+  async function verifyHostRoute(url) {
+    await composeAsync(
+      'exec',
+      '-T',
+      'identity',
+      'node',
+      '-e',
+      `fetch(${JSON.stringify(url)},{signal:AbortSignal.timeout(5000)}).then(r=>{if(r.status!==204)throw Error('Deletion proxy unreachable')})`,
+    );
+  }
   async function poll(check) {
     let last;
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -144,6 +154,7 @@ export async function identityHarness() {
     evidence,
     compose,
     composeAsync,
+    verifyHostRoute,
     poll,
     failureEvidence,
   };
