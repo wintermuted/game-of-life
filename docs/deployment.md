@@ -9,7 +9,7 @@ GitHub Actions deploys the app and component catalog together:
 - **Production:** Changes merged to `main` or `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
 - **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes.
 
-The same build/deployment stages both applications. App bundle and coverage
+The same build and deployment workflow stages both applications. App bundle and coverage
 badges are generated before staging, so Storybook assets do not affect demo size
 or production unit-coverage totals. Production replacement preserves other PR
 previews; preview deployment and cleanup affect only that PR's directory.
