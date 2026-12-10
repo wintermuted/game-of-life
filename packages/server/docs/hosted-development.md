@@ -141,6 +141,14 @@ fail closed. Current environment metadata has no independent reviewer or branch
 protection: the separate authorized user dispatch is the approval boundary.
 See the IaC runbook for storage/recovery limits and exact operator instructions.
 No live workflow execution is authorized by adding this source.
+Apply additionally requires the nonsecret `TERRAFORM_RECOVERY_PUBLIC_KEY`
+environment variable, with its RSA private key held only in the operator vault.
+Latest local `errored.tfstate` is preserved before any stale remote-state backup;
+if private R2 transfer fails, only an authenticated encrypted envelope may be
+uploaded as a seven-day emergency artifact. Local cleanup waits for successful
+transfer; dual-storage failure or runner termination can still lose recovery.
+See the IaC runbook for public-key setup and offline decryption; never store the
+private key in CI or blindly rerun a partially completed creation.
 
 Use an independently approved consumer database, not identity's database,
 roles or connection string. An operator with database administration rights

@@ -301,7 +301,7 @@ test('artifact transfer binds exact bytes, source/lockfile, originating run, org
   assert.throws(() => verifyManifest(manifest, expected, Buffer.from('tampered-plan')));
 });
 
-test('tracked workflow has no automatic trigger, artifact uploads, auto-approval or secret-bearing PR path', () => {
+test('tracked workflow permits only failure-scoped ciphertext artifacts and no automatic infrastructure trigger', () => {
   const workflow = readFileSync(
     new URL('../../../../.github/workflows/hosted-infrastructure.yml', import.meta.url),
     'utf8',
@@ -309,8 +309,12 @@ test('tracked workflow has no automatic trigger, artifact uploads, auto-approval
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(
     workflow,
-    /\n  (push|pull_request|workflow_run|schedule):|upload-artifact|download-artifact|-auto-approve|-lock=false/,
+    /\n  (push|pull_request|workflow_run|schedule):|download-artifact|-auto-approve|-lock=false/,
   );
+  assert.match(workflow, /path: \$\{\{ steps.operation.outputs.recovery_file \}\}/);
+  assert.match(workflow, /failure\(\) && steps.operation.outputs.recovery_file != ''/);
+  assert.match(workflow, /retention-days: 7/);
+  assert.match(workflow, /steps.recovery-upload.outcome == 'success'/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /environment: hosted-infrastructure/);
   assert.match(workflow, /ref: \$\{\{ github.sha \}\}/);

@@ -71,14 +71,37 @@ jobs:
           terraform_version: 1.14.0
           terraform_wrapper: false
       - name: Execute only the explicitly dispatched operation
+        id: operation
         env:
           GH_TOKEN: ${{ github.token }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           NEON_ORG_ID: ${{ vars.NEON_ORG_ID }}
+          TERRAFORM_RECOVERY_PUBLIC_KEY: ${{ vars.TERRAFORM_RECOVERY_PUBLIC_KEY }}
           AWS_EC2_METADATA_DISABLED: 'true'
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           AWS_CLI_AUTO_PROMPT: 'off'
         run: node infra/terraform/hosted-development/ci/run.mjs
+      - name: Preserve ciphertext-only emergency state recovery
+        id: recovery-upload
+        if: ${{ failure() && steps.operation.outputs.recovery_file != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consumer-state-recovery-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ steps.operation.outputs.recovery_file }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove local recovery only after successful encrypted upload
+        if: ${{ always() && steps.recovery-upload.outcome == 'success' }}
+        env:
+          RECOVERY_UPLOAD_OUTCOME: ${{ steps.recovery-upload.outcome }}
+          RECOVERY_DIRECTORY: ${{ steps.operation.outputs.recovery_directory }}
+          RECOVERY_FILE: ${{ steps.operation.outputs.recovery_file }}
+        run: node infra/terraform/hosted-development/ci/recover.mjs cleanup
+      - name: Report unrecovered disposable-runner state
+        if: ${{ always() && steps.operation.outputs.recovery_file != '' && steps.recovery-upload.outcome != 'success' }}
+        run: |
+          echo "::error::CRITICAL - R2 recovery and ciphertext artifact upload did not complete. Local latest state is retained only until runner disposal. Stop all applies and investigate ownership; recovery is not guaranteed."
+          exit 1

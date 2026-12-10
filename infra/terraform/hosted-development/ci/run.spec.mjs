@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { generateKeyPairSync } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { prefix, sha256, workflowPath } from './guards.mjs';
+import { cleanupRecovery, decryptRecovery } from './recovery.mjs';
 
 test('real entry point transfers only private exact saved plans, refuses tampering and never auto-applies', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'life-iac-fixture-'));
@@ -17,6 +19,18 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
   const objects = new Map();
   const calls = [];
   let failApply = false;
+  let stateWriteFailure = false;
+  let failRecoveryUpload = false;
+  let applyDirectory;
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const latestState = Buffer.from(
+    JSON.stringify({
+      version: 4,
+      lineage: 'new',
+      serial: 1,
+      resources: [{ type: 'neon_project' }],
+    }),
+  );
   const savedEnv = { ...process.env };
   const savedExitCode = process.exitCode;
   const messages = [];
@@ -111,6 +125,8 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
         'Never overwrite shared or canonical state using AWS put.',
       );
       assert.equal(args[args.indexOf('--if-none-match') + 1], '*');
+      if (key.endsWith('/errored.tfstate') && failRecoveryUpload)
+        return { status: 1, stdout: '', stderr: 'protected R2 outage must not escape' };
       assert.ok(!objects.has(key));
       objects.set(key, readFileSync(args[args.indexOf('--body') + 1]));
       return success();
@@ -130,6 +146,11 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     if (args[0] === 'show') return success(JSON.stringify(plan));
     assert.equal(args[0], 'apply');
     assert.deepStrictEqual(readFileSync(args.at(-1)), planBytes);
+    applyDirectory = options.cwd;
+    if (stateWriteFailure) {
+      writeFileSync(join(options.cwd, 'errored.tfstate'), latestState);
+      return { status: 1, stdout: '', stderr: 'protected state write failure' };
+    }
     objects.set(
       stateKey,
       Buffer.from(
@@ -147,7 +168,12 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
   });
   syncBuiltinESMExports();
 
-  async function dispatch(runId, operation, extra = {}) {
+  async function dispatch(
+    runId,
+    operation,
+    extra = {},
+    publicPem = publicKey.export({ type: 'spki', format: 'pem' }),
+  ) {
     Object.assign(process.env, {
       GITHUB_ACTIONS: 'true',
       GITHUB_EVENT_NAME: 'workflow_dispatch',
@@ -167,6 +193,9 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
       AWS_ACCESS_KEY_ID: 'never-log-id',
       AWS_SECRET_ACCESS_KEY: 'never-log-secret',
       NEON_ORG_ID: 'org-test',
+      TERRAFORM_RECOVERY_PUBLIC_KEY: publicPem,
+      RUNNER_TEMP: root,
+      GITHUB_OUTPUT: join(root, `outputs-${runId}`),
     });
     writeFileSync(
       eventPath,
@@ -193,6 +222,24 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     const manifest = JSON.parse(objects.get(`${originPrefix}/manifest.json`));
     assert.equal(manifest.state.digest, sha256(initialState));
     assert.match(readFileSync(summary, 'utf8'), /No environment required reviewers/);
+    const beforeInvalidKey = calls.length;
+    assert.equal(
+      await dispatch(
+        '199',
+        'apply',
+        {
+          plan_run_id: '100',
+          plan_sha256: sha256(planBytes),
+        },
+        '',
+      ),
+      1,
+    );
+    assert.equal(
+      calls.length,
+      beforeInvalidKey,
+      'Missing recovery key must refuse before any external operation.',
+    );
 
     objects.set(`${originPrefix}/consumer.tfplan`, Buffer.from('tampered'));
     assert.equal(
@@ -228,10 +275,58 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
       2,
       'Never retry when partial resources exist.',
     );
+    objects.set(stateKey, initialState);
+    stateWriteFailure = true;
+    const callsBefore = calls.length;
+    assert.equal(
+      await dispatch('204', 'apply', { plan_run_id: '100', plan_sha256: sha256(planBytes) }),
+      1,
+    );
+    assert.deepStrictEqual(
+      objects.get(`${prefix}/ci/run-204-attempt-1/errored.tfstate`),
+      latestState,
+    );
+    assert.deepStrictEqual(
+      objects.get(`${prefix}/ci/run-204-attempt-1/state-after.tfstate`),
+      initialState,
+    );
+    const recoveryCalls = calls.slice(callsBefore);
+    const uploadIndex = recoveryCalls.findIndex((call) =>
+      call.args.includes(`${prefix}/ci/run-204-attempt-1/errored.tfstate`),
+    );
+    const remoteReadIndex = recoveryCalls.findIndex(
+      (call, index) => index > uploadIndex && call.args.includes('get-object'),
+    );
+    assert.ok(uploadIndex >= 0 && remoteReadIndex > uploadIndex);
+    assert.equal(
+      existsSync(applyDirectory),
+      false,
+      'Clean only after latest local state is safely in R2.',
+    );
+
+    failRecoveryUpload = true;
+    assert.equal(
+      await dispatch('205', 'apply', { plan_run_id: '100', plan_sha256: sha256(planBytes) }),
+      1,
+    );
+    const fallbackFile = join(root, 'life-recovery-205-attempt-1.encrypted.json');
+    assert.deepStrictEqual(
+      decryptRecovery(JSON.parse(readFileSync(fallbackFile)), privateKey),
+      latestState,
+    );
+    assert.equal(
+      existsSync(join(applyDirectory, 'errored.tfstate')),
+      true,
+      'Keep plaintext private until ciphertext upload is acknowledged.',
+    );
+    assert.match(readFileSync(join(root, 'outputs-205'), 'utf8'), /recovery_file=/);
+    assert.match(messages.at(-1), /Ciphertext fallback staged/);
+    cleanupRecovery(applyDirectory, fallbackFile, { runnerTemp: root, runId: '205' });
+    assert.equal(existsSync(applyDirectory), false);
     const output = `${readFileSync(summary, 'utf8')}\n${messages.join('\n')}`;
     assert.doesNotMatch(
       output,
-      /never-log|protected terraform output|protected provider output|protected provider failure|opaque plan fixture/,
+      /never-log|protected terraform output|protected provider output|protected provider failure|protected R2 outage|opaque plan fixture/,
     );
   } finally {
     process.env = savedEnv;

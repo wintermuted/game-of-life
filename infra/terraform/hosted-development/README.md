@@ -144,15 +144,17 @@ apply dispatch is part of this preparation.
 
 Use the existing **hosted-infrastructure** GitHub environment:
 
-| Kind     | Exact configured name   | Purpose                                     |
-| -------- | ----------------------- | ------------------------------------------- |
-| Secret   | `NEON_API_KEY`          | Organization-scoped project-creation access |
-| Secret   | `AWS_ACCESS_KEY_ID`     | Existing private R2 bucket S3 access        |
-| Secret   | `AWS_SECRET_ACCESS_KEY` | Matching R2 S3 secret                       |
-| Variable | `NEON_ORG_ID`           | Approved existing organization ID           |
+| Kind     | Exact configured name           | Purpose                                                              |
+| -------- | ------------------------------- | -------------------------------------------------------------------- |
+| Secret   | `NEON_API_KEY`                  | Organization-scoped project-creation access                          |
+| Secret   | `AWS_ACCESS_KEY_ID`             | Existing private R2 bucket S3 access                                 |
+| Secret   | `AWS_SECRET_ACCESS_KEY`         | Matching R2 S3 secret                                                |
+| Variable | `NEON_ORG_ID`                   | Approved existing organization ID                                    |
+| Variable | `TERRAFORM_RECOVERY_PUBLIC_KEY` | RSA public PEM for emergency state encryption; required before apply |
 
-No `HOSTED_RUNTIME_SECRETS`, Cloudflare deploy token, SQL password or new plan
-encryption secret is needed for this IaC workflow. Their existence is not
+No `HOSTED_RUNTIME_SECRETS`, Cloudflare deploy token, SQL password or private
+recovery key is needed in CI. The recovery **public** key is an additional
+nonsecret apply prerequisite; its private key stays off CI. Credential validity is not
 validated by reading values. The workflow token has only contents/actions/
 deployments read permissions, with implicit metadata read. It never writes
 GitHub environment settings, secrets, PRs or approval records.
@@ -213,7 +215,8 @@ After review, merge and separate authorization to run a plan:
 ### Sensitive plan storage and recovery
 
 Raw plans, state and provider stdout/stderr are never logged or published as
-GitHub artifacts. CLI output is captured privately; failures expose only the
+plaintext GitHub artifacts. Only the encrypted emergency state envelope described
+below may become an artifact. CLI output is captured privately; failures expose only the
 phase/refusal, not raw diagnostics, tokens, API responses or generated passwords.
 Do not enable `TF_LOG`, HTTP/provider tracing or ambient Terraform overrides;
 the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
@@ -227,10 +230,13 @@ No new bucket/policy or shared-state mutation is performed. Objects are
 write-once using conditional PUT. The plan run stores `consumer.tfplan`,
 `manifest.json`, and before/planned-state recovery copies. Apply stores a
 before-state copy and an after-state copy even after a Terraform apply failure,
-if remote state exists. Missing state is accepted only on explicit `NoSuchKey`;
+if remote state exists. If remote persistence failed, Terraform's **local
+`errored.tfstate` takes precedence**: upload it to that run's private R2
+`errored.tfstate` key before attempting to read/back up potentially stale remote
+state or deleting local files. Missing state is accepted only on explicit `NoSuchKey`;
 permission/network failures are never treated as a fresh deployment.
 
-There is **no claim of client-side encryption, independent backup storage or
+Normal R2 plan/state copies have **no claim of client-side encryption, independent backup storage or
 R2 object versioning**. Bucket-scoped credentials may also access provider
 state if R2 cannot constrain a prefix; keep them protected. Private/public
 bucket configuration and off-machine recovery must be verified before running.
@@ -251,6 +257,67 @@ infer safe recovery from a missing state file. Stop for ownership/state review
 if a project already exists without its recorded state.
 Private plan/recovery retention consumes existing R2 storage/requests; include
 that usage in the combined budget, without assuming free capacity or a hard cap.
+
+### Emergency latest-state fallback and offline recovery
+
+Before any apply, generate an operator-held RSA key pair **on an encrypted,
+access-restricted offline/operator machine**, not in this workflow. Use RSA
+3072 or stronger (the code rejects keys below 2048), retain the private PEM in
+the operator vault with its recovery backup, and copy **only** the full public
+PEM into repository Settings > Environments > `hosted-infrastructure` >
+Variables > `TERRAFORM_RECOVERY_PUBLIC_KEY`. Never paste a private key into
+GitHub, chat, source or a workflow secret. Apply validates a public-only RSA
+key before invoking Terraform.
+
+Single-line operator command shapes, executed only on that protected machine:
+
+```powershell
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out life-recovery-private.pem
+```
+
+```powershell
+openssl pkey -in life-recovery-private.pem -pubout -out life-recovery-public.pem
+```
+
+Verify you can recover/decrypt with the backed-up private key before attesting
+recovery. Retain the matching old private key until all older recovery artifacts
+have been recovered or expired. Public-key rotation must not discard that access.
+
+If latest local `errored.tfstate` cannot be transferred to private R2, the
+runner encrypts it with a fresh random AES-256-GCM key and 96-bit nonce, wraps
+that key with **RSA-OAEP-SHA256**, and authenticates envelope metadata (version,
+algorithms, public-key fingerprint, source SHA, run ID/attempt and filename)
+as GCM associated data. No state/key material is printed. The workflow uploads
+**only** the exact `.encrypted.json` file as
+`consumer-state-recovery-<run-id>-attempt-1`, retained for **seven days**, on
+failure. Plans, plaintext state, `.terraform/` and private keys are never
+artifact paths. Download and preserve the encrypted artifact promptly.
+
+Local latest-state files stay in the private runner directory until the R2
+transfer or ciphertext artifact upload reports success. Only then is cleanup
+allowed. If fallback staging or artifact upload also fails, the workflow reports
+a critical failure and deliberately retains the private local directory, but a
+GitHub-hosted runner is disposable: **dual-storage failure, abrupt termination
+or cancellation can still lose the only current copy**. This is not guaranteed
+disaster recovery. Stop all applies, investigate the existing Neon project and
+recover recorded ownership through the operator; never rerun creation blindly.
+
+On the protected offline machine, authenticate/download the artifact from the
+failed canonical GitHub run; compare its source/run/fingerprint metadata with
+the approved operation. Extract only its encrypted JSON. Decrypt into a **new**
+private file using the tracked helper (Node 22+, no packages required):
+
+```powershell
+node infra\terraform\hosted-development\ci\recover.mjs life-recovery-123-attempt-1.encrypted.json life-recovery-private.pem recovered-consumer.tfstate
+```
+
+The helper verifies envelope metadata and authenticated ciphertext, refuses to
+overwrite an existing output and never prints state/private-key contents.
+Keep recovered state off Git and ordinary artifacts. Stop other operations,
+compare lineage/serial/resource ownership with existing remote state and the
+actual consumer project, then separately approve a locked operator state
+restoration. This helper never pushes state or applies Terraform. A successful
+decryption is not permission to rerun provisioning.
 
 ## Operator order
 

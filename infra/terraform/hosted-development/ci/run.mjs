@@ -25,10 +25,12 @@ import {
   verifyOrigin,
   verifyPlan,
 } from './guards.mjs';
+import { preserveErroredState, recoveryKey } from './recovery.mjs';
 
 const modulePath = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
 let directory;
+const recovery = { retainRecovery: false };
 
 function command(program, args, label, cwd = directory) {
   const result = spawnSync(program, args, {
@@ -133,6 +135,10 @@ async function main() {
   if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch')
     throw new Refusal('Only an explicit manual GitHub dispatch may execute this entry point.');
   const inputs = dispatchContext(env, JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8')));
+  const publicKey =
+    inputs.operation === 'apply' ? recoveryKey(env.TERRAFORM_RECOVERY_PUBLIC_KEY) : null;
+  if (inputs.operation === 'apply' && (!env.RUNNER_TEMP || !env.GITHUB_OUTPUT))
+    throw new Refusal('Apply requires the runner private recovery staging and output paths.');
   for (const name of [
     'GH_TOKEN',
     'NEON_API_KEY',
@@ -296,6 +302,19 @@ async function main() {
     );
     applied = true;
   } finally {
+    // A failed remote state write can leave newer ownership only in this local file.
+    Object.assign(recovery, {
+      source: env.GITHUB_SHA,
+      runId: env.GITHUB_RUN_ID,
+      runnerTemp: env.RUNNER_TEMP,
+      output: env.GITHUB_OUTPUT,
+    });
+    preserveErroredState(
+      directory,
+      (file) => putObject(`${runPrefix}/errored.tfstate`, file),
+      publicKey,
+      recovery,
+    );
     const after = getObject(`${prefix}/terraform.tfstate`, 'state-after.json', true);
     if (after) putObject(`${runPrefix}/state-after.tfstate`, join(directory, 'state-after.json'));
     else if (applied)
@@ -331,5 +350,5 @@ try {
   );
   process.exitCode = 1;
 } finally {
-  if (directory) rmSync(directory, { recursive: true, force: true });
+  if (directory && !recovery.retainRecovery) rmSync(directory, { recursive: true, force: true });
 }
