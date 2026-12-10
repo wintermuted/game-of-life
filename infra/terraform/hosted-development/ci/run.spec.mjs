@@ -21,6 +21,7 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
   let failApply = false;
   let stateWriteFailure = false;
   let failRecoveryUpload = false;
+  let readError;
   let applyDirectory;
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const latestState = Buffer.from(
@@ -114,6 +115,7 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     if (program === 'aws') {
       const key = args[args.indexOf('--key') + 1];
       if (args.includes('get-object')) {
+        if (readError) return { status: 1, stdout: '', stderr: readError };
         if (!objects.has(key))
           return { status: 1, stdout: '', stderr: 'An error occurred (NoSuchKey)' };
         writeFileSync(args[args.indexOf('--key') + 2], objects.get(key));
@@ -323,6 +325,22 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     assert.match(messages.at(-1), /Ciphertext fallback staged/);
     cleanupRecovery(applyDirectory, fallbackFile, { runnerTemp: root, runId: '205' });
     assert.equal(existsSync(applyDirectory), false);
+    for (const [index, code] of ['400', 'AccessDenied', 'UnrecognizedPrivateValue'].entries()) {
+      readError = `An error occurred (${code}) when calling the GetObject operation: private-diagnostic`;
+      const beforeReadFailure = calls.length;
+      assert.equal(await dispatch(String(300 + index), 'plan'), 1);
+      assert.match(messages.at(-1), /Protected R2 read failed/);
+      assert.doesNotMatch(messages.at(-1), /private-diagnostic|UnrecognizedPrivateValue/);
+      if (code !== 'UnrecognizedPrivateValue')
+        assert.ok(messages.at(-1).includes(`R2 error ${code}.`));
+      assert.equal(
+        calls
+          .slice(beforeReadFailure)
+          .some((call) => call.program === 'terraform' && call.args[0] !== 'version'),
+        false,
+        'R2 errors must never be treated as absent state or reach Terraform init/plan/apply.',
+      );
+    }
     const output = `${readFileSync(summary, 'utf8')}\n${messages.join('\n')}`;
     assert.doesNotMatch(
       output,
