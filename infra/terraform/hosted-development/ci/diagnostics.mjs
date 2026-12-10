@@ -4,12 +4,18 @@ const hints = new Map([
   ['404', 'Check the bucket and object path; this alone does not establish empty state.'],
   ['AccessDenied', 'Check R2 object read/write permissions for the existing state bucket.'],
   ['InvalidAccessKeyId', 'Use the R2 S3 Access Key ID, not a Cloudflare API token.'],
-  ['SignatureDoesNotMatch', 'Check the matching R2 secret key, endpoint and signing configuration.'],
+  [
+    'SignatureDoesNotMatch',
+    'Check the matching R2 secret key, endpoint and signing configuration.',
+  ],
   ['InvalidToken', 'Check credential type and remove unintended temporary-session credentials.'],
   ['ExpiredToken', 'Replace expired credentials through the protected operator process.'],
   ['NoSuchBucket', 'Verify the existing state bucket belongs to the configured account endpoint.'],
   ['NoSuchKey', 'The object is absent; only the optional canonical-state read accepts this.'],
-  ['PreconditionFailed', 'An immutable object already exists; investigate rather than overwrite it.'],
+  [
+    'PreconditionFailed',
+    'An immutable object already exists; investigate rather than overwrite it.',
+  ],
 ]);
 
 export function r2Diagnostic(result) {

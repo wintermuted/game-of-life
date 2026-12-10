@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import { r2Diagnostic } from './diagnostics.mjs';
 
 test('R2 diagnostics expose only recognized codes and fixed guidance, never raw errors', () => {
-  for (const code of ['400', '403', 'AccessDenied', 'InvalidAccessKeyId', 'SignatureDoesNotMatch']) {
+  for (const code of [
+    '400',
+    '403',
+    'AccessDenied',
+    'InvalidAccessKeyId',
+    'SignatureDoesNotMatch',
+  ]) {
     const message = r2Diagnostic({
       stderr: `An error occurred (${code}) when calling the GetObject operation: private-token-state`,
     });
