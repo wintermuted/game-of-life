@@ -1,12 +1,10 @@
 name: Identity browser E2E
 
 on:
-  pull_request:
-    branches: [master]
-    paths: ['packages/**', 'package*.json', 'tsconfig*.json', '.github/workflows/identity-e2e.yml']
-  push:
-    branches: [master]
-    paths: ['packages/**', 'package*.json', 'tsconfig*.json', '.github/workflows/identity-e2e.yml']
+  workflow_call:
+    secrets:
+      PLAYER_CHARACTER_READ_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -41,7 +39,8 @@ jobs:
           if (-not $env:GH_TOKEN) {
             throw 'Set PLAYER_CHARACTER_READ_TOKEN to a wintermuted-owned token with read-only Contents access to wintermuted/player-character. Fork PRs require a trusted maintainer branch; do not use pull_request_target.'
           }
-          & ./packages/server/scripts/local.ps1 verify -Ci -SharedDeletion -StateDirectory (Join-Path $env:GITHUB_WORKSPACE 'tmp/identity-e2e')
+          npx nx run @game-of-life/server:identity-e2e
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload sanitized browser evidence
         if: always()
         uses: actions/upload-artifact@v4
