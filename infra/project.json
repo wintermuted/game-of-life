@@ -1,0 +1,22 @@
+{
+  "name": "hosted-infrastructure",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "validate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "infra/terraform/hosted-development",
+        "parallel": false,
+        "commands": [
+          "terraform fmt -check -diff -recursive .",
+          "terraform init -backend=false -input=false -lockfile=readonly",
+          "terraform validate",
+          "terraform test"
+        ]
+      }
+    }
+  },
+  "tags": ["scope:infrastructure"]
+}

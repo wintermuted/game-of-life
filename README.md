@@ -57,6 +57,43 @@ browser/game packages.
 
 This project is organized as an **NX monorepo** with npm workspaces:
 
+### Change-aware CI
+
+`Validate Workspace` coordinates pull-request and push validation for `master`
+(and the legacy `main` branch). A single detection job compares the PR merge base
+with the checked-out merge commit, or the complete before/after range for a push.
+It uses the Nx affected project graph, including transitive dependents, alongside
+explicit paths for server, infrastructure, and workflow changes.
+
+| Change | Selected work |
+| --- | --- |
+| Browser/game package | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
+| App or Storybook output | Pages preview/production deployment, with full aggregate unit coverage |
+| Local server/runtime | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment |
+| Cloudflare ingress or hosted Dockerfile | Hosted contracts, Worker typecheck and image build |
+| Infrastructure | Terraform validation/tests and database isolation |
+| Root dependencies or shared TypeScript configuration | All affected consumers |
+| Workflow or CI routing logic | Corresponding jobs; routing/coordinator changes exercise every route |
+| Markdown-only documentation | Formatting and CI-script/guardrail tests, without builds, E2E or deployments |
+
+Formatting and CI-script tests always run once, outside the Node matrix.
+CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
+full scan. Canonical-path checks run for package/layout changes. Deletions and both
+sides of renames participate in detection. Missing Git history or Nx graph errors
+fail detection rather than silently skipping checks.
+
+Specialized workflows are reusable workflows called by the coordinator, not
+independently triggered copies. Pages and identity workflows retain manual
+dispatch; manually dispatching `Validate Workspace` selects everything.
+Hosted resource deployment still requires its separate explicit manual inputs
+and protected environment approvals. No Nx Cloud account is required.
+
+The always-present **CI** check aggregates selected job results and accepts
+intentional skips. Use this check for branch protection rather than requiring
+conditionally absent workflow checks. Aggregate coverage is generated once in
+the Pages workflow, never from an affected-only subset; production and PR badges
+remain isolated.
+
 ### Canonical App Path
 
 - The canonical application is `packages/app/src/`.

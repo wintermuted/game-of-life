@@ -1,5 +1,19 @@
 name: Validate identity BFF
 on:
+  workflow_call:
+    inputs:
+      server:
+        type: boolean
+        default: false
+      hosted:
+        type: boolean
+        default: false
+      terraform:
+        type: boolean
+        default: false
+      database:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       deploy_hosted:
@@ -14,45 +28,28 @@ on:
         description: Operator verified DB migration/isolation and provider lifecycle enrollment/release
         type: boolean
         default: false
-  pull_request:
-    branches: [master]
-    paths:
-      [
-        'packages/**',
-        'infra/**',
-        'package-lock.json',
-        '.dockerignore',
-        '.github/workflows/server-identity.yml',
-      ]
-  push:
-    branches: [master]
-    paths:
-      [
-        'packages/**',
-        'infra/**',
-        'package-lock.json',
-        '.dockerignore',
-        '.github/workflows/server-identity.yml',
-      ]
+permissions:
+  contents: read
 jobs:
   terraform:
+    if: github.event_name == 'workflow_dispatch' || inputs.terraform
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: infra/terraform/hosted-development
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.14.0
-      - run: terraform fmt -check -diff -recursive .
-      - run: terraform init -backend=false -input=false -lockfile=readonly
-      - run: terraform validate
-      - name: Test ownership and approval guards without live API calls
-        run: terraform test
+      - name: Validate Terraform and test ownership and approval guards without live API calls
+        run: npx nx run hosted-infrastructure:validate
   hosted:
+    if: github.event_name == 'workflow_dispatch' || inputs.hosted
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -66,12 +63,13 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: packages/server/cloudflare
       - name: Verify hosted ingress contracts
-        run: node --import tsx --test packages/server/src/hosted.spec.ts packages/server/src/hosted-ui.spec.ts packages/server/cloudflare/src/*.spec.ts
+        run: npx nx run @game-of-life/server:hosted-contracts
       - name: Typecheck native Worker/Containers API
         run: npx tsc --project packages/server/cloudflare/tsconfig.json
       - name: Build dedicated hosted UI and BFF image without deployment credentials
         run: docker build --file packages/server/Dockerfile.hosted --tag life-hosted-ci .
   database-isolation:
+    if: github.event_name == 'workflow_dispatch' || inputs.database
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -148,6 +146,7 @@ jobs:
             );
           '
   server:
+    if: github.event_name == 'workflow_dispatch' || inputs.server
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +159,7 @@ jobs:
         shell: pwsh
         run: ./packages/server/scripts/local.spec.ps1
       - name: Typecheck server independently
-        run: npx tsc --project packages/server/tsconfig.json
+        run: npx nx run @game-of-life/server:typecheck
       - name: Start isolated PostgreSQL and run real storage tests
         shell: bash
         run: |

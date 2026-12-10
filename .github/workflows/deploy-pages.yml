@@ -3,7 +3,7 @@ name: Deploy to GitHub Pages
 # This allows production and preview deployments to coexist on gh-pages.
 #
 # Two-job design:
-#   deploy  — no environment block; runs for every event (push + PR).
+#   deploy  — no environment block; called only when browser output is affected.
 #             Builds, pushes to gh-pages branch via worktree, uploads the
 #             Pages artifact, and posts the PR preview comment.
 #   publish — has `environment: github-pages` (required by deploy-pages@v4).
@@ -11,10 +11,7 @@ name: Deploy to GitHub Pages
 #             protection rules never block PR runs.
 
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+  workflow_call:
   workflow_dispatch:
 
 # contents: write  — push to gh-pages branch
@@ -66,7 +63,7 @@ jobs:
             core.setOutput('deployment_id', String(deployment.data.id));
 
       - name: Build
-        run: npm run build
+        run: npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
         env:
           VITE_BASE_URL: ${{ github.event_name == 'pull_request' && format('/{0}/previews/pr-{1}/', github.event.repository.name, github.event.pull_request.number) || format('/{0}/', github.event.repository.name) }}
 

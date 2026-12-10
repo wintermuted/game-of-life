@@ -1,5 +1,18 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": [
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/package-lock.json",
+      "{workspaceRoot}/tsconfig*.json",
+      "{workspaceRoot}/vite.config.*",
+      "{workspaceRoot}/vitest*.mts",
+      "{workspaceRoot}/.oxlintrc.json",
+      "{workspaceRoot}/.npmrc",
+      "{workspaceRoot}/.nvmrc"
+    ]
+  },
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
@@ -19,5 +32,5 @@
       "cache": true
     }
   },
-  "defaultBase": "main"
+  "defaultBase": "master"
 }
