@@ -180,6 +180,7 @@ describe('CI job selection', () => {
   test('revalidates each workflow when its definition changes', () => {
     const expectations = {
       'server-identity': ['server', 'hosted', 'terraform', 'database'],
+      'hosted-database': ['server', 'hosted', 'terraform', 'database'],
       'identity-e2e': ['identity'],
       'deploy-pages': ['pages'],
       'codeql-analysis': ['codeql'],

@@ -9,6 +9,7 @@
       "inputs": [
         "{projectRoot}/**/*",
         "{workspaceRoot}/.github/workflows/hosted-infrastructure.yml",
+        "{workspaceRoot}/.github/workflows/hosted-database.yml",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/nx.json"

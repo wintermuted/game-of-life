@@ -3,8 +3,9 @@
 ## Status
 
 Accepted operator-vault custody and least-privilege model. Existing Terraform
-recovery encryption is implemented; hosted database credential initialization
-and CI-compatible provider issuance/handoff remain proposed.
+recovery encryption and guarded database credential-initialization source are
+implemented; hosted SQL execution is unverified. CI-compatible provider
+issuance/handoff remains proposed.
 
 ## Context
 
@@ -71,5 +72,8 @@ cannot imply immediate backup erasure.
 See the [input matrix](../plans/hosted-development-rollout.md#protected-input-and-custody-matrix),
 [runtime contract](../../packages/server/docs/hosted-development.md#explicit-configuration)
 and [state recovery contract](../../infra/terraform/hosted-development/README.md#emergency-latest-state-fallback-and-offline-recovery).
-The matrix marks proposed input names/environments as undecided until their
-workflows are reviewed; do not create speculative secrets.
+The [database operator contract](../../packages/server/docs/hosted-database.md)
+now defines a separate database environment, independently vault-generated
+passwords and one-time SCRAM LOGIN initialization. Other proposed input names
+remain undecided until their workflows are reviewed; do not create speculative
+secrets.

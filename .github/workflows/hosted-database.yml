@@ -1,0 +1,100 @@
+name: Reviewed consumer database
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: One explicitly approved stage; preflight never connects to PostgreSQL
+        type: choice
+        options: [preflight, inspect, bootstrap, initialize-login, migrate, verify]
+        default: preflight
+      source_sha:
+        description: Full reviewed current master commit SHA
+        type: string
+        required: true
+      infrastructure_run_id:
+        description: Original successful infrastructure apply run with its private state-after snapshot
+        type: string
+        required: true
+      confirmation:
+        description: Type the selected operation in uppercase (for example INITIALIZE-LOGIN)
+        type: string
+        required: true
+      target_sha256:
+        description: Non-preflight only - exact target SHA-256 from the reviewed preflight at this source
+        type: string
+        default: ''
+      approval_reference:
+        description: Non-preflight only - existing protected database operation approval reference
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Serialize with provisioning as well as other database operations. Never cancel a mutation.
+concurrency:
+  group: game-of-life-hosted-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wintermuted/game-of-life' &&
+      github.ref == 'refs/heads/master' &&
+      github.run_attempt == 1 &&
+      inputs.source_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: hosted-infrastructure
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      target: ${{ steps.inventory.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+      - name: Reconcile original apply, private state and live Neon inventory without SQL
+        id: inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_ORG_ID: ${{ vars.NEON_ORG_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          AWS_CLI_AUTO_PROMPT: 'off'
+        run: node infra/terraform/hosted-development/database/run.mjs inventory
+  database:
+    needs: inventory
+    if: inputs.operation != 'preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: hosted-database
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Execute only the separately approved database stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOSTED_DATABASE_TARGET: ${{ needs.inventory.outputs.target }}
+          HOSTED_DATABASE_APPROVAL_REFERENCE: ${{ vars.HOSTED_DATABASE_APPROVAL_REFERENCE }}
+          HOSTED_DATABASE_ADMIN_PASSWORD: ${{ (inputs.operation == 'inspect' || inputs.operation == 'bootstrap' || inputs.operation == 'initialize-login') && secrets.HOSTED_DATABASE_ADMIN_PASSWORD || '' }}
+          HOSTED_DATABASE_MIGRATION_PASSWORD: ${{ (inputs.operation == 'initialize-login' || inputs.operation == 'migrate') && secrets.HOSTED_DATABASE_MIGRATION_PASSWORD || '' }}
+          HOSTED_DATABASE_RUNTIME_PASSWORD: ${{ (inputs.operation == 'initialize-login' || inputs.operation == 'verify') && secrets.HOSTED_DATABASE_RUNTIME_PASSWORD || '' }}
+        run: node infra/terraform/hosted-development/database/run.mjs database

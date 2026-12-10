@@ -12,6 +12,7 @@
     "src/**/*.ts",
     "scripts/*-hosted.ts",
     "scripts/verify-hosted-projects.ts",
+    "scripts/hosted-database/**/*.ts",
     "cloudflare/src/release.spec.ts"
   ]
 }

@@ -92,7 +92,7 @@ Identity remains disabled for Pages, Storybook, and production previews.
 Account storage in that local harness uses local PostgreSQL; browser boards are
 never automatically imported or synchronized. The separate
 [hosted-development rollout plan](plans/hosted-development-rollout.md) tracks
-infrastructure, missing CI database/enrollment automation, deployment and hosted
+infrastructure, database/enrollment CI gates, deployment and hosted
 acceptance as distinct gates. See its [companion ADRs](adr/README.md) for resource
 ownership, CI approvals and credential custody, and the
 [hosted runbook](../packages/server/docs/hosted-development.md) for existing

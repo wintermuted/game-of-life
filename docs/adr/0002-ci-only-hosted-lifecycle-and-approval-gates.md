@@ -3,8 +3,9 @@
 ## Status
 
 Accepted operating direction. Infrastructure plan/apply and consumer release
-paths exist. Hosted database lifecycle, coordinated enrollment and complete
-acceptance/evidence automation remain proposed, not implemented.
+paths exist. Guarded hosted database lifecycle source now exists, with hosted
+execution unverified. Coordinated enrollment and complete acceptance/evidence
+automation remain proposed.
 
 ## Context
 
@@ -66,4 +67,7 @@ The [rollout plan](../plans/hosted-development-rollout.md) defines the missing
 work and operator gates. Existing
 [infrastructure workflow](../../.github/workflows/hosted-infrastructure.yml)
 and [release workflow](../../.github/workflows/server-identity.yml) are separate.
-Approval of this ADR is not approval to dispatch either workflow.
+The [database workflow](../../.github/workflows/hosted-database.yml) adds
+read-only inventory and separately approved bootstrap, LOGIN, migration and
+verification stages; see its [operator contract](../../packages/server/docs/hosted-database.md).
+Approval of this ADR is not approval to dispatch these workflows.

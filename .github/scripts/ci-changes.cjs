@@ -33,7 +33,7 @@ function selectJobs(files, affectedProjects, forceAll = false) {
     (project) => workspace || (changed.length > 0 && affectedProjects.includes(project)),
   );
   const app = projects.includes('@game-of-life/app');
-  const serverWorkflow = matches(/^\.github\/workflows\/server-identity\.yml$/);
+  const serverWorkflow = matches(/^\.github\/workflows\/(?:server-identity|hosted-database)\.yml$/);
   const server =
     runtime || serverWorkflow || matches(/^packages\/server\/(?!cloudflare\/|Dockerfile\.hosted$)/);
   const terraform =
