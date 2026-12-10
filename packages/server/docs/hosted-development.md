@@ -119,7 +119,10 @@ Set scaling through project defaults and omit `primary_compute` configuration:
 the pinned provider's nested create-time updater can PATCH an empty branch ID.
 Computed endpoint outputs remain available without configuring that block.
 It never owns, imports or changes identity's project/resources or the existing
-R2 state bucket. The user selected this instead of PR #133's shared branch.
+Player Character R2 state bucket. The consumer backend references the separately
+operator-created private `game-of-life-terraform-state` bucket, with dedicated
+bucket-scoped S3 credentials. Create that backend before the first plan; this
+module never creates or manages it. The user selected this instead of PR #133's shared branch.
 Do not create a duplicate project in the UI or auto-transition previously applied
 shared-database state. Restricted application roles, passwords
 and migrations remain separately approved operator SQL; Wrangler remains the
@@ -135,7 +138,7 @@ It does not need `HOSTED_RUNTIME_SECRETS`. Plan and apply are separate user
 dispatches: apply requires the successful first-attempt plan run, exact source
 and saved-plan SHA-256 from its GitHub summary, fresh quota/recovery attestations
 and explicit `APPLY` confirmation. No automatic apply exists. Sensitive
-plans/state transfer only through the private existing R2 consumer prefix,
+plans/state transfer only through the dedicated private R2 bucket's consumer prefix,
 never ordinary GitHub artifacts/logs; source/state/provenance/ownership changes
 fail closed. Current environment metadata has no independent reviewer or branch
 protection: the separate authorized user dispatch is the approval boundary.

@@ -6,7 +6,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { prefix, sha256, workflowPath } from './guards.mjs';
+import { bucket, prefix, sha256, workflowPath } from './guards.mjs';
 import { cleanupRecovery, decryptRecovery } from './recovery.mjs';
 
 test('real entry point transfers only private exact saved plans, refuses tampering and never auto-applies', async (t) => {
@@ -113,6 +113,7 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     calls.push({ program, args });
     const success = (stdout = '') => ({ status: 0, stdout, stderr: '' });
     if (program === 'aws') {
+      assert.equal(args[args.indexOf('--bucket') + 1], bucket);
       const key = args[args.indexOf('--key') + 1];
       if (args.includes('get-object')) {
         if (readError) return { status: 1, stdout: '', stderr: readError };
@@ -136,6 +137,10 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     assert.equal(program, 'terraform');
     if (args[0] === 'version') return success('{"terraform_version":"1.14.0"}');
     if (args[0] === 'init') {
+      assert.match(
+        readFileSync(join(options.cwd, 'r2.backend.example.hcl'), 'utf8'),
+        new RegExp(`bucket = "${bucket}"`),
+      );
       // Exercise S3's first-plan empty state initialization before recording plan provenance.
       if (!objects.has(stateKey)) objects.set(stateKey, initialState);
       return success();
