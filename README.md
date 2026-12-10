@@ -40,6 +40,14 @@ PR preview coverage badges remain isolated from the production badge.
 
 ## Architecture
 
+The [hosted-development rollout plan](docs/plans/hosted-development-rollout.md)
+tracks infrastructure, missing CI database/enrollment automation, deployment
+and hosted acceptance as separate gates. See its
+[companion ADRs](docs/adr/README.md) for resource ownership, CI approvals and
+credential custody, and the [hosted runbook](packages/server/docs/hosted-development.md)
+for existing runtime contracts. Successful infrastructure CI is not evidence
+that the authenticated application is deployed or ready.
+
 The opt-in [local identity BFF](packages/server/docs/local-identity.md) runs
 independently with PostgreSQL and the shared Player Character provider.
 Its development-only React integration adds account navigation, session feedback,
@@ -48,8 +56,9 @@ save/list/load, confirmed deletion and selected browser-board copies with
 optimistic revisions and idempotent import receipts while preserving anonymous play,
 browser-local board APIs and static deployment. Identity remains disabled for
 Pages/Storybook/production previews. Account storage is entirely local
-PostgreSQL development; browser boards are never automatically imported or
-synchronized, and no cloud deployment is included.
+PostgreSQL development in that local harness; browser boards are never
+automatically imported or synchronized. The separate hosted rollout preserves
+anonymous static deployment and requires its own CI/operator gates.
 See the guide for explicit local setup and the read-only provider secret required
 by CI. Server validation and real-provider browser E2E have separate CI workflows;
 the browser coverage badge continues to report unit coverage for the existing
