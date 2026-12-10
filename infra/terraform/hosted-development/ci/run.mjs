@@ -197,6 +197,14 @@ async function main() {
     throw new Refusal('Only the fixed default state workspace is permitted.');
   const planPath = join(directory, 'consumer.tfplan');
   if (inputs.operation === 'plan') {
+    const variablesPath = privateFile(
+      'approved.tfvars.json',
+      JSON.stringify({
+        provisioning_approved: true,
+        free_quota_verified: true,
+        neon_org_id: env.NEON_ORG_ID,
+      }),
+    );
     command(
       'terraform',
       [
@@ -204,9 +212,7 @@ async function main() {
         '-input=false',
         '-lock-timeout=60s',
         '-out=consumer.tfplan',
-        '-var=provisioning_approved=true',
-        '-var=free_quota_verified=true',
-        `-var=neon_org_id=${env.NEON_ORG_ID}`,
+        `-var-file=${variablesPath}`,
       ],
       'Read-only saved plan',
     );

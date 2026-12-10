@@ -288,6 +288,17 @@ test('plan mismatch diagnostics name only fixed fields, never unknown or supplie
   );
 });
 
+test('approval guards still reject CLI string booleans instead of coercing truthy inputs', () => {
+  for (const field of ['provisioning_approved', 'free_quota_verified']) {
+    const changed = plan();
+    changed.variables[field].value = 'true';
+    assert.throws(
+      () => verifyPlan(changed, 'org-test'),
+      (error) => error.message.includes(`Mismatched fields: variables.${field}.`),
+    );
+  }
+});
+
 test('real entry point refuses local execution without invoking Terraform, AWS or printing secrets', () => {
   const result = spawnSync(
     process.execPath,

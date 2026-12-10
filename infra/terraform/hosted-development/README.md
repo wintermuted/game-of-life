@@ -191,6 +191,11 @@ After review, merge and separate authorization to run a plan:
    independent recovery/operator access. Leave both apply-only inputs empty.
 2. The runner pins Terraform 1.14.0, checks out that SHA without saved Git
    credentials and uses the committed provider lockfile read-only. Plan/apply
+   inputs use a private typed JSON variable file: Terraform 1.14 preserves
+   primitive command-line `-var` values as strings in saved-plan JSON, whereas
+   the approval guards require actual booleans. The private file is cleaned
+   with the operation directory and is never published.
+   Plan/apply
    share one non-cancelling concurrency group and the backend's remote lock.
    The backend/key/workspace are fixed; no state migration/import/destroy,
    alternate workspaces or lock disabling is supported.
