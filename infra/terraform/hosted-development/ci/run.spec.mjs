@@ -147,6 +147,20 @@ test('real entry point transfers only private exact saved plans, refuses tamperi
     }
     if (args[0] === 'workspace') return success('default\n');
     if (args[0] === 'plan') {
+      const variablesArg = args.find((arg) => arg.startsWith('-var-file='));
+      assert.ok(variablesArg, 'Use typed JSON inputs rather than primitive CLI strings.');
+      assert.equal(
+        args.some((arg) => arg.startsWith('-var=')),
+        false,
+      );
+      assert.deepStrictEqual(
+        JSON.parse(readFileSync(variablesArg.slice('-var-file='.length), 'utf8')),
+        {
+          provisioning_approved: true,
+          free_quota_verified: true,
+          neon_org_id: 'org-test',
+        },
+      );
       writeFileSync(join(options.cwd, 'consumer.tfplan'), planBytes);
       return success('protected terraform output must not escape');
     }
