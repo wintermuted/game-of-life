@@ -1,0 +1,93 @@
+# Deployment and badges
+
+[Back to README](../README.md) | [Component library](component-library.md)
+
+## Change-aware CI
+
+`Validate Workspace` coordinates pull-request and push validation for `master`
+(and the legacy `main` branch). A single detection job compares the PR merge base
+with the checked-out merge commit, or the complete before/after range for a push.
+It uses the Nx affected project graph, including transitive dependents, alongside
+explicit paths for server, infrastructure, and workflow changes.
+Markdown paths are excluded before Nx computes affected projects, including in
+mixed documentation/code changes. Infrastructure validation declares its own
+inputs, so browser-only lint and test configuration cannot activate Terraform
+or database-isolation checks.
+
+| Change                                               | Selected work                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser/game package                                 | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
+| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                                       |
+| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                                         |
+| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                           |
+| Infrastructure                                       | Terraform validation/tests and database isolation                                                                                            |
+| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                                       |
+| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                                         |
+| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                                                 |
+
+Formatting and CI-script tests always run once, outside the Node matrix.
+CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
+full scan. Canonical-path checks run for package/layout changes. Deletions and both
+sides of renames participate in detection. Missing Git history or Nx graph errors
+fail detection rather than silently skipping checks.
+
+Specialized workflows are reusable workflows called by the coordinator, not
+independently triggered copies. Pages and identity workflows retain manual
+dispatch; manually dispatching `Validate Workspace` selects everything.
+Hosted resource deployment still requires its separate explicit manual inputs
+and protected environment approvals. The reviewed infrastructure plan/apply
+workflow remains manual-only; its changes activate credential-free Terraform
+and saved-plan approval/recovery contract tests, never automatic provisioning.
+No Nx Cloud account is required.
+
+The always-present **CI** check aggregates selected job results and accepts
+intentional skips. Use this check for branch protection rather than requiring
+conditionally absent workflow checks. Aggregate coverage is generated once in
+the Pages workflow, never from an affected-only subset; production and PR badges
+remain isolated.
+
+## GitHub Pages
+
+GitHub Actions deploys the app and component catalog together:
+
+- **Production:** Changes merged to `main` or `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
+- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes.
+
+The same build and deployment workflow stages both applications. App bundle and coverage
+badges are generated before staging, so Storybook assets do not affect demo size
+or production unit-coverage totals. Production replacement preserves other PR
+previews; preview deployment and cleanup affect only that PR's directory.
+
+Workflows live in `.github/workflows/`:
+
+- `deploy-pages.yml` - Combined demo/catalog production and PR preview deployments.
+- `cleanup-pr-preview.yml` - PR preview cleanup.
+
+For hosted-development infrastructure rather than static Pages deployment, see
+the [Terraform setup and operational guide](../infra/terraform/hosted-development/README.md).
+
+## Bundle-size badges
+
+Size badges regenerate on each production deployment. They total all built
+JavaScript and CSS assets, including optional chunks, excluding source maps,
+HTML, images, and other static files.
+
+Gzip is calculated per file using Node's default compression settings; actual
+server compression may differ. Sizes use decimal KB/MB. PR previews publish
+their own badges without changing production totals.
+
+## Unit-coverage badge
+
+Coverage reports aggregate line coverage across the eight browser/game packages
+from the production revision's unit tests, including untested source files.
+Test files, setup, declarations, Storybook, and the independently tested identity
+server are excluded.
+
+CI combines workspace test configurations with V8 coverage and publishes the
+badge alongside the app only after tests pass. Reproduce the report with:
+
+```bash
+npm run test:coverage
+```
+
+PR preview coverage badges remain isolated from the production badge.
