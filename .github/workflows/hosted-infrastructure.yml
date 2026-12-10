@@ -1,0 +1,107 @@
+name: Reviewed consumer infrastructure
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Plan only, or separately approve an exact reviewed saved-plan apply
+        type: choice
+        options: [plan, apply]
+        default: plan
+      source_sha:
+        description: Full reviewed master source commit SHA (must still be current master)
+        type: string
+        required: true
+      confirmation:
+        description: Type PLAN or APPLY for this operation (apply is separate provisioning approval)
+        type: string
+        default: ''
+      free_quota_verified:
+        description: Freshly verified organization Free project capacity, no duplicate project and no paid upgrade
+        type: boolean
+        default: false
+      state_recovery_verified:
+        description: Existing R2 bucket, conditional locking, encrypted private recovery and operator access verified
+        type: boolean
+        default: false
+      plan_run_id:
+        description: Apply only - successful reviewed plan run ID, attempt 1, less than six hours old
+        type: string
+        default: ''
+      plan_sha256:
+        description: Apply only - exact saved-plan SHA-256 copied from that GitHub plan summary
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-of-life-hosted-infrastructure
+  cancel-in-progress: false
+
+jobs:
+  reviewed-operation:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wintermuted/game-of-life' &&
+      github.ref == 'refs/heads/master' &&
+      github.run_attempt == 1 &&
+      inputs.source_sha == github.sha &&
+      inputs.free_quota_verified &&
+      inputs.state_recovery_verified &&
+      ((inputs.operation == 'plan' && inputs.confirmation == 'PLAN') ||
+       (inputs.operation == 'apply' && inputs.confirmation == 'APPLY'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: hosted-infrastructure
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+      - name: Execute only the explicitly dispatched operation
+        id: operation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          NEON_ORG_ID: ${{ vars.NEON_ORG_ID }}
+          TERRAFORM_RECOVERY_PUBLIC_KEY: ${{ vars.TERRAFORM_RECOVERY_PUBLIC_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          AWS_CLI_AUTO_PROMPT: 'off'
+        run: node infra/terraform/hosted-development/ci/run.mjs
+      - name: Preserve ciphertext-only emergency state recovery
+        id: recovery-upload
+        if: ${{ failure() && steps.operation.outputs.recovery_file != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: consumer-state-recovery-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ steps.operation.outputs.recovery_file }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove local recovery only after successful encrypted upload
+        if: ${{ always() && steps.recovery-upload.outcome == 'success' }}
+        env:
+          RECOVERY_UPLOAD_OUTCOME: ${{ steps.recovery-upload.outcome }}
+          RECOVERY_DIRECTORY: ${{ steps.operation.outputs.recovery_directory }}
+          RECOVERY_FILE: ${{ steps.operation.outputs.recovery_file }}
+        run: node infra/terraform/hosted-development/ci/recover.mjs cleanup
+      - name: Report unrecovered disposable-runner state
+        if: ${{ always() && steps.operation.outputs.recovery_file != '' && steps.recovery-upload.outcome != 'success' }}
+        run: |
+          echo "::error::CRITICAL - R2 recovery and ciphertext artifact upload did not complete. Local latest state is retained only until runner disposal. Stop all applies and investigate ownership; recovery is not guaranteed."
+          exit 1

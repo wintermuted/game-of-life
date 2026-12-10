@@ -6,6 +6,13 @@
     "validate": {
       "executor": "nx:run-commands",
       "cache": false,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/.github/workflows/hosted-infrastructure.yml",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/package-lock.json",
+        "{workspaceRoot}/nx.json"
+      ],
       "options": {
         "cwd": "infra/terraform/hosted-development",
         "parallel": false,
@@ -13,7 +20,8 @@
           "terraform fmt -check -diff -recursive .",
           "terraform init -backend=false -input=false -lockfile=readonly",
           "terraform validate",
-          "terraform test"
+          "terraform test",
+          "node --test ci/*.spec.mjs"
         ]
       }
     }

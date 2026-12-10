@@ -4,7 +4,84 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { browserProjects, selectJobs, comparison } = require('./ci-changes.cjs');
+const {
+  browserProjects,
+  selectJobs,
+  comparison,
+  findAffectedProjects,
+} = require('./ci-changes.cjs');
+
+describe('Nx affected file selection', () => {
+  test('removes Markdown before computing affected projects in a mixed change', () => {
+    let called = false;
+    const result = findAffectedProjects(
+      ['packages/app/README.md', 'packages/server/Dockerfile.hosted'],
+      (_command, args) => {
+        called = true;
+        assert.ok(args.includes('--files=packages/server/Dockerfile.hosted'));
+        assert.ok(!args.some((arg) => arg.includes('README.md')));
+        return '["@game-of-life/server"]';
+      },
+    );
+    assert.equal(called, true);
+    assert.deepEqual(result, ['@game-of-life/server']);
+    const jobs = selectJobs(
+      ['packages/app/README.md', 'packages/server/Dockerfile.hosted'],
+      result,
+    );
+    assert.equal(jobs.hosted, true);
+    assert.equal(jobs.workspace, false);
+    assert.equal(jobs.pages, false);
+    assert.equal(jobs.identity, false);
+  });
+
+  test('does not invoke Nx for documentation alone', () => {
+    assert.deepEqual(
+      findAffectedProjects(['packages/app/README.md'], () => {
+        assert.fail('Nx must not run for Markdown-only changes');
+      }),
+      [],
+    );
+  });
+
+  test('real Nx graph keeps mixed docs/hosted changes out of browser jobs', () => {
+    const files = ['packages/app/README.md', 'packages/server/Dockerfile.hosted'];
+    const projects = findAffectedProjects(files);
+    assert.ok(projects.includes('@game-of-life/server'));
+    assert.ok(!projects.includes('@game-of-life/app'));
+    assert.ok(!projects.includes('@game-of-life/storybook'));
+    const jobs = selectJobs(files, projects);
+    assert.equal(jobs.workspace, false);
+    assert.equal(jobs.pages, false);
+    assert.equal(jobs.identity, false);
+    assert.equal(jobs.hosted, true);
+  });
+
+  test('real Nx graph excludes infrastructure for browser-only shared configuration', () => {
+    for (const file of ['.oxlintrc.json', 'vitest.coverage.config.mts']) {
+      const projects = findAffectedProjects([file]);
+      assert.ok(!projects.includes('hosted-infrastructure'), file);
+      const jobs = selectJobs([file], projects);
+      assert.equal(jobs.workspace, true, file);
+      assert.equal(jobs.terraform, false, file);
+      assert.equal(jobs.database, false, file);
+    }
+  });
+
+  test('real Nx graph retains infrastructure and manual-operation contract inputs', () => {
+    for (const file of [
+      'infra/terraform/hosted-development/ci/guards.mjs',
+      '.github/workflows/hosted-infrastructure.yml',
+      'package-lock.json',
+    ]) {
+      const projects = findAffectedProjects([file]);
+      assert.ok(projects.includes('hosted-infrastructure'), file);
+      const jobs = selectJobs([file], projects);
+      assert.equal(jobs.terraform, true, file);
+      assert.equal(jobs.database, true, file);
+    }
+  });
+});
 
 describe('CI job selection', () => {
   test('skips expensive checks for root and package documentation', () => {

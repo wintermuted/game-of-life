@@ -39,6 +39,7 @@ function selectJobs(files, affectedProjects, forceAll = false) {
   const terraform =
     all ||
     serverWorkflow ||
+    matches(/^\.github\/workflows\/hosted-infrastructure\.yml$/) ||
     matches(/^infra\//) ||
     (affectedProjects.includes('hosted-infrastructure') && changed.length > 0);
   return {
@@ -84,6 +85,23 @@ function comparison(eventName, event, head, git) {
   throw new Error(`Unsupported CI event: ${eventName}`);
 }
 
+function findAffectedProjects(files, run = execFileSync) {
+  const sourceFiles = files.filter((file) => !isDocumentation(file));
+  if (sourceFiles.length === 0) return [];
+  const nxPackage = require('nx/package.json');
+  const nx = path.resolve(path.dirname(require.resolve('nx/package.json')), nxPackage.bin.nx);
+  return JSON.parse(
+    run(
+      process.execPath,
+      [nx, 'show', 'projects', '--affected', `--files=${sourceFiles.join(',')}`, '--json'],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, NX_DAEMON: 'false', NX_TUI: 'false' },
+      },
+    ),
+  );
+}
+
 function main() {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
   const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -96,21 +114,7 @@ function main() {
   const files = forceAll
     ? []
     : git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
-  let affected = [];
-  if (!forceAll && files.some((file) => !isDocumentation(file))) {
-    const nxPackage = require('nx/package.json');
-    const nx = path.resolve(path.dirname(require.resolve('nx/package.json')), nxPackage.bin.nx);
-    affected = JSON.parse(
-      execFileSync(
-        process.execPath,
-        [nx, 'show', 'projects', '--affected', `--base=${base}`, `--head=${head}`, '--json'],
-        {
-          encoding: 'utf8',
-          env: { ...process.env, NX_DAEMON: 'false', NX_TUI: 'false' },
-        },
-      ),
-    );
-  }
+  const affected = forceAll ? [] : findAffectedProjects(files);
   const selection = selectJobs(files, affected, forceAll);
   fs.appendFileSync(
     process.env.GITHUB_OUTPUT,
@@ -122,4 +126,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { browserProjects, selectJobs, comparison };
+module.exports = { browserProjects, selectJobs, comparison, findAffectedProjects };

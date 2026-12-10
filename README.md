@@ -64,17 +64,21 @@ This project is organized as an **NX monorepo** with npm workspaces:
 with the checked-out merge commit, or the complete before/after range for a push.
 It uses the Nx affected project graph, including transitive dependents, alongside
 explicit paths for server, infrastructure, and workflow changes.
+Markdown paths are excluded before Nx computes affected projects, including in
+mixed documentation/code changes. Infrastructure validation declares its own
+inputs, so browser-only lint and test configuration cannot activate Terraform
+or database-isolation checks.
 
-| Change | Selected work |
-| --- | --- |
-| Browser/game package | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
-| App or Storybook output | Pages preview/production deployment, with full aggregate unit coverage |
-| Local server/runtime | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment |
-| Cloudflare ingress or hosted Dockerfile | Hosted contracts, Worker typecheck and image build |
-| Infrastructure | Terraform validation/tests and database isolation |
-| Root dependencies or shared TypeScript configuration | All affected consumers |
-| Workflow or CI routing logic | Corresponding jobs; routing/coordinator changes exercise every route |
-| Markdown-only documentation | Formatting and CI-script/guardrail tests, without builds, E2E or deployments |
+| Change                                               | Selected work                                                                                                                                |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser/game package                                 | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
+| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                                       |
+| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                                         |
+| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                           |
+| Infrastructure                                       | Terraform validation/tests and database isolation                                                                                            |
+| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                                       |
+| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                                         |
+| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                                                 |
 
 Formatting and CI-script tests always run once, outside the Node matrix.
 CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
@@ -86,7 +90,10 @@ Specialized workflows are reusable workflows called by the coordinator, not
 independently triggered copies. Pages and identity workflows retain manual
 dispatch; manually dispatching `Validate Workspace` selects everything.
 Hosted resource deployment still requires its separate explicit manual inputs
-and protected environment approvals. No Nx Cloud account is required.
+and protected environment approvals. The reviewed infrastructure plan/apply
+workflow remains manual-only; its changes activate credential-free Terraform
+and saved-plan approval/recovery contract tests, never automatic provisioning.
+No Nx Cloud account is required.
 
 The always-present **CI** check aggregates selected job results and accepts
 intentional skips. Use this check for branch protection rather than requiring
