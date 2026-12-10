@@ -126,24 +126,27 @@ export function verifyPlan(plan, org) {
       !changes[0].generated_config,
     'Only one new consumer project creation is permitted; no imports, drift, modules, endpoint overrides or updates.',
   );
+  const fieldChecks = {
+    'environment.NEON_ORG_ID': typeof org === 'string' && /^org-[a-z0-9-]+$/.test(org),
+    'variables.neon_org_id': plan.variables?.neon_org_id?.value === org,
+    'variables.provisioning_approved': plan.variables?.provisioning_approved?.value === true,
+    'variables.free_quota_verified': plan.variables?.free_quota_verified?.value === true,
+    name: values?.name === projectName,
+    org_id: values?.org_id === org,
+    region_id: values?.region_id === 'aws-us-west-2',
+    pg_version: values?.pg_version === 17,
+    database_name: values?.database_name === 'game_of_life',
+    database_user: values?.database_user === 'life_bootstrap',
+    'branch.name': values?.branch?.name === 'hosted-development',
+    history_retention_seconds: values?.history_retention_seconds === 21600,
+    autoscaling_limit_min_cu: values?.autoscaling_limit_min_cu === 0.25,
+    autoscaling_limit_max_cu: values?.autoscaling_limit_max_cu === 0.25,
+    suspend_timeout_seconds: values?.suspend_timeout_seconds === 0,
+  };
+  const mismatches = Object.keys(fieldChecks).filter((field) => !fieldChecks[field]);
   requireCondition(
-    typeof org === 'string' &&
-      /^org-[a-z0-9-]+$/.test(org) &&
-      plan.variables?.neon_org_id?.value === org &&
-      plan.variables?.provisioning_approved?.value === true &&
-      plan.variables?.free_quota_verified?.value === true &&
-      values?.name === projectName &&
-      values.org_id === org &&
-      values.region_id === 'aws-us-west-2' &&
-      values.pg_version === 17 &&
-      values.database_name === 'game_of_life' &&
-      values.database_user === 'life_bootstrap' &&
-      values.branch?.name === 'hosted-development' &&
-      values.history_retention_seconds === 21600 &&
-      values.autoscaling_limit_min_cu === 0.25 &&
-      values.autoscaling_limit_max_cu === 0.25 &&
-      values.suspend_timeout_seconds === 0,
-    'The saved plan does not match the approved organization, dedicated project or Free-tier defaults.',
+    mismatches.length === 0,
+    `The saved plan does not match the approved organization, dedicated project or Free-tier defaults. Mismatched fields: ${mismatches.join(', ')}. Values withheld.`,
   );
   requireCondition(
     Array.isArray(plan.checks) &&

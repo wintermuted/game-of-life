@@ -235,6 +235,11 @@ contents. A generic `400` suggests checking the R2 S3 credential pair and endpoi
 but does not prove which is wrong. `AccessDenied` identifies authorization failure;
 `SignatureDoesNotMatch` points to signing/secret/endpoint configuration.
 Unknown errors remain redacted. Do not use AWS `--debug` in CI to bypass this boundary.
+If the saved-plan defaults guard refuses a plan, it lists only fixed mismatched
+field names (including missing/unknown fields), never supplied values or raw plan
+JSON. Use those names to compare the tracked configuration and pinned provider
+schema before changing anything. All exact-value and ownership checks still apply;
+do not bypass the guard or print a rejected plan into workflow logs.
 Do not enable `TF_LOG`, HTTP/provider tracing or ambient Terraform overrides;
 the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
 operations through an approved protected operator path, never by dumping the
