@@ -23,10 +23,17 @@ Terraform owns only `neon_project.consumer`:
   that project resource, not separate duplicate Terraform resources.
 - Fixed 0.25-CU minimum/maximum, six-hour restore history, `prevent_destroy`
   and default-false provisioning/organization-Free-capacity attestations.
+- Scaling limits are **project-level defaults**, applied in the project
+  creation request. Leave the entire `primary_compute` configuration absent:
+  the pinned provider passes raw nested configuration to its endpoint updater
+  after project creation, where an unset computed `branch_id` can become an
+  empty-string PATCH. Omitting the nested block skips that unsafe path while
+  retaining computed endpoint/host outputs. Mock assertions check defaults
+  and block omission, not live API behavior.
 - No custom endpoint suspension interval. The Free plan must retain its
   **300-second default**. The pinned project provider has a project-level zero
-  _plan-default sentinel_; `primary_compute.suspend_timeout_seconds` is omitted
-  so the endpoint updater sends no override. Never set an explicit endpoint
+  _plan-default sentinel_; the entire `primary_compute` configuration is omitted
+  so the endpoint updater is not called. Never set an explicit endpoint
   zero, `-1`, or custom 300-second interval to work around a Free-plan 412.
   Mock plans cannot prove actual suspension: the operator must inspect the
   resulting API/UI compute configuration and verify idle suspension before

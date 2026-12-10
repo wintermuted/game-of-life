@@ -46,8 +46,12 @@ run "create_dedicated_consumer_project" {
     error_message = "Keep the approved Oregon PostgreSQL 17 development branch."
   }
   assert {
-    condition     = neon_project.consumer.primary_compute.autoscaling_limit_min_cu == 0.25 && neon_project.consumer.primary_compute.autoscaling_limit_max_cu == 0.25
-    error_message = "Keep the dedicated project's compute fixed at 0.25 CU."
+    condition     = neon_project.consumer.autoscaling_limit_min_cu == 0.25 && neon_project.consumer.autoscaling_limit_max_cu == 0.25
+    error_message = "Set fixed 0.25-CU project defaults for the initial compute, without an endpoint update."
+  }
+  assert {
+    condition     = length(regexall("(?m)^\\s*primary_compute\\s*=", file("${path.module}/main.tf"))) == 0
+    error_message = "Omit primary_compute configuration to avoid the pinned provider's empty branch_id create-time PATCH."
   }
   assert {
     condition     = output.consumer_database.runtime_user == "life_runtime" && output.consumer_database.migration_user == "life_migrator"

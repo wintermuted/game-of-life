@@ -27,13 +27,10 @@ resource "neon_project" "consumer" {
   database_user = "life_bootstrap"
 
   history_retention_seconds = 21600
+  autoscaling_limit_min_cu  = 0.25
+  autoscaling_limit_max_cu  = 0.25
   branch = {
     name = "hosted-development"
-  }
-  primary_compute = {
-    autoscaling_limit_min_cu = 0.25
-    autoscaling_limit_max_cu = 0.25
-    # Omit endpoint suspension overrides: retain the Free plan's 300-second default.
   }
   lifecycle {
     prevent_destroy = true

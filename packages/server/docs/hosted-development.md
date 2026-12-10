@@ -115,6 +115,9 @@ Consumer IaC is defined in
 [`infra/terraform/hosted-development`](../../../infra/terraform/hosted-development/README.md).
 Terraform owns a **new dedicated consumer Neon Free project**, its initial
 branch/database/bootstrap admin and fixed 0.25-CU compute in Oregon on PG17.
+Set scaling through project defaults and omit `primary_compute` configuration:
+the pinned provider's nested create-time updater can PATCH an empty branch ID.
+Computed endpoint outputs remain available without configuring that block.
 It never owns, imports or changes identity's project/resources or the existing
 R2 state bucket. The user selected this instead of PR #133's shared branch.
 Do not create a duplicate project in the UI or auto-transition previously applied
