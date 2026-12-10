@@ -1,0 +1,28 @@
+{
+  "name": "@game-of-life/server",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/server/src",
+  "projectType": "application",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --project packages/server/tsconfig.json"
+      }
+    },
+    "hosted-contracts": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --import tsx --test packages/server/src/hosted.spec.ts packages/server/src/hosted-ui.spec.ts packages/server/cloudflare/src/*.spec.ts"
+      }
+    },
+    "identity-e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "pwsh -NoProfile -File packages/server/scripts/local.ps1 verify -Ci -SharedDeletion -StateDirectory tmp/identity-e2e"
+      }
+    }
+  },
+  "tags": ["type:app", "scope:server"]
+}

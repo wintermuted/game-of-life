@@ -1,35 +1,60 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
-
 name: Validate Workspace
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
-    branches: [master]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NX_DAEMON: 'false'
+  NX_TUI: 'false'
 
 jobs:
-  build:
+  changes:
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [22.x, 24.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
+    outputs:
+      projects: ${{ steps.select.outputs.projects }}
+      workspace: ${{ steps.select.outputs.workspace }}
+      server: ${{ steps.select.outputs.server }}
+      hosted: ${{ steps.select.outputs.hosted }}
+      terraform: ${{ steps.select.outputs.terraform }}
+      database: ${{ steps.select.outputs.database }}
+      identity: ${{ steps.select.outputs.identity }}
+      pages: ${{ steps.select.outputs.pages }}
+      codeql: ${{ steps.select.outputs.codeql }}
+      guard: ${{ steps.select.outputs.guard }}
     steps:
       - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
       - run: npm ci
-      - name: Test deployment staging and badge reporting
-        run: node --test .github/scripts/bundle-size.spec.cjs .github/scripts/coverage-badge.spec.cjs .github/scripts/stage-pages.spec.cjs
-      - name: Lint with Oxlint
-        run: npm run lint
+      - name: Select affected packages and specialized jobs
+        id: select
+        run: node .github/scripts/ci-changes.cjs
+
+  tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Test CI routing, deployment staging and badge reporting
+        run: node --test .github/scripts/*.spec.cjs
       - name: Verify total-line guardrail
         run: |
           node <<'NODE'
@@ -63,16 +88,90 @@ jobs:
           NODE
       - name: Check formatting with Oxfmt
         run: npm run format:check
-      - name: Build and typecheck all packages
-        run: npm run build
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.workspace == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - name: Lint, test, build and typecheck affected browser packages
+        env:
+          AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
+        run: npx nx run-many -t lint,test,build --projects="$AFFECTED_PROJECTS"
       - name: Upload product component catalog
-        if: matrix.node-version == '24.x'
+        if: matrix.node-version == '24.x' && contains(needs.changes.outputs.projects, '@game-of-life/storybook')
         uses: actions/upload-artifact@v4
         with:
           name: product-component-library
           path: packages/storybook/build
           if-no-files-found: error
-      - name: Test all workspaces with combined coverage
-        run: npm run test:coverage
-      - name: Generate unit test coverage badge
-        run: node .github/scripts/coverage-badge.cjs
+
+  identity-bff:
+    needs: changes
+    if: needs.changes.outputs.server == 'true' || needs.changes.outputs.hosted == 'true' || needs.changes.outputs.terraform == 'true' || needs.changes.outputs.database == 'true'
+    uses: ./.github/workflows/server-identity.yml
+    with:
+      server: ${{ needs.changes.outputs.server == 'true' }}
+      hosted: ${{ needs.changes.outputs.hosted == 'true' }}
+      terraform: ${{ needs.changes.outputs.terraform == 'true' }}
+      database: ${{ needs.changes.outputs.database == 'true' }}
+
+  identity-e2e:
+    needs: changes
+    if: needs.changes.outputs.identity == 'true'
+    uses: ./.github/workflows/identity-e2e.yml
+    secrets:
+      PLAYER_CHARACTER_READ_TOKEN: ${{ secrets.PLAYER_CHARACTER_READ_TOKEN }}
+
+  pages:
+    needs: changes
+    if: needs.changes.outputs.pages == 'true'
+    uses: ./.github/workflows/deploy-pages.yml
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+      pull-requests: write
+      deployments: write
+
+  codeql:
+    needs: changes
+    if: needs.changes.outputs.codeql == 'true'
+    uses: ./.github/workflows/codeql-analysis.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+  canonical-paths:
+    needs: changes
+    if: needs.changes.outputs.guard == 'true'
+    uses: ./.github/workflows/canonical-path-guard.yml
+
+  ci:
+    name: CI
+    if: always()
+    needs: [changes, tooling, build, identity-bff, identity-e2e, pages, codeql, canonical-paths]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all selected checks to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const results = JSON.parse(process.env.RESULTS);
+            for (const [job, { result }] of Object.entries(results)) {
+              if (!["success", "skipped"].includes(result)) throw new Error(`${job}: ${result}`);
+            }
+          '
