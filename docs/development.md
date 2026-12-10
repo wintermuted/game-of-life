@@ -1,0 +1,135 @@
+# Development
+
+[Back to README](../README.md) | [Architecture](architecture.md)
+
+## Prerequisites
+
+Use Node.js 24 LTS (24.15.0 or newer). Node 22.22.2 or newer is also supported
+and tested in CI. The root `.nvmrc` selects Node 24; type definitions intentionally
+track Node 24 rather than Node 26.
+
+TypeScript is held at 6.0.3 because Nx 24 dependency discovery still requires the
+compiler API removed in TypeScript 7 (`readConfigFile`). All dependencies,
+including the published Wintermuted theme, install from npm; no sibling theme
+checkout is required.
+
+Run commands from the repository root:
+
+```bash
+npm ci
+npm run dev
+```
+
+## Available commands
+
+| Command                     | Purpose                                                       |
+| --------------------------- | ------------------------------------------------------------- |
+| `npm run dev` / `npm start` | Start the application development server.                     |
+| `npm run storybook`         | Start the product component library at http://127.0.0.1:6006. |
+| `npm run build`             | Build all packages, including the component catalog.          |
+| `npm run build:ui`          | Build the four UI libraries and their dependencies.           |
+| `npm run build:app`         | Build app and its library dependencies.                       |
+| `npm run build:storybook`   | Build the static component catalog.                           |
+| `npm test`                  | Run workspace tests.                                          |
+| `npm run test:watch`        | Run app tests in watch mode.                                  |
+| `npm run test:ui`           | Open the app's Vitest UI.                                     |
+| `npm run test:coverage`     | Reproduce aggregate browser/game unit coverage.               |
+| `npm run lint`              | Lint browser/game packages and Storybook with Oxlint.         |
+| `npm run format`            | Format supported repository files with Oxfmt.                 |
+| `npm run format:check`      | Check formatting without modifying files.                     |
+| `npm run preview`           | Preview the production app build.                             |
+
+CI owns clean installation, Oxlint, Oxfmt checks, package builds/typechecks, and
+workspace tests on Node 22 and 24. Local lint, typecheck, and build runs are not
+required for this workflow.
+
+## Nx commands
+
+Use Nx directly for package-specific tasks or the project graph:
+
+```bash
+npx nx run @game-of-life/core:build
+npx nx run @game-of-life/core:test
+npx nx run @game-of-life/app:dev
+npx nx run @game-of-life/ui:test
+npx nx run @game-of-life/ui-grid:test
+npx nx run @game-of-life/ui-patterns:test
+npx nx run @game-of-life/api:test
+npx nx run @game-of-life/util:test
+npx nx run-many --target=test --all
+npx nx run-many --target=build --all
+npx nx graph
+```
+
+## Code organization
+
+See [Architecture](architecture.md) for all package responsibilities and import rules.
+The main source locations are:
+
+| Location                        | Contents                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `packages/core/src/core/`       | Game rules and calculations.                                                  |
+| `packages/core/src/class/`      | Game class.                                                                   |
+| `packages/core/src/data/`       | Pattern definitions.                                                          |
+| `packages/core/src/interfaces/` | Engine types; exported through `src/index.ts`.                                |
+| `packages/api/src/`             | Browser storage, public service APIs, and record types.                       |
+| `packages/util/src/`            | Coordinate, URL state, generation speed, and relative-time helpers.           |
+| `packages/ui/src/`              | Shared components, palette constants, `ThemeContext.tsx`, and public exports. |
+| `packages/ui-grid/src/`         | Grid rendering, minimap, cell colors, and grid CSS.                           |
+| `packages/ui-patterns/src/`     | Pattern previews, selectors, inputs, and compositions.                        |
+| `packages/ui-controls/src/`     | Game controls, rules, and diagnostics.                                        |
+| `packages/app/src/app/`         | Routes, pages, orchestration, and app-owned persistence.                      |
+| `packages/app/src/i18n/`        | Translation configuration and resources.                                      |
+| `packages/app/src/index.tsx`    | App entry point.                                                              |
+| `packages/app/public/`          | Static assets, including the app icon.                                        |
+| `packages/storybook/src/`       | Product component stories.                                                    |
+
+Libraries have their own package/TypeScript configurations and compiled `dist/`
+output. UI Vite configurations build/test libraries, not app servers; app uses
+`packages/app/vite.config.mts`. Root `package.json`, `tsconfig.json`, and `nx.json`
+define the workspace, project references, and task orchestration.
+
+## Linting and formatting
+
+Oxlint uses shared `.oxlintrc.json` from every package/Nx lint entry point.
+It preserves recommended JavaScript/TypeScript rule intent, React Hooks checks,
+refresh export checks, underscore-unused exemptions, and test-only explicit-any
+exceptions. Core rules cover the former TypeScript-specific array-constructor,
+loss-of-precision, and unused-variable rules.
+
+Former duplicate-argument, octal-literal, and `new Symbol` checks are covered
+by parser/compiler diagnostics rather than standalone rules. Oxfmt handles extra
+semicolons and mixed indentation, preserves single-quoted code, uses two-space
+indentation and LF endings, and excludes generated outputs and the npm lockfile.
+
+## File size and responsibility boundaries
+
+Keep authored source and test files at **500 total lines or fewer**, counting
+blank lines and comments. Prefer cohesive components, domain hooks, and pure
+helpers. Do not compress formatting or move a monolith into another file to meet
+the limit.
+
+Oxlint's `max-lines` enforces this for JavaScript/TypeScript across all nine
+browser/game and Storybook packages in CI, retaining zero-warning gates.
+CSS/SCSS, JSON, and YAML size guidance is review-enforced.
+
+Shared `.oxlintrc.json` has no file-size exceptions. Grid orchestration, minimap
+geometry/controls, and canvas drawing have separate responsibilities. The profile
+board gallery is a separate view, and each locale composes its play-page
+dictionaries from a sibling module without changing translation keys.
+Do not add directory-wide exemptions or inline suppressions.
+
+The existing `packages/app/src/app/styles/App.css` (4,124 lines) is a deferred,
+review-enforced stylesheet exception, not covered by Oxlint. There is no blanket
+data/test exemption. `max-lines-per-function` is not enabled; function-length
+policy is separate from file-length policy.
+
+## GitHub Copilot App
+
+Review and accept `.github/github-app.yml` in the app to enable its scripts.
+**Setup** runs automatically on session creation and can run manually. It requires
+supported Node.js and npm, and runs `npm ci` at the workspace root, including the
+published theme package.
+
+**Run** starts Vite with `npm run dev`. The app detects Vite's local URL,
+including the `/game-of-life/` base path, and opens it in the integrated browser.
