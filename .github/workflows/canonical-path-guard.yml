@@ -1,10 +1,7 @@
 name: Canonical App Path Guard
 
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+  workflow_call:
 
 jobs:
   guard:

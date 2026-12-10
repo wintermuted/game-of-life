@@ -191,6 +191,11 @@ After review, merge and separate authorization to run a plan:
    independent recovery/operator access. Leave both apply-only inputs empty.
 2. The runner pins Terraform 1.14.0, checks out that SHA without saved Git
    credentials and uses the committed provider lockfile read-only. Plan/apply
+   inputs use a private typed JSON variable file: Terraform 1.14 preserves
+   primitive command-line `-var` values as strings in saved-plan JSON, whereas
+   the approval guards require actual booleans. The private file is cleaned
+   with the operation directory and is never published.
+   Plan/apply
    share one non-cancelling concurrency group and the backend's remote lock.
    The backend/key/workspace are fixed; no state migration/import/destroy,
    alternate workspaces or lock disabling is supported.
@@ -235,6 +240,11 @@ contents. A generic `400` suggests checking the R2 S3 credential pair and endpoi
 but does not prove which is wrong. `AccessDenied` identifies authorization failure;
 `SignatureDoesNotMatch` points to signing/secret/endpoint configuration.
 Unknown errors remain redacted. Do not use AWS `--debug` in CI to bypass this boundary.
+If the saved-plan defaults guard refuses a plan, it lists only fixed mismatched
+field names (including missing/unknown fields), never supplied values or raw plan
+JSON. Use those names to compare the tracked configuration and pinned provider
+schema before changing anything. All exact-value and ownership checks still apply;
+do not bypass the guard or print a rejected plan into workflow logs.
 Do not enable `TF_LOG`, HTTP/provider tracing or ambient Terraform overrides;
 the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
 operations through an approved protected operator path, never by dumping the

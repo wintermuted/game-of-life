@@ -221,7 +221,18 @@ test('plan guard permits only the new consumer project and exact reviewed Free d
   })) {
     const changed = plan();
     changed.resource_changes[0].change.after[field] = value;
-    assert.throws(() => verifyPlan(changed, 'org-test'));
+    assert.throws(
+      () => verifyPlan(changed, 'org-test'),
+      (error) => {
+        assert.ok(
+          error.message.includes(
+            `Mismatched fields: ${field === 'branch' ? 'branch.name' : field}.`,
+          ),
+        );
+        assert.ok(error.message.endsWith('Values withheld.'));
+        return true;
+      },
+    );
   }
   for (const mutate of [
     (p) => p.resource_changes.push(p.resource_changes[0]),
@@ -259,6 +270,32 @@ test('plan guard permits only the new consumer project and exact reviewed Free d
     const changed = plan();
     mutate(changed);
     assert.throws(() => verifyPlan(changed, 'org-test'));
+  }
+});
+
+test('plan mismatch diagnostics name only fixed fields, never unknown or supplied values', () => {
+  const changed = plan();
+  changed.resource_changes[0].change.after.org_id = 'private-organization-value';
+  delete changed.resource_changes[0].change.after.pg_version;
+  changed.variables.free_quota_verified.value = false;
+  assert.throws(
+    () => verifyPlan(changed, 'org-test'),
+    (error) => {
+      assert.match(error.message, /variables.free_quota_verified, org_id, pg_version/);
+      assert.doesNotMatch(error.message, /private-organization-value|org-test/);
+      return true;
+    },
+  );
+});
+
+test('approval guards still reject CLI string booleans instead of coercing truthy inputs', () => {
+  for (const field of ['provisioning_approved', 'free_quota_verified']) {
+    const changed = plan();
+    changed.variables[field].value = 'true';
+    assert.throws(
+      () => verifyPlan(changed, 'org-test'),
+      (error) => error.message.includes(`Mismatched fields: variables.${field}.`),
+    );
   }
 });
 
