@@ -23,6 +23,7 @@ on:
         'package-lock.json',
         '.dockerignore',
         '.github/workflows/server-identity.yml',
+        '.github/workflows/hosted-infrastructure.yml',
       ]
   push:
     branches: [master]
@@ -33,6 +34,7 @@ on:
         'package-lock.json',
         '.dockerignore',
         '.github/workflows/server-identity.yml',
+        '.github/workflows/hosted-infrastructure.yml',
       ]
 jobs:
   terraform:
@@ -52,6 +54,11 @@ jobs:
       - run: terraform validate
       - name: Test ownership and approval guards without live API calls
         run: terraform test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+      - name: Test manual saved-plan approval and ownership contracts without credentials
+        run: node --test ci/*.spec.mjs
   hosted:
     runs-on: ubuntu-latest
     permissions:

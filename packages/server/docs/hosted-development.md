@@ -128,6 +128,20 @@ state, recovery, exact credential destinations and reviewed plan/apply order.
 This source addition neither provisions resources nor authorizes a live plan,
 apply or release.
 
+The source-only **Reviewed consumer infrastructure** manual workflow uses the
+existing `hosted-infrastructure` environment's `NEON_API_KEY`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `NEON_ORG_ID` variable.
+It does not need `HOSTED_RUNTIME_SECRETS`. Plan and apply are separate user
+dispatches: apply requires the successful first-attempt plan run, exact source
+and saved-plan SHA-256 from its GitHub summary, fresh quota/recovery attestations
+and explicit `APPLY` confirmation. No automatic apply exists. Sensitive
+plans/state transfer only through the private existing R2 consumer prefix,
+never ordinary GitHub artifacts/logs; source/state/provenance/ownership changes
+fail closed. Current environment metadata has no independent reviewer or branch
+protection: the separate authorized user dispatch is the approval boundary.
+See the IaC runbook for storage/recovery limits and exact operator instructions.
+No live workflow execution is authorized by adding this source.
+
 Use an independently approved consumer database, not identity's database,
 roles or connection string. An operator with database administration rights
 must provision `life_migrator` and `life_runtime` without superuser, role

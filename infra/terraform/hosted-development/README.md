@@ -4,6 +4,7 @@ Source only: the user selected a **new, dedicated Neon Free project** for Game
 of Life. Terraform, not manual UI project creation, establishes its ownership.
 No live plan, apply, project, credential, SQL or deployment was authorized or
 performed for this source update. Do not create a duplicate in the Neon UI.
+The manual CI workflow below is source preparation, **not permission to run it**.
 
 This supersedes PR #133's shared-project database design. The old
 `neon_database.consumer` must not exist in deployed state. Before any live
@@ -132,6 +133,125 @@ and bootstrap role, not a complete approved runtime configuration.
 Runtime GitHub credentials remain in the protected `hosted-development`
 environment per [the hosted runbook](../../../packages/server/docs/hosted-development.md).
 
+## Manual CI plan, review and separately approved apply
+
+The **Reviewed consumer infrastructure** workflow
+(`.github/workflows/hosted-infrastructure.yml`) is `workflow_dispatch` only.
+It never starts from a pull request, push, schedule, another workflow or a plan
+completion. Plan is the default selection, but both operations require explicit
+confirmation and default-false attestations. No automatic apply or agent-issued
+apply dispatch is part of this preparation.
+
+Use the existing **hosted-infrastructure** GitHub environment:
+
+| Kind     | Exact configured name   | Purpose                                     |
+| -------- | ----------------------- | ------------------------------------------- |
+| Secret   | `NEON_API_KEY`          | Organization-scoped project-creation access |
+| Secret   | `AWS_ACCESS_KEY_ID`     | Existing private R2 bucket S3 access        |
+| Secret   | `AWS_SECRET_ACCESS_KEY` | Matching R2 S3 secret                       |
+| Variable | `NEON_ORG_ID`           | Approved existing organization ID           |
+
+No `HOSTED_RUNTIME_SECRETS`, Cloudflare deploy token, SQL password or new plan
+encryption secret is needed for this IaC workflow. Their existence is not
+validated by reading values. The workflow token has only contents/actions/
+deployments read permissions, with implicit metadata read. It never writes
+GitHub environment settings, secrets, PRs or approval records.
+
+Read-only inspection on 2026-12-09 found **no environment protection rules**,
+no deployment branch policy, and admin bypass enabled. Therefore independent
+reviewer approval is **not enforced**. The enforceable gate here is a separate
+manual apply dispatched by a GitHub **User** with current repository write
+permission, naming the exact reviewed plan. It can be the sole owner.
+Required reviewers, self-review prevention, restricted deployment branches and
+disabling bypass are recommended where supported, not silently imposed or
+changed by this source. Workflow/helper checks independently enforce canonical
+repository, master, immutable source/workflow SHA and first attempts.
+
+After review, merge and separate authorization to run a plan:
+
+1. In GitHub Actions select **Reviewed consumer infrastructure**, branch
+   **master**, operation **plan**. Set `source_sha` to the full reviewed current
+   master commit; type `PLAN` in `confirmation`. Check `free_quota_verified`
+   only after confirming current organization Free capacity, no duplicate
+   project and no paid upgrade; check `state_recovery_verified` only after
+   confirming the existing private bucket, native conditional locking and
+   independent recovery/operator access. Leave both apply-only inputs empty.
+2. The runner pins Terraform 1.14.0, checks out that SHA without saved Git
+   credentials and uses the committed provider lockfile read-only. Plan/apply
+   share one non-cancelling concurrency group and the backend's remote lock.
+   The backend/key/workspace are fixed; no state migration/import/destroy,
+   alternate workspaces or lock disabling is supported.
+3. Planning may initialize an empty backend state and temporarily creates its
+   lock; it does not create Neon resources. Only absent/empty state and an exact
+   **single new `neon_project.consumer` creation** pass. Existing deployed
+   resources, drift, updates/replacements/deletes, imports, additional modules/
+   actions/provisioners, unknown checks and nested endpoint configuration
+   refuse the workflow. This intentionally supports initial creation only.
+4. Open the successful plan run's summary on GitHub, not an external manifest
+   or artifact supplied in chat. Review its allowlisted creation diff against
+   the immutable source/lockfile, including organization, Oregon PG17,
+   initial branch/database/admin, fixed 0.25 CU, restore history and plan-default
+   suspension. Record its full source SHA, run ID and **saved-plan SHA-256**.
+   The complete raw plan is sensitive; never print/download it into ordinary
+   GitHub artifacts to review it.
+5. **Stop for explicit reviewed-plan apply approval.** If the user approves that
+   exact plan, they dispatch a **new run**, on current master, operation
+   **apply**; supply the same `source_sha`, originating `plan_run_id`, exact
+   `plan_sha256` copied from its GitHub summary, type `APPLY`, and freshly
+   re-attest the two checkboxes. Plan attempt is fixed to 1. A rerun is refused:
+   after a partial/ambiguous failure, investigate instead of retrying.
+6. Apply verifies the originating canonical GitHub workflow run was a successful
+   manual master run at that source, first attempt and less than six hours old.
+   It downloads only that run's private saved plan and manifest, checks the
+   user-approved byte digest, source/lockfile fingerprint, organization and
+   original state's exact digest/lineage/serial, rechecks the allowed plan and
+   current master, then applies **that saved plan**, not a fresh plan. Terraform
+   also rejects stale saved state under its remote lock. A new master commit,
+   changed state, expired/missing/tampered plan, changed organization
+   or any failed provenance check requires a fresh plan and review.
+
+### Sensitive plan storage and recovery
+
+Raw plans, state and provider stdout/stderr are never logged or published as
+GitHub artifacts. CLI output is captured privately; failures expose only the
+phase/refusal, not raw diagnostics, tokens, API responses or generated passwords.
+Do not enable `TF_LOG`, HTTP/provider tracing or ambient Terraform overrides;
+the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
+operations through an approved protected operator path, never by dumping the
+captured state or rerunning apply automatically.
+
+Transfer uses the **existing private R2 bucket**, over verified HTTPS with R2
+encryption at rest, under
+`game-of-life/hosted-development/ci/run-<id>-attempt-1/`.
+No new bucket/policy or shared-state mutation is performed. Objects are
+write-once using conditional PUT. The plan run stores `consumer.tfplan`,
+`manifest.json`, and before/planned-state recovery copies. Apply stores a
+before-state copy and an after-state copy even after a Terraform apply failure,
+if remote state exists. Missing state is accepted only on explicit `NoSuchKey`;
+permission/network failures are never treated as a fresh deployment.
+
+There is **no claim of client-side encryption, independent backup storage or
+R2 object versioning**. Bucket-scoped credentials may also access provider
+state if R2 cannot constrain a prefix; keep them protected. Private/public
+bucket configuration and off-machine recovery must be verified before running.
+The additional copies are off-runner recovery, not a separate disaster-recovery
+domain. Preserve an independently protected backup/recovery arrangement before
+attesting recovery.
+
+Artifact integrity/provenance is anchored to the digest the user copied from
+the canonical successful GitHub run summary, its authenticated GitHub
+run/workflow/source/attempt metadata, immutable run-prefix objects and the
+recomputed saved-plan/source hashes. A mutable R2 manifest **alone** is not
+trusted authorization. Someone holding bucket credentials cannot replace the
+approved plan without breaking its user-supplied digest.
+Restrict access to the full prefix, including partial/failed-run objects;
+retain encrypted recovery copies under the operator's approved policy.
+The workflow does not delete backups or change bucket retention, and does not
+infer safe recovery from a missing state file. Stop for ownership/state review
+if a project already exists without its recorded state.
+Private plan/recovery retention consumes existing R2 storage/requests; include
+that usage in the combined budget, without assuming free capacity or a hard cap.
+
 ## Operator order
 
 The combined $10/month target and container alert are not a hard cap. No paid
@@ -146,10 +266,12 @@ Warn before likely exceedance.
 2. CI checks formatting, backend-disabled readonly-lock provider init,
    validation and mocked Terraform plans without cloud credentials or APIs.
    It also tests SQL and real cross-cluster authentication on disposable CI
-   PostgreSQL. CI never live-plans/applies, retrieves credentials or deploys.
-3. Operator copies examples to ignored private files, supplies protected
-   environment and initializes the explicit existing backend/key. Never migrate
-   provider or unrelated local state into this backend.
+   PostgreSQL. Automatic CI never live-plans/applies, retrieves credentials or
+   deploys. The separate manual workflow requires the approvals described above.
+3. Prefer the separate manual CI plan/review/apply path above. For separately
+   authorized operator-terminal recovery, copy examples to ignored private files
+   and initialize the explicit existing backend/key. Never migrate provider or
+   unrelated local state into this backend.
 4. With separate approval, set both attestations true and produce a protected
    saved plan. Review exact source/checksum and require only
    `+ neon_project.consumer`, with the nested defaults above. Stop for any
