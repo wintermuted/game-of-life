@@ -1,10 +1,21 @@
 # Dedicated consumer infrastructure
 
-Source only: the user selected a **new, dedicated Neon Free project** for Game
-of Life. Terraform, not manual UI project creation, establishes its ownership.
-No live plan, apply, project, credential, SQL or deployment was authorized or
-performed for this source update. Do not create a duplicate in the Neon UI.
-The manual CI workflow below is source preparation, **not permission to run it**.
+The user selected a **new, dedicated Neon Free project** for Game of Life.
+Terraform, not manual UI project creation, establishes its ownership.
+The [plan run](https://github.com/wintermuted/game-of-life/actions/runs/48667315492)
+and [user-dispatched infrastructure operation](https://github.com/wintermuted/game-of-life/actions/runs/48668614536)
+succeeded at `d45fd82ae3fbe1215fa09ef35d19dfd8cd52e35c`.
+Reconcile authoritative resource identifiers and operation outputs before further
+mutations. Do not create a duplicate in the Neon UI or rerun creation.
+Source review is **not permission to dispatch another operation**.
+
+The [canonical end-to-end rollout plan](../../../docs/plans/hosted-development-rollout.md)
+and [companion ADRs](../../../docs/adr/README.md) distinguish infrastructure from
+missing hosted database/enrollment CI, runtime configuration, deployment and
+authenticated acceptance. All repeatable operations belong in CI; manual
+operator responsibilities are vault custody, scoped secret entry, evidence
+review and explicit approval. This module does not bootstrap SQL or release
+the application.
 
 This supersedes PR #133's shared-project database design. The old
 `neon_database.consumer` must not exist in deployed state. Before any live

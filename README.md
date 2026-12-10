@@ -36,7 +36,9 @@ boards do not require a server.
 - [Component library](docs/component-library.md) - Storybook examples, authoring, and extracted components.
 - [Deployment and badges](docs/deployment.md) - Change-aware CI, GitHub Pages, PR previews, coverage, and bundle-size reporting.
 - [Local identity](packages/server/docs/local-identity.md) - Optional identity server and private account-board setup.
-- [Hosted development](infra/terraform/hosted-development/README.md) - Infrastructure setup and operational guidance.
+- [Hosted development rollout](docs/plans/hosted-development-rollout.md) - End-to-end CI gates, missing automation and acceptance.
+- [Architecture decisions](docs/adr/README.md) - Hosted resource boundaries, lifecycle approvals and credential custody.
+- [Hosted infrastructure](infra/terraform/hosted-development/README.md) - Infrastructure setup and operational guidance.
 
 ## Technology
 

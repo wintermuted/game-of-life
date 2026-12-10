@@ -89,10 +89,15 @@ revisions and idempotent import receipts while preserving anonymous play,
 browser-local board APIs, and static deployment.
 
 Identity remains disabled for Pages, Storybook, and production previews.
-Account storage is entirely local PostgreSQL development; browser boards are never
-automatically imported or synchronized. The local identity integration includes
-no cloud deployment; separate [hosted-development infrastructure guidance](../infra/terraform/hosted-development/README.md)
-is available.
+Account storage in that local harness uses local PostgreSQL; browser boards are
+never automatically imported or synchronized. The separate
+[hosted-development rollout plan](plans/hosted-development-rollout.md) tracks
+infrastructure, missing CI database/enrollment automation, deployment and hosted
+acceptance as distinct gates. See its [companion ADRs](adr/README.md) for resource
+ownership, CI approvals and credential custody, and the
+[hosted runbook](../packages/server/docs/hosted-development.md) for existing
+runtime contracts. Successful infrastructure CI is not evidence that the
+authenticated application is deployed or ready.
 
 See the local identity guide for explicit setup and the read-only provider secret
 required by CI. Server validation and real-provider browser E2E have separate

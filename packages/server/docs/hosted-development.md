@@ -2,7 +2,20 @@
 
 ## Status and approval boundary
 
-This is **consumer runtime and release-preparation code, not a deployed consumer**.
+The [canonical rollout plan](../../../docs/plans/hosted-development-rollout.md)
+owns current sequencing, missing CI stages, protected inputs and completion
+evidence. The [ADRs](../../../docs/adr/README.md) explain accepted architecture
+and proposed lifecycle mechanisms. This runbook describes existing contracts;
+operator-action descriptions below are requirements, not proof of CI automation.
+
+The [infrastructure plan](https://github.com/wintermuted/game-of-life/actions/runs/48667315492)
+and [user-dispatched infrastructure operation](https://github.com/wintermuted/game-of-life/actions/runs/48668614536)
+succeeded at `d45fd82ae3fbe1215fa09ef35d19dfd8cd52e35c`.
+Reconcile authoritative resource identifiers and operation outputs before further
+mutations. Hosted SQL bootstrap/migration CI is missing; hosted role/schema,
+identity enrollment, runtime bindings and authenticated acceptance are unverified.
+This is **not evidence of a deployed consumer**.
+
 The user selected `https://game-of-life-development.wintermuted.workers.dev`
 for same-origin UI+BFF, without a custom domain. The existing provider account
 is `a309a3b40a4ea0e79eb00215b827da37`; pinning that known account in source is
@@ -10,25 +23,33 @@ not authorization to allocate consumer resources. The user accepted the
 combined $10/month planning target and added a container alert; that alert is
 not a hard spending cap. Current Neon quota/cadence verification, protected
 operator inputs, isolated database credentials and confidential-client issuance
-are separate prerequisites. This IaC source-only step authorizes no live plan
-or apply.
-GitHub Pages remains an anonymous static demo, not a BFF. No provisioning,
-deployment, Terraform apply, environment/secret creation or paid resources
-are part of this preparation.
+are separate prerequisites. Documentation/source review never authorizes a live
+operation. GitHub Pages remains an anonymous static demo, not a BFF.
+All repeatable hosted operations belong in CI; operators retain vault custody,
+enter scoped secrets and explicitly approve mutations. Local SQL/cloud execution
+is not a rollout prerequisite.
 
-On 2026-12-09 this consumer repository had no `hosted-development` environment,
+Historical context: on 2026-12-09 this consumer repository had no
+`hosted-development` environment,
 no repository variables and only its existing provider-read token secret.
 The session had no Cloudflare API token, Neon API token, database password or
 issued client secret. The previous provider deployment session was archived;
 do not recover credentials from its removed worktree or archived files.
+Subsequent setup created `hosted-infrastructure` inputs, recovery public-key
+configuration and dedicated consumer R2 storage. The observed `hosted-development`
+environment has only the deployment token secret name, no release variables
+and no environment protection rules. Refresh metadata before release; secret
+names do not prove credential validity.
 
 The identity deploy owner confirmed this public issuer on 2026-12-08:
 `https://player-character-hosted-development.wintermuted.workers.dev/api/auth`.
 That owner's anonymous HTTPS/discovery evidence is not evidence of this
 consumer's sign-in, persistence, logout, expiry or deletion.
-Provider lifecycle source was merged at `70e00845fe0105fb9e19f7200d78152af9e57510`,
+Historical provider lifecycle source was merged at `70e00845fe0105fb9e19f7200d78152af9e57510`,
 but the provider peer reported its last live release still at `e75ac53` on
 2026-12-09: renewal/activity and scheduled deletion were not yet live.
+These reports are not current deployment evidence; obtain a
+fresh provider-owned release/enrollment/scheduler handoff.
 
 The implementation follows the provider's tracked Cloudflare native
 `DurableObject.ctx.container` architecture (provider source
@@ -125,13 +146,14 @@ bucket-scoped S3 credentials. Create that backend before the first plan; this
 module never creates or manages it. The user selected this instead of PR #133's shared branch.
 Do not create a duplicate project in the UI or auto-transition previously applied
 shared-database state. Restricted application roles, passwords
-and migrations remain separately approved operator SQL; Wrangler remains the
+and migrations remain separately approved SQL operations through proposed CI;
+Wrangler remains the
 sole Worker/DO/container release owner. The runbook covers separate locked R2
 state, recovery, exact credential destinations and reviewed plan/apply order.
-This source addition neither provisions resources nor authorizes a live plan,
-apply or release.
+Infrastructure workflow evidence is linked above. Reviewing source or this
+runbook does not authorize another live plan, apply or release.
 
-The source-only **Reviewed consumer infrastructure** manual workflow uses the
+The **Reviewed consumer infrastructure** manual workflow uses the
 existing `hosted-infrastructure` environment's `NEON_API_KEY`,
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `NEON_ORG_ID` variable.
 It does not need `HOSTED_RUNTIME_SECRETS`. Plan and apply are separate user
@@ -154,7 +176,8 @@ See the IaC runbook for public-key setup and offline decryption; never store the
 private key in CI or blindly rerun a partially completed creation.
 
 Use an independently approved consumer database, not identity's database,
-roles or connection string. An operator with database administration rights
+roles or connection string. The proposed guarded database CI, explicitly
+approved by an operator,
 must provision `life_migrator` and `life_runtime` without superuser, role
 creation, database creation or inheritance of owner privileges. Enable LOGIN
 only after isolation checks. Grant schema USAGE/CREATE to `life_migrator` so it
@@ -209,8 +232,9 @@ mock plans are not hosted credential evidence.
 Initialize separate role login passwords via the approved operator/vault,
 never tracked SQL, shell history, chat or workflow artifacts.
 
-Run the existing `packages/server/src/migrate.ts` entry point as a separate
-operator action using the **direct** TLS database endpoint and:
+The missing database CI must run the existing
+`packages/server/src/migrate.ts` entry point as a separate explicitly approved
+operation using the **direct** TLS database endpoint and:
 `GAME_OF_LIFE_RUNTIME=hosted`, `PG_TLS=require`, `PGHOST`, `PGDATABASE`,
 `MIGRATION_USER=life_migrator`, `MIGRATION_PASSWORD`.
 It does not need client, cleanup, storage or ingress secrets. Do not copy
@@ -254,11 +278,14 @@ UUID/exact issuer/immutable subject/requestedAt contract and acknowledges only
 after atomic purge; it does not follow redirects or accept browser credentials.
 Retries remain idempotent and fenced against late admissions/board writes.
 
-The provider operator needs an existing verified active administrator, direct
+The provider-owned enrollment CI needs an existing verified active administrator, direct
 `identity_migrator` credentials, the persistent provider auth secret and
 off-machine secret recovery. Its `scripts/register-hosted-client.ts` operator
 flow requires explicit registration approval and writes a new protected output,
-not console credentials. Transfer only the actual issued client ID, client
+not console credentials. That output-file flow is not yet a CI-compatible
+credential custody/handoff solution: resolve it in the provider repository
+before enrollment. Never publish issued credentials as workflow artifacts.
+Transfer only the actual issued client ID, client
 secret and dedicated cleanup secret through the operator/vault to consumer CI.
 Provider `HOSTED_SESSION_CLIENTS` and matching `HOSTED_DELETION_APPS` must use
 that issued ID and cleanup secret. The provider-only deletion runner secret
@@ -272,10 +299,14 @@ the dedicated hosted image in CI without deployment secrets. Local
 lint/typecheck/build is deliberately not required. The root Docker context is
 allowlisted and excludes credentials and unrelated workspace data.
 
-The existing registered identity-BFF workflow now includes a manual release
-path, default **off**, restricted to `master`. Nothing has dispatched it.
-An active owner must first create and protect `hosted-development`, restrict
-deployment branches to `master` and configure reviewers before storing secrets.
+The existing registered identity-BFF workflow includes a manual release
+path, default **off**, restricted to `master`. The evidence baseline contains
+no confirmed consumer release.
+An active owner must review actual `hosted-development` protection and
+deployment-branch settings. Recommend master restrictions and reviewers where
+supported; the separate explicit owner dispatch remains the approval boundary
+when an independent reviewer is unavailable. Do not claim reviewer protection
+is present when metadata shows none.
 The owner records actual approved spending/account scope in its protected
 `HOSTED_APPROVAL_REFERENCE` variable; an arbitrary workflow checkbox is not
 spending approval. Dispatch must match that exact reference and attest the
