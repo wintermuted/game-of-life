@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
   cleanupRecovery,
@@ -19,23 +21,33 @@ const pem = pair.publicKey.export({ type: 'spki', format: 'pem' });
 const context = { source: 'a'.repeat(40), runId: '123' };
 const bytes = Buffer.from('newest protected Terraform ownership state');
 
-test('recovery requires public-only RSA >=2048 before apply, rejecting private, weak and non-RSA keys', () => {
+test('recovery requires public-only RSA before apply, rejecting private and non-RSA keys', () => {
   assert.equal(recoveryKey(pem).asymmetricKeyType, 'rsa');
   for (const invalid of [
     undefined,
     '',
     'not-a-key',
     pair.privateKey.export({ type: 'pkcs8', format: 'pem' }),
-    generateKeyPairSync('rsa', { modulusLength: 1024 }).publicKey.export({
-      type: 'spki',
-      format: 'pem',
-    }),
     generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).publicKey.export({
       type: 'spki',
       format: 'pem',
     }),
   ])
     assert.throws(() => recoveryKey(invalid));
+});
+
+test('recovery rejects undersized RSA key metadata without generating weak cryptographic material', (t) => {
+  t.mock.method(crypto, 'createPublicKey', () => ({
+    asymmetricKeyType: 'rsa',
+    asymmetricKeyDetails: { modulusLength: 1024 },
+  }));
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => recoveryKey(pem), /at least 2048 bits/);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });
 
 test('fresh AES-GCM keys/nonces and OAEP-SHA256 wrapping authenticate ciphertext and metadata offline', () => {
