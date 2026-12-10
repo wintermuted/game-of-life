@@ -113,9 +113,15 @@ environment keys. Errors omit credential values.
 
 Consumer IaC is defined in
 [`infra/terraform/hosted-development`](../../../infra/terraform/hosted-development/README.md).
-Terraform owns only `game_of_life` on the existing shared Neon branch; existing
-project/compute, administrative roles, provider resources and R2 bucket are
-references, never imported or managed. Restricted application roles, passwords
+Terraform owns a **new dedicated consumer Neon Free project**, its initial
+branch/database/bootstrap admin and fixed 0.25-CU compute in Oregon on PG17.
+Set scaling through project defaults and omit `primary_compute` configuration:
+the pinned provider's nested create-time updater can PATCH an empty branch ID.
+Computed endpoint outputs remain available without configuring that block.
+It never owns, imports or changes identity's project/resources or the existing
+R2 state bucket. The user selected this instead of PR #133's shared branch.
+Do not create a duplicate project in the UI or auto-transition previously applied
+shared-database state. Restricted application roles, passwords
 and migrations remain separately approved operator SQL; Wrangler remains the
 sole Worker/DO/container release owner. The runbook covers separate locked R2
 state, recovery, exact credential destinations and reviewed plan/apply order.
@@ -131,12 +137,22 @@ owns the tables it migrates; revoke public schema creation and deny runtime DDL.
 Keep runtime restricted to CONNECT/schema USAGE plus the table-specific grants
 in migrations 1-4. Runtime has no general UPDATE grant.
 
-The previously observed Neon Free project was `late-sky-16729029`, branch
-`br-shy-wind-bfz4jglu`, Oregon, 0.25 CU with a 300-second idle timeout.
-These are historical resource identifiers, **not current quota or authorization**.
-An active owner must freshly confirm database/role quotas and Free-tier limits,
-including whether another database is supported without upgrade. If not, stop
-for an explicit resource/budget decision rather than create a paid project.
+The identity Neon project `late-sky-16729029` and its branch
+`br-shy-wind-bfz4jglu` stay independent and are not consumer targets.
+An active owner must freshly confirm **organization capacity for another Free
+project** and its compute quota before a separately approved plan/apply.
+Use an organization-scoped Neon API key for creation, narrowed afterwards where
+supported. Retain the Free plan's default 300-second suspension, without custom
+endpoint timeout overrides; verify the actual default/idle suspension after
+creation, not from mocked plans. Do not upgrade a plan or assume the container
+budget alert enforces the combined $10/month target.
+
+The new project's generated privileged `life_bootstrap` admin is operator-only.
+The pinned provider persists metadata rather than generated passwords, but its
+creation API response can contain credentials: prohibit Terraform/provider HTTP
+debug logs. Recover/reset the admin credential only through a separately approved
+Neon operator flow directly into the vault. Never use it as runtime/migrator,
+add it to Terraform output/state intentionally or recover it from archived files.
 
 `packages/server/sql/bootstrap-hosted.sql` is an operator-only, one-time
 bootstrap after separate approved database creation. It requires the explicit
@@ -146,18 +162,25 @@ revokes PUBLIC database/schema privileges. Existing role names fail instead
 of being silently adopted. It creates no database and embeds no passwords.
 Both operator scripts raise SQL exceptions on refusal, so `ON_ERROR_STOP`
 returns a nonzero process status instead of reporting a successful preflight.
-Role names are branch-wide in Neon: confirm no other application uses them.
+Role names are branch-wide in Neon: the consumer project contains no identity roles.
 Keep the bootstrap owner for administration; migrations own their created
 tables through `life_migrator`'s schema CREATE grant.
 
 Before enabling LOGIN, run `verify-hosted-isolation.sql` on the consumer database
-with explicit `consumer_db` and `identity_db` psql variables. It checks role
-attributes, runtime DDL denial and **both directions** of database CONNECT
-denial for identity/consumer runtime and migration roles. PUBLIC privileges
-on identity must already be revoked by its owner; this script never mutates
-identity. The check fails if provider roles are absent. Separately prove denied
-real connections using each runtime credential against the other app's database,
-because metadata checks alone do not prove the configured endpoint/password.
+with explicit `consumer_db=game_of_life`. It checks local role attributes,
+runtime DDL denial, no PUBLIC CONNECT and absence of identity roles/database.
+Independent Neon projects cannot inspect one another's PostgreSQL metadata.
+Separately run `scripts/verify-hosted-projects.ts` with temporarily supplied
+protected `CONSUMER_PGHOST` / `CONSUMER_PGPASSWORD` and `IDENTITY_PGHOST` /
+`IDENTITY_PGPASSWORD`. It first proves each runtime's own-project query,
+then requires real **authentication rejection in both foreign directions**
+using the other runtime credential and the target's actual database.
+Network, TLS, missing-database errors and unexpected admission fail closed.
+It forces certificate verification/channel binding and never enables hosted
+local-transport flags. Supply direct endpoints, clear temporary provider
+credentials afterwards and never put them into consumer CI/Worker secrets.
+These are mandatory operator gates; CI's independent disposable clusters and
+mock plans are not hosted credential evidence.
 Initialize separate role login passwords via the approved operator/vault,
 never tracked SQL, shell history, chat or workflow artifacts.
 

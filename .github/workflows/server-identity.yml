@@ -81,35 +81,72 @@ jobs:
         env:
           POSTGRES_USER: bootstrap
           POSTGRES_PASSWORD: disposable-ci-only
-          POSTGRES_DB: life_consumer
+          POSTGRES_DB: game_of_life
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U bootstrap -d life_consumer"
+          --health-cmd "pg_isready -U bootstrap -d game_of_life"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      identity-postgres:
+        image: postgres:17.7-bookworm
+        env:
+          POSTGRES_USER: identity_fixture_admin
+          POSTGRES_PASSWORD: disposable-identity-only
+          POSTGRES_DB: identity
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U identity_fixture_admin -d identity"
           --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       PGHOST: localhost
       PGUSER: bootstrap
-      PGDATABASE: life_consumer
+      PGDATABASE: game_of_life
       PGPASSWORD: disposable-ci-only
     steps:
       - uses: actions/checkout@v4
-      - name: Verify bootstrap, cross-app denial and failure on PUBLIC leakage
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify dedicated-project bootstrap and refusal on local privilege leakage
         shell: bash
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -c 'CREATE DATABASE identity' -c 'CREATE ROLE identity_runtime NOLOGIN' -c 'CREATE ROLE identity_migrator NOLOGIN' -c 'REVOKE ALL ON DATABASE identity FROM PUBLIC' -c 'GRANT CONNECT ON DATABASE identity TO identity_runtime, identity_migrator'
-          psql -v consumer_db=life_consumer -f packages/server/sql/bootstrap-hosted.sql
-          psql -v consumer_db=life_consumer -v identity_db=identity -f packages/server/sql/verify-hosted-isolation.sql
-          psql -c 'GRANT CONNECT ON DATABASE identity TO PUBLIC'
-          if psql -v consumer_db=life_consumer -v identity_db=identity -f packages/server/sql/verify-hosted-isolation.sql; then
+          psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql
+          psql -v consumer_db=game_of_life -f packages/server/sql/verify-hosted-isolation.sql
+          psql -c 'GRANT CONNECT ON DATABASE game_of_life TO PUBLIC'
+          if psql -v consumer_db=game_of_life -f packages/server/sql/verify-hosted-isolation.sql; then
             echo 'Isolation check incorrectly accepted PUBLIC database access.'
             exit 1
           fi
+          psql -c 'REVOKE CONNECT ON DATABASE game_of_life FROM PUBLIC'
+          psql -c 'CREATE ROLE identity_runtime NOLOGIN'
+          if psql -v consumer_db=game_of_life -f packages/server/sql/verify-hosted-isolation.sql; then
+            echo 'Isolation check incorrectly accepted an identity role in the consumer project.'
+            exit 1
+          fi
+          psql -c 'DROP ROLE identity_runtime'
           if psql -v consumer_db=another_database -f packages/server/sql/bootstrap-hosted.sql; then
             echo 'Bootstrap incorrectly accepted the wrong target database.'
             exit 1
           fi
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE life_runtime LOGIN PASSWORD 'disposable-consumer-only'"
+          PGPASSWORD=disposable-identity-only PGUSER=identity_fixture_admin PGPORT=5433 PGDATABASE=identity psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE identity_runtime LOGIN PASSWORD 'disposable-identity-runtime-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS" \
+            -c 'REVOKE ALL ON DATABASE identity FROM PUBLIC' \
+            -c 'GRANT CONNECT ON DATABASE identity TO identity_runtime'
+      - name: Verify real authentication isolation between independent PostgreSQL clusters
+        run: |
+          node --import tsx --test packages/server/src/cross-project-isolation.spec.ts
+          node --import tsx --input-type=module -e '
+            import { verifyCrossProjectIsolation } from "./packages/server/src/cross-project-isolation.ts";
+            await verifyCrossProjectIsolation(
+              {host:"127.0.0.1",port:5432,database:"game_of_life",user:"life_runtime",password:"disposable-consumer-only",connectionTimeoutMillis:5000},
+              {host:"127.0.0.1",port:5433,database:"identity",user:"identity_runtime",password:"disposable-identity-runtime-only",connectionTimeoutMillis:5000}
+            );
+          '
   server:
     runs-on: ubuntu-latest
     steps:

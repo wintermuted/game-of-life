@@ -1,171 +1,192 @@
-# Consumer infrastructure ownership
+# Dedicated consumer infrastructure
 
-Source only: no backend initialization against R2, live plan, apply, database,
-role, credential or deployment was authorized or performed for this change.
+Source only: the user selected a **new, dedicated Neon Free project** for Game
+of Life. Terraform, not manual UI project creation, establishes its ownership.
+No live plan, apply, project, credential, SQL or deployment was authorized or
+performed for this source update. Do not create a duplicate in the Neon UI.
 
-This follows the provider application's tracked Terraform pattern at
-`wintermuted/player-character@15299742c85d07bcbbee232764a0964832b93374`.
-Terraform owns the consumer database; separately approved SQL owns restricted
-database roles/grants and migrations. Wrangler owns the Worker/DO/container
-configuration and image release. Do not manage a Worker or secret twice.
+This supersedes PR #133's shared-project database design. The old
+`neon_database.consumer` must not exist in deployed state. Before any live
+plan, inspect the separate consumer state: if it contains that resource or any
+unexpected live database, stop for a reviewed transition. Do not remove it
+from state, destroy it, move it across projects or import shared resources to
+make the new plan pass.
 
-## Ownership boundary
+## Ownership and defaults
 
-| Item                                                       | Owner here                                                              |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Neon database `game_of_life`                               | Sole Terraform managed resource, with `prevent_destroy`                 |
-| Project `late-sky-16729029`, branch `br-shy-wind-bfz4jglu` | Existing references only; no import, ownership or updates               |
-| Existing Oregon 0.25-CU primary compute                    | Read-only project metadata and drift guard; never a new endpoint        |
-| `identity` database, provider roles and tables             | Not owned, imported, migrated or changed                                |
-| Existing `identity_bootstrap` administrative role          | Name reference as database owner; no password lookup or role management |
-| Consumer `life_migrator`, `life_runtime`                   | Separate SQL-created NOLOGIN roles; never a privileged Neon API role    |
-| Cloudflare account `a309a3b40a4ea0e79eb00215b827da37`      | Fixed reference only; no account, subscription or DNS changes           |
-| Consumer Worker `game-of-life-development`, DO and image   | Existing guarded Wrangler release, not Terraform                        |
-| Existing R2 state bucket and provider state                | Not owned, imported, created or configured                              |
+Terraform owns only `neon_project.consumer`:
 
-Only `neondatabase/neon` is required, pinned to `0.19.0-beta.5` with the provider
-application's exact published lock checksums. No unused Cloudflare provider is
-needed for constant account/origin references. The database resource schema has
-only project, branch, name, owner and ID: no password field. No `neon_role`,
-password lookup, provisioner, SQL provider or connection-string output exists.
-Avoiding those resources keeps application and migration passwords out of this
-Terraform state. State and saved plans still require protected storage.
+- Project `game-of-life-hosted-dev` in the explicitly selected existing
+  organization, Oregon (`aws-us-west-2`), PostgreSQL 17.
+- Its initial `hosted-development` branch, `game_of_life` database,
+  administrative `life_bootstrap` role and primary compute are nested under
+  that project resource, not separate duplicate Terraform resources.
+- Fixed 0.25-CU minimum/maximum, six-hour restore history, `prevent_destroy`
+  and default-false provisioning/organization-Free-capacity attestations.
+- Scaling limits are **project-level defaults**, applied in the project
+  creation request. Leave the entire `primary_compute` configuration absent:
+  the pinned provider passes raw nested configuration to its endpoint updater
+  after project creation, where an unset computed `branch_id` can become an
+  empty-string PATCH. Omitting the nested block skips that unsafe path while
+  retaining computed endpoint/host outputs. Mock assertions check defaults
+  and block omission, not live API behavior.
+- No custom endpoint suspension interval. The Free plan must retain its
+  **300-second default**. The pinned project provider has a project-level zero
+  _plan-default sentinel_; the entire `primary_compute` configuration is omitted
+  so the endpoint updater is not called. Never set an explicit endpoint
+  zero, `-1`, or custom 300-second interval to work around a Free-plan 412.
+  Mock plans cannot prove actual suspension: the operator must inspect the
+  resulting API/UI compute configuration and verify idle suspension before
+  enabling traffic.
 
-The administrative owner is intentionally **not** `life_runtime` or
-`life_migrator`. Those roles do not exist until the later SQL bootstrap and must
-not be created through the Neon role API, which can grant elevated memberships.
-Administrative ownership does not permit the BFF to use its credentials.
-The existing bootstrap owner may already have provider administration access;
-its use is operator-only, not identity runtime/migration credential reuse.
+The existing Player Character project `late-sky-16729029`, branch
+`br-shy-wind-bfz4jglu`, compute, database, roles and state are **not referenced
+by any managed resource or data source**. No adoption, import, grant change or
+ownership of those resources is allowed. Independent projects have distinct
+endpoints, roles, compute, quotas and restore histories, not just database names.
+This intentionally adds a consumer project/compute within confirmed Free
+organization capacity; it does not upgrade the organization or subscription.
 
-## State and recovery
+Wrangler remains the sole owner of the selected Cloudflare Worker
+`game-of-life-development`, DO and container image release. The account remains
+`a309a3b40a4ea0e79eb00215b827da37` and app origin remains
+`https://game-of-life-development.wintermuted.workers.dev`.
+No Cloudflare resource or subscription is managed by this Terraform module.
 
-Use the existing operator-approved R2 bucket in `r2.backend.example.hcl` only
-after its owner confirms access, retention and recovery. The separate key is
-fixed in `versions.tf`:
-`game-of-life/hosted-development/terraform.tfstate`. Its companion lock object
-is `game-of-life/hosted-development/terraform.tfstate.tflock`.
-Never point at, import from or migrate the provider's
-`player-character/hosted-development/terraform.tfstate`.
+## Bootstrap credentials and least privilege
 
-The S3 backend uses TLS, R2 encryption at rest and native conditional S3 locking
-(`use_lockfile=true`, Terraform >=1.11). This is separate logical state, not a
-new bucket or a claim that the existing bucket has object versioning. The backend
-configuration deliberately contains no credentials and never creates encryption,
-retention or lifecycle settings on a shared bucket. Confirm locking works with
-the owner's existing R2 service before the first approved mutation; never use
-`-lock=false`. If the service rejects native locks, stop rather than fall back
-to unlocked state.
+Pinned provider `neondatabase/neon` `0.19.0-beta.5` matches the provider
+application's tracked pattern/checksums. Its project resource creates an
+administrative bootstrap role; **that role is privileged and never the BFF
+runtime or migrator**. Do not use a `neon_role` runtime resource.
 
-Supply separate existing-bucket S3 access credentials through the protected
-operator process as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Grant object
-read/write for this state and read/write/delete for this lock, plus the required
-bucket listing. Prefer prefix restrictions where the credential mechanism
-supports them. If R2 only permits bucket-wide scoping, acknowledge that access
-also covers provider state and keep it operator-only; do not imply isolation
-that the token does not enforce. Never put these credentials in tfvars, backend
-files, command arguments, release CI or chat.
+Provider source `provider/resource_project.go` at `v0.19.0-beta.5` has no password
+attribute in its state model/schema. `Create` receives Neon-generated bootstrap
+credentials in the API response but persists project/branch/endpoint/database
+metadata, not the response's roles/passwords. There is no password lookup,
+secret output, provisioner or SQL provider in this module.
+`store_password` is Neon's server-side password-storage preference, not a
+Terraform password field; it remains at the proven provider default.
 
-Before each apply, save `terraform state pull` to a new access-restricted,
-encrypted operator backup outside the checkout (skip only for a genuinely new
-empty state); preserve lineage/serial, backend key, lockfile, source revision,
-reviewed plan and apply receipt. State is not a database backup.
-For recovery, stop all consumer applies, verify the backend/key and compare
-state serial/lineage with the most recent protected backup. Restore only with
-explicit operator approval and an exclusive lock; never force-push stale state,
-clear an active lock, or copy provider state. With lost new-consumer state,
-review an import of **only**
-`late-sky-16729029/br-shy-wind-bfz4jglu/game_of_life` into
-`neon_database.consumer`; never recreate blindly. Do not import anything if
-another state already owns that database.
+This avoids a mandatory bootstrap password in Terraform state, **not all secret
+exposure risk**: API/provider debug logs can expose the creation response.
+Keep `TF_LOG`, `TF_LOG_PROVIDER`, HTTP tracing and debug dumps off. Treat state,
+saved plans and operator logs as protected regardless. After approved creation,
+use a separately approved Neon operator credential retrieval/reset to place
+`life_bootstrap`'s password directly in the operator vault. If it cannot be
+recovered, stop; never reconstruct it from logs or reuse identity credentials.
+Do not reset an existing role without explicit authorization.
 
-Keep local `.terraform/`, state, plans, crash logs, `terraform.env`,
-`r2.backend.hcl` and real tfvars ignored. The tracked `*.example` files contain
-only public identifiers and empty credential placeholders.
+Separate approved SQL creates fresh NOLOGIN `life_migrator` and `life_runtime`
+without elevated memberships, grants only local privileges and later enables
+LOGIN with independent passwords through the operator/vault. These passwords
+and bootstrap credentials are not Terraform inputs or GitHub runtime variables.
+
+## Separate locked state and recovery
+
+The existing operator-approved R2 bucket is a backend reference only. Do not
+create or modify its encryption, retention, access policy or provider state.
+The fixed separate key is
+`game-of-life/hosted-development/terraform.tfstate`; its lock object is
+`game-of-life/hosted-development/terraform.tfstate.tflock`. Never point at
+`player-character/hosted-development/terraform.tfstate` or copy that state.
+
+Use the tracked R2 backend example only after the owner confirms the existing
+bucket and recovery access. The S3 backend uses TLS, R2 encryption at rest and
+native conditional locking (`use_lockfile=true`, Terraform >=1.11).
+There is no claim of bucket versioning or independent physical encryption keys.
+Confirm actual lock compatibility before the first approved mutation; never
+use `-lock=false` or clear an active lock.
+
+Separate bucket-scoped S3 credentials need state object read/write, lock object
+read/write/delete and required bucket listing. Prefer prefix restrictions where
+supported; if R2 only permits bucket-wide tokens, acknowledge that they can also
+access provider state and keep them operator-only.
+Keep real backend/tfvars/env files, `.terraform/`, plans, state and crash logs
+ignored. Never attach these artifacts to PRs or send credentials through chat.
+
+Before each apply, save `terraform state pull` to a new encrypted,
+access-restricted off-checkout backup (except genuinely new empty state).
+Preserve lineage/serial, backend key, lockfile, source and reviewed plan/apply
+receipt. State is not a database backup.
+For recovery, stop all consumer applies, verify the key and serial/lineage,
+and restore only under an exclusive lock with explicit operator approval.
+Never force stale state or recreate an existing project blindly. Lost-state
+recovery may import **only the actual dedicated consumer project ID** into
+`neon_project.consumer` after checking ownership; never import the identity
+project. Removing `prevent_destroy` or the resource from source is not recovery.
 
 ## Protected inputs
 
-| Input                                        | Destination and purpose                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `NEON_API_KEY`                               | Protected Terraform operator environment; least available scope for the existing project/database API |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Protected operator environment; existing R2 state/lock access only                                    |
-| `provisioning_approved`                      | Private tfvars, default false; attests approval of this exact database plan                           |
-| `free_quota_verified`                        | Private tfvars, default false; freshly checked Free-plan database/role/compute quota                  |
-| Project/branch/owner names                   | Example tfvars; validations pin the existing references                                               |
+| Input                                        | Destination and purpose                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `NEON_API_KEY`                               | Protected operator environment; **organization-scoped** for project creation, narrowed afterwards where supported |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Protected operator environment; existing R2 state/lock access                                                     |
+| `neon_org_id`                                | Private tfvars; actual existing organization ID                                                                   |
+| `provisioning_approved`                      | Private tfvars, default false; reviewed dedicated-project plan approval                                           |
+| `free_quota_verified`                        | Private tfvars, default false; freshly verified organization capacity for another Free project                    |
 
-No runtime, bootstrap or migrator passwords are Terraform inputs. No
-`CLOUDFLARE_API_TOKEN` is needed for this Terraform module. Runtime release
-credentials remain in the consumer's protected GitHub `hosted-development`
-environment as documented in
-[`packages/server/docs/hosted-development.md`](../../../packages/server/docs/hosted-development.md).
-The module output is a **nonsecret database handoff**, not a complete approved
-release JSON or proof of SQL isolation, enrollment or readiness.
+Terraform has no database password inputs or `CLOUDFLARE_API_TOKEN`.
+Nonsecret outputs identify the **new** project, branch, direct/pooled endpoints
+and bootstrap role, not a complete approved runtime configuration.
+Runtime GitHub credentials remain in the protected `hosted-development`
+environment per [the hosted runbook](../../../packages/server/docs/hosted-development.md).
 
-## Reviewed provisioning and SQL order
+## Operator order
 
-The combined $10/month target is a planning target, not a hard cap. Reuse the
-existing subscription and Neon Free project; no plan upgrade, new project,
-branch or compute is permitted. A database shares compute, quota, suspension,
-restore policy and failure domain with identity. Freshly inspect Free capacity,
-all databases/roles and current provider deletion cadence before planning;
-read-only endpoint metadata cannot prove billing tier or remaining CU-hours.
-Warn before likely exceedance. A five-minute DB-touching cron can keep the
-0.25-CU compute active (~180 CU-hours per 30 days), beyond 100 Free CU-hours.
-The user requested hourly development cleanup; its provider change must land
-and be verified separately. Do not silently change the scheduler here.
+The combined $10/month target and container alert are not a hard cap. No paid
+Neon/Cloudflare upgrade is authorized. Check organization Free-project capacity,
+independent compute quotas and total expected usage freshly; a new project is
+not proof that an organization limit or billing constraint cannot be exceeded.
+Hourly provider cleanup is a separate provider release, not changed here.
+Warn before likely exceedance.
 
-1. Owner confirms existing bucket/key access and an active protected operator,
-   verifies Free quotas and checks that `game_of_life`, `life_runtime` and
-   `life_migrator` are unclaimed. Confirm the existing administrative owner name;
-   unexpected names need an explicit source/ownership review, not a new role.
-2. With no cloud credentials, CI formats, initializes providers with
-   `-backend=false -lockfile=readonly`, validates and runs mocked
-   `terraform test` plans. Mocks make no cloud API calls. CI never live-plans,
-   applies, runs SQL, issues secrets or deploys.
-3. Operator copies the backend/tfvars examples to ignored private files,
-   supplies the protected environment and initializes the explicit existing R2
-   backend. On a new consumer state, do not accept a prompt to migrate provider
-   or unrelated local state. Review the backend key before continuing.
-4. Only after separate authorization, set both approval attestations true,
-   produce a saved live plan and review its source/checksum. The only allowed
-   managed change is `+ neon_database.consumer` with name `game_of_life` and
-   existing project/branch/admin owner. No deletes, replacements, other imports,
-   compute, role or subscription changes. Stop on any difference. Protect the
-   saved plan like state; separately approve applying that exact plan.
-5. Apply the reviewed plan under the remote lock; save the receipt and nonsecret
-   endpoints. `prevent_destroy` blocks accidental removal/replacement while the
-   resource remains configured, but is not protection against deleting source
-   or out-of-band actions. Never disable it to get a plan through.
-6. Newly API-created databases initially have PostgreSQL defaults, including
-   PUBLIC CONNECT. Keep the new database empty, unexposed and all application
-   credentials unissued until the immediately following SQL bootstrap. An
-   interrupted handoff is not an isolated/ready database.
-7. In a separate approved operator session, connect to that database's direct
-   TLS endpoint with the existing administrative credential. Run
-   `packages/server/sql/bootstrap-hosted.sql` with `consumer_db=game_of_life`.
-   It checks the connected target before creating fresh NOLOGIN restricted
-   roles, revokes PUBLIC CONNECT/schema access and grants only consumer access.
-   Do not log or pass passwords in SQL source, shell arguments or history.
-8. Run `verify-hosted-isolation.sql` with `consumer_db=game_of_life` and
-   `identity_db=identity`. Identity's owner must already have revoked its PUBLIC
-   CONNECT; this consumer must not change provider DB grants. Failure is a
-   nonzero exit. Confirm runtime has no inherited/elevated memberships.
-9. Through the approved operator/vault, initialize independent role passwords
-   and enable LOGIN. Keep bootstrap credentials out of the app. Run migrations
-   1-4 using direct TLS `MIGRATION_USER=life_migrator` and its own password;
-   use existing hosted instructions, not a Terraform provisioner.
-10. Prove real runtime connections work only against the consumer and fail
-    against identity; prove provider runtime cannot connect to the consumer.
-    Metadata tests alone do not prove endpoint/password isolation. Confirm
-    runtime DDL denial and schema migration 4. Preserve recoverable role/storage
-    keys off-machine through the approved secret store.
-11. Complete provider registration/lifecycle rollout and populate the existing
-    protected release inputs, using pooled host and `life_runtime`. Review the
-    default-off manual release gates; Terraform approval is **not** permission
-    to bypass the migration/isolation/enrollment attestation or deploy.
+1. Verify state is new/empty and no manual duplicate project exists. Confirm
+   the organization ID, Free capacity, R2 access/locking/recovery and operator.
+2. CI checks formatting, backend-disabled readonly-lock provider init,
+   validation and mocked Terraform plans without cloud credentials or APIs.
+   It also tests SQL and real cross-cluster authentication on disposable CI
+   PostgreSQL. CI never live-plans/applies, retrieves credentials or deploys.
+3. Operator copies examples to ignored private files, supplies protected
+   environment and initializes the explicit existing backend/key. Never migrate
+   provider or unrelated local state into this backend.
+4. With separate approval, set both attestations true and produce a protected
+   saved plan. Review exact source/checksum and require only
+   `+ neon_project.consumer`, with the nested defaults above. Stop for any
+   destroy, replacement, old database removal, import or identity/shared change.
+   Applying this saved plan requires separate approval.
+5. Apply under lock; record actual project/branch/endpoints and verify Free
+   tier, 0.25 CU and real default 300-second suspension. Do not claim mock
+   results prove runtime/billing configuration.
+6. Newly created database defaults include PUBLIC CONNECT. Keep it empty,
+   unexposed and application credentials unissued until SQL bootstrap.
+   Securely recover the new `life_bootstrap` credential into the vault, never
+   output/state/source. Connect to the **new direct endpoint** as this admin.
+7. Run `packages/server/sql/bootstrap-hosted.sql` with
+   `consumer_db=game_of_life`, then `verify-hosted-isolation.sql` with the same
+   variable. It proves local role/ACL restrictions and absence of identity
+   resources, not cross-project connectivity. It does not query nonexistent
+   identity roles/databases as if both projects shared one cluster.
+8. Initialize independent role passwords/LOGIN through the operator/vault.
+   Run migrations 1-4 using new direct TLS endpoint,
+   `MIGRATION_USER=life_migrator`, its separate password, hosted mode and
+   `PG_TLS=require`; no Terraform provisioner.
+9. An approved operator temporarily supplies `CONSUMER_PGHOST` /
+   `CONSUMER_PGPASSWORD` and `IDENTITY_PGHOST` / `IDENTITY_PGPASSWORD` to
+   `packages/server/scripts/verify-hosted-projects.ts`. These are distinct
+   **direct** endpoints and existing runtime passwords only, not admin or
+   migration credentials. The read-only probe first proves each runtime can
+   query its own project, then requires authentication rejection in both
+   foreign directions. Network/DNS/TLS/database-missing errors never count as
+   successful isolation. It forces verified TLS/channel binding and logs no
+   passwords or connection strings. Clear the temporary identity credential
+   afterwards; never persist it in consumer CI/Worker configuration.
+10. Check runtime DDL denial/migration 4, recoverable storage/role secrets,
+    provider enrollment/lifecycle rollout and the protected manual release
+    inputs. Replace old shared endpoint values with actual new project hosts.
+    Terraform approval never bypasses release attestations or authorizes deploy.
 
-Protected PowerShell command shapes (operator approval required; not run by this
-change):
+Protected PowerShell command shapes (not executed by this source update):
 
 ```powershell
 terraform -chdir=infra\terraform\hosted-development init -backend-config=r2.backend.hcl -input=false -lockfile=readonly
@@ -179,5 +200,6 @@ terraform -chdir=infra\terraform\hosted-development plan -var-file=hosted.tfvars
 terraform -chdir=infra\terraform\hosted-development apply -lock-timeout=60s consumer.tfplan
 ```
 
-Never attach a state, private plan, database connection string or credential
-file to a PR. The user must separately authorize any live command above.
+```powershell
+node --import tsx packages\server\scripts\verify-hosted-projects.ts
+```
