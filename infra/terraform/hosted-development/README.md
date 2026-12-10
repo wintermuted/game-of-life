@@ -85,14 +85,19 @@ and bootstrap credentials are not Terraform inputs or GitHub runtime variables.
 
 ## Separate locked state and recovery
 
-The existing operator-approved R2 bucket is a backend reference only. Do not
-create or modify its encryption, retention, access policy or provider state.
+The dedicated `game-of-life-terraform-state` R2 bucket is a backend reference
+only. Before the first plan, create it in the approved Cloudflare account with
+public access disabled, then issue Object Read & Write S3 credentials scoped
+only to this bucket. Update `hosted-infrastructure` environment secrets
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` and the local `life-r2` profile
+with that matching pair. This Neon module does not create or manage the backend
+bucket; it must exist before Terraform initialization.
 The fixed separate key is
 `game-of-life/hosted-development/terraform.tfstate`; its lock object is
 `game-of-life/hosted-development/terraform.tfstate.tflock`. Never point at
 `player-character/hosted-development/terraform.tfstate` or copy that state.
 
-Use the tracked R2 backend example only after the owner confirms the existing
+Use the tracked R2 backend example only after the owner confirms the dedicated
 bucket and recovery access. The S3 backend uses TLS, R2 encryption at rest and
 native conditional locking (`use_lockfile=true`, Terraform >=1.11).
 There is no claim of bucket versioning or independent physical encryption keys.
@@ -100,11 +105,17 @@ Confirm actual lock compatibility before the first approved mutation; never
 use `-lock=false` or clear an active lock.
 
 Separate bucket-scoped S3 credentials need state object read/write, lock object
-read/write/delete and required bucket listing. Prefer prefix restrictions where
-supported; if R2 only permits bucket-wide tokens, acknowledge that they can also
-access provider state and keep them operator-only.
+read/write/delete and required bucket listing. Do not grant these credentials
+access to `player-character-terraform-state`; Player Character's bucket,
+credentials and state remain untouched.
 Keep real backend/tfvars/env files, `.terraform/`, plans, state and crash logs
 ignored. Never attach these artifacts to PRs or send credentials through chat.
+
+The prior plan attempts stopped at the initial R2 read, before provisioning.
+Do not copy Player Character state or use `-migrate-state` for this new backend.
+If any successful consumer plan/apply or consumer state is discovered in the
+old bucket, stop and separately review its ownership and a locked state migration
+before proceeding; never treat changing the bucket as permission to recreate resources.
 
 Before each apply, save `terraform state pull` to a new encrypted,
 access-restricted off-checkout backup (except genuinely new empty state).
@@ -176,7 +187,7 @@ After review, merge and separate authorization to run a plan:
    master commit; type `PLAN` in `confirmation`. Check `free_quota_verified`
    only after confirming current organization Free capacity, no duplicate
    project and no paid upgrade; check `state_recovery_verified` only after
-   confirming the existing private bucket, native conditional locking and
+   confirming the dedicated private bucket, native conditional locking and
    independent recovery/operator access. Leave both apply-only inputs empty.
 2. The runner pins Terraform 1.14.0, checks out that SHA without saved Git
    credentials and uses the committed provider lockfile read-only. Plan/apply
@@ -229,10 +240,10 @@ the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
 operations through an approved protected operator path, never by dumping the
 captured state or rerunning apply automatically.
 
-Transfer uses the **existing private R2 bucket**, over verified HTTPS with R2
+Transfer uses the **dedicated private `game-of-life-terraform-state` R2 bucket**, over verified HTTPS with R2
 encryption at rest, under
 `game-of-life/hosted-development/ci/run-<id>-attempt-1/`.
-No new bucket/policy or shared-state mutation is performed. Objects are
+The runner does not create the bucket or modify policies or shared state. Objects are
 write-once using conditional PUT. The plan run stores `consumer.tfplan`,
 `manifest.json`, and before/planned-state recovery copies. Apply stores a
 before-state copy and an after-state copy even after a Terraform apply failure,
@@ -243,8 +254,8 @@ state or deleting local files. Missing state is accepted only on explicit `NoSuc
 permission/network failures are never treated as a fresh deployment.
 
 Normal R2 plan/state copies have **no claim of client-side encryption, independent backup storage or
-R2 object versioning**. Bucket-scoped credentials may also access provider
-state if R2 cannot constrain a prefix; keep them protected. Private/public
+R2 object versioning**. Bucket-scoped credentials can access all consumer
+objects in this dedicated bucket; keep them protected. Private/public
 bucket configuration and off-machine recovery must be verified before running.
 The additional copies are off-runner recovery, not a separate disaster-recovery
 domain. Preserve an independently protected backup/recovery arrangement before

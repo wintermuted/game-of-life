@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 export const workflowPath = '.github/workflows/hosted-infrastructure.yml';
 export const prefix = 'game-of-life/hosted-development';
-export const bucket = 'player-character-terraform-state';
+export const bucket = 'game-of-life-terraform-state';
 export const endpoint = 'https://a309a3b40a4ea0e79eb00215b827da37.r2.cloudflarestorage.com';
 export const projectName = 'game-of-life-hosted-dev';
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
