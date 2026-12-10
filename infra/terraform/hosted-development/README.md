@@ -218,6 +218,12 @@ Raw plans, state and provider stdout/stderr are never logged or published as
 plaintext GitHub artifacts. Only the encrypted emergency state envelope described
 below may become an artifact. CLI output is captured privately; failures expose only the
 phase/refusal, not raw diagnostics, tokens, API responses or generated passwords.
+R2 failures additionally expose allowlisted AWS error codes and fixed corrective
+hints, never the original stderr, request headers, credential values or object
+contents. A generic `400` suggests checking the R2 S3 credential pair and endpoint,
+but does not prove which is wrong. `AccessDenied` identifies authorization failure;
+`SignatureDoesNotMatch` points to signing/secret/endpoint configuration.
+Unknown errors remain redacted. Do not use AWS `--debug` in CI to bypass this boundary.
 Do not enable `TF_LOG`, HTTP/provider tracing or ambient Terraform overrides;
 the helper rejects logging/CLI/variable/workspace overrides. Inspect failed
 operations through an approved protected operator path, never by dumping the

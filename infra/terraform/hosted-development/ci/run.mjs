@@ -26,6 +26,7 @@ import {
   verifyPlan,
 } from './guards.mjs';
 import { preserveErroredState, recoveryKey } from './recovery.mjs';
+import { r2Diagnostic } from './diagnostics.mjs';
 
 const modulePath = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = process.env;
@@ -41,7 +42,7 @@ function command(program, args, label, cwd = directory) {
   });
   if (result.error || result.status !== 0)
     throw new Refusal(
-      `${label} failed; output was withheld because it may contain protected data. No automatic retry.`,
+      `${label} failed; output was withheld because it may contain protected data. No automatic retry.${program === 'aws' ? ` ${r2Diagnostic(result)}` : ''}`,
     );
   return result.stdout;
 }
@@ -106,7 +107,7 @@ function getObject(key, name, optional = false) {
   if (result.status !== 0 || result.error) {
     if (optional && result.status !== 0 && /\(NoSuchKey\)/.test(result.stderr ?? '')) return null;
     throw new Refusal(
-      'Protected R2 read failed; only explicit NoSuchKey may represent empty state.',
+      `Protected R2 read failed; only explicit NoSuchKey may represent empty state. ${r2Diagnostic(result)}`,
     );
   }
   return readFileSync(destination);
