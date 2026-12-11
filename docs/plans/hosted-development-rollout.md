@@ -13,7 +13,8 @@ through their vault, enter scoped secrets, review evidence and explicitly approv
 mutations. Local AWS, Terraform or database execution is not a rollout prerequisite.
 No new external vault integration is assumed.
 
-**Next implementation action:** add reviewed, guarded database-lifecycle CI.
+**Next gate:** review/validate the guarded database-lifecycle CI source, then
+explicitly dispatch read-only inventory preflight after merge.
 **Not ready for application deployment:** hosted schema, restricted LOGIN roles,
 provider enrollment, runtime bindings and real hosted acceptance are unverified.
 Do not rerun project creation to address these gaps.
@@ -53,14 +54,14 @@ flowchart LR
   CI -->|separate admin / migrator operations| Neon
 ```
 
-| Owner                                    | Resources / boundary                                                                                                                                                       |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Consumer Terraform                       | New `game-of-life-hosted-dev` Neon project, initial `hosted-development` branch, `game_of_life` database and `life_bootstrap` admin; project min/max 0.25 CU, Oregon, PG17 |
-| Consumer backend bootstrap               | Operator-created `game-of-life-terraform-state`; state key `game-of-life/hosted-development/terraform.tfstate`, native `.tflock`; not managed by the Neon module           |
-| Consumer database lifecycle CI (missing) | Fresh restricted roles, grants, separate LOGIN initialization, migrations and local database verification                                                                  |
-| Consumer release CI                      | Worker/native container at `https://game-of-life-development.wintermuted.workers.dev`; not SQL or Terraform                                                                |
-| Provider repository/owner                | Identity deployment, client issuance, grant allowlists, cleanup registration, deletion scheduler and provider credentials                                                  |
-| Operator                                 | Vault custody, secret entry, evidence review and operation-specific approval                                                                                               |
+| Owner                                                                   | Resources / boundary                                                                                                                                                       |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Consumer Terraform                                                      | New `game-of-life-hosted-dev` Neon project, initial `hosted-development` branch, `game_of_life` database and `life_bootstrap` admin; project min/max 0.25 CU, Oregon, PG17 |
+| Consumer backend bootstrap                                              | Operator-created `game-of-life-terraform-state`; state key `game-of-life/hosted-development/terraform.tfstate`, native `.tflock`; not managed by the Neon module           |
+| Consumer database lifecycle CI (source added; hosted execution pending) | Fresh restricted roles, grants, separate LOGIN initialization, migrations and consumer-local database verification                                                         |
+| Consumer release CI                                                     | Worker/native container at `https://game-of-life-development.wintermuted.workers.dev`; not SQL or Terraform                                                                |
+| Provider repository/owner                                               | Identity deployment, client issuance, grant allowlists, cleanup registration, deletion scheduler and provider credentials                                                  |
+| Operator                                                                | Vault custody, secret entry, evidence review and operation-specific approval                                                                                               |
 
 Never import, modify or migrate Player Character's project or state. The provider
 issuer is `https://player-character-hosted-development.wintermuted.workers.dev/api/auth`.
@@ -75,9 +76,10 @@ Statuses below describe capability, not a task execution history. Record actual
 run/source/config evidence when gates complete; do not mark a gate passed merely
 because its source or disposable tests passed.
 
-### A. Reconcile provisioned inventory
+### A. Reconcile provisioned inventory (source implemented; hosted run pending)
 
-Consumer owner adds/uses a read-only CI preflight to reconcile the successful
+Consumer owner uses the [database CI preflight](../../packages/server/docs/hosted-database.md)
+to reconcile the successful
 infrastructure operation with authoritative state and Neon inventory. Report only
 allowlisted nonsecret project/branch/database identifiers and direct/pooled hosts.
 Verify operation was apply, exact target ownership, no duplicate consumer project,
@@ -89,9 +91,11 @@ Stop on missing recorded ownership, unexpected resources or changed endpoints.
 Do not initialize fresh state, recreate resources or reset passwords automatically.
 Keep Terraform state/plan and provider responses protected.
 
-### B. Consumer database lifecycle CI (proposed PR)
+### B. Consumer database lifecycle CI (source implemented; hosted runs pending)
 
-Implement a manual master-only workflow and focused disposable regressions:
+The [manual master-only workflow](../../.github/workflows/hosted-database.yml)
+now has source for these separate operations, with focused guards and
+disposable PostgreSQL regressions. Review/CI and hosted execution are distinct:
 
 - Bind immutable reviewed source, explicit target project/branch/direct host,
   database and operation; require current owner authorization and explicit
@@ -123,8 +127,15 @@ Implement a manual master-only workflow and focused disposable regressions:
 
 Completion evidence: hosted target identifiers, source/run IDs, bootstrap and
 LOGIN operation disposition, migration version, role/grant checks and confirmed
-absence of privileged credentials in runtime configuration. This automation
-does not exist yet; current disposable database jobs are not a substitute.
+absence of privileged credentials in runtime configuration. No hosted database
+stage has been run by this implementation task; disposable jobs are not a
+substitute. The [operator contract](../../packages/server/docs/hosted-database.md)
+defines exact scoped inputs and the preflight digest/approval handoff.
+Successful `verify` alone publishes a one-day, allowlisted
+`hosted-database-evidence` report binding schema version 4 to source/run/target.
+Release must authenticate that report's workflow/run/artifact provenance and
+freshness separately; it is not evidence of earlier SQL-run ordering or provider
+readiness.
 
 ### C. Provider enrollment and lifecycle CI (provider-owned proposed PR)
 
@@ -217,17 +228,17 @@ Existing names below are source contracts; proposed names are deliberately
 unassigned until their workflow design is reviewed. Do not create speculative
 secrets or request all credentials at once.
 
-| Destination / consumer            | Inputs                                                                                                                        | Source / privilege / lifetime                                                                                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hosted-infrastructure` secrets   | `NEON_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                                                                  | Organization-authorized Neon creation key; dedicated-bucket R2 S3 pair; Terraform steps only; narrow/rotate through explicit operator flow                                      |
-| `hosted-infrastructure` variables | `NEON_ORG_ID`, `TERRAFORM_RECOVERY_PUBLIC_KEY`                                                                                | Approved org identifier and public RSA PEM; private recovery key stays in operator vault                                                                                        |
-| Proposed protected DB job inputs  | Exact target IDs/direct host/database; admin and independent migrator/runtime passwords; names/environment TBD                | Operator retrieves `life_bootstrap` credential through approved Neon/vault flow, never state/log recovery; CI lifecycle steps only; prefer separate DB environment if supported |
-| Migrator process                  | `GAME_OF_LIFE_RUNTIME=hosted`, `PG_TLS=require`, `PGHOST`, `PGDATABASE`, `MIGRATION_USER=life_migrator`, `MIGRATION_PASSWORD` | Direct endpoint; migrator owns its tables, never bootstrap membership; no runtime binding                                                                                       |
-| `hosted-development` variables    | `HOSTED_APPROVAL_REFERENCE`, `HOSTED_INPUTS_JSON`                                                                             | Actual recorded approval; exact public object below, validated by release helper                                                                                                |
-| `hosted-development` secrets      | `CLOUDFLARE_API_TOKEN`, `HOSTED_RUNTIME_SECRETS`                                                                              | Account-scoped deployment token and exact five-key runtime JSON below; release/preparation steps only                                                                           |
-| Provider-owned CI/vault           | Provider admin/migration/auth/runner secrets and issued client/cleanup handoff                                                | Separate repository custody; credentials never become ordinary artifacts or consumer runtime bindings                                                                           |
-| Provider-controlled isolation job | `CONSUMER_PGHOST`, `CONSUMER_PGPASSWORD`, `IDENTITY_PGHOST`, `IDENTITY_PGPASSWORD`                                            | Direct hosts and restricted runtime credentials only; short-lived step injection; no consumer release access to identity password                                               |
-| Hosted acceptance job (proposed)  | Dedicated test identity and permitted destructive-fixture scope; names TBD                                                    | Least privilege, operator-approved deletion, no production accounts; masked and no authenticated browser artifacts containing credentials/tokens                                |
+| Destination / consumer            | Inputs                                                                                                                                                                                                    | Source / privilege / lifetime                                                                                                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hosted-infrastructure` secrets   | `NEON_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`                                                                                                                                              | Organization-authorized Neon creation key; dedicated-bucket R2 S3 pair; Terraform steps only; narrow/rotate through explicit operator flow                                                                     |
+| `hosted-infrastructure` variables | `NEON_ORG_ID`, `TERRAFORM_RECOVERY_PUBLIC_KEY`                                                                                                                                                            | Approved org identifier and public RSA PEM; private recovery key stays in operator vault                                                                                                                       |
+| `hosted-database` CI inputs       | Fresh inventory target/digest; `HOSTED_DATABASE_APPROVAL_REFERENCE` variable; separate `HOSTED_DATABASE_ADMIN_PASSWORD`, `HOSTED_DATABASE_MIGRATION_PASSWORD`, `HOSTED_DATABASE_RUNTIME_PASSWORD` secrets | Operator retrieves `life_bootstrap` through approved Neon/vault flow; independently generates restricted-role passwords; only the selected stage receives required credentials; see database operator contract |
+| Migrator process                  | `GAME_OF_LIFE_RUNTIME=hosted`, `PG_TLS=require`, `PGHOST`, `PGDATABASE`, `MIGRATION_USER=life_migrator`, `MIGRATION_PASSWORD`                                                                             | Direct endpoint; migrator owns its tables, never bootstrap membership; no runtime binding                                                                                                                      |
+| `hosted-development` variables    | `HOSTED_APPROVAL_REFERENCE`, `HOSTED_INPUTS_JSON`                                                                                                                                                         | Actual recorded approval; exact public object below, validated by release helper                                                                                                                               |
+| `hosted-development` secrets      | `CLOUDFLARE_API_TOKEN`, `HOSTED_RUNTIME_SECRETS`                                                                                                                                                          | Account-scoped deployment token and exact five-key runtime JSON below; release/preparation steps only                                                                                                          |
+| Provider-owned CI/vault           | Provider admin/migration/auth/runner secrets and issued client/cleanup handoff                                                                                                                            | Separate repository custody; credentials never become ordinary artifacts or consumer runtime bindings                                                                                                          |
+| Provider-controlled isolation job | `CONSUMER_PGHOST`, `CONSUMER_PGPASSWORD`, `IDENTITY_PGHOST`, `IDENTITY_PGPASSWORD`                                                                                                                        | Direct hosts and restricted runtime credentials only; short-lived step injection; no consumer release access to identity password                                                                              |
+| Hosted acceptance job (proposed)  | Dedicated test identity and permitted destructive-fixture scope; names TBD                                                                                                                                | Least privilege, operator-approved deletion, no production accounts; masked and no authenticated browser artifacts containing credentials/tokens                                                               |
 
 `HOSTED_INPUTS_JSON` is a variable, with exactly `{accountId, workerName, life}`.
 The `life` object contains `GAME_OF_LIFE_ORIGIN`, `GAME_OF_LIFE_ISSUER`,

@@ -11,7 +11,7 @@ Source review is **not permission to dispatch another operation**.
 
 The [canonical end-to-end rollout plan](../../../docs/plans/hosted-development-rollout.md)
 and [companion ADRs](../../../docs/adr/README.md) distinguish infrastructure from
-missing hosted database/enrollment CI, runtime configuration, deployment and
+hosted database CI source, missing provider enrollment CI, runtime configuration, deployment and
 authenticated acceptance. All repeatable operations belong in CI; manual
 operator responsibilities are vault custody, scoped secret entry, evidence
 review and explicit approval. This module does not bootstrap SQL or release
@@ -366,6 +366,11 @@ not proof that an organization limit or billing constraint cannot be exceeded.
 Hourly provider cleanup is a separate provider release, not changed here.
 Warn before likely exceedance.
 
+For the already recorded successful apply, start with the separately dispatched
+[read-only database preflight](../../../packages/server/docs/hosted-database.md),
+not steps 1-5 again. It reconciles the original apply snapshot, current state
+and live Neon metadata without SQL or password lookup.
+
 1. Verify state is new/empty and no manual duplicate project exists. Confirm
    the organization ID, Free capacity, R2 access/locking/recovery and operator.
 2. CI checks formatting, backend-disabled readonly-lock provider init,
@@ -388,17 +393,20 @@ Warn before likely exceedance.
 6. Newly created database defaults include PUBLIC CONNECT. Keep it empty,
    unexposed and application credentials unissued until SQL bootstrap.
    Securely recover the new `life_bootstrap` credential into the vault, never
-   output/state/source. Connect to the **new direct endpoint** as this admin.
-7. Run `packages/server/sql/bootstrap-hosted.sql` with
-   `consumer_db=game_of_life`, then `verify-hosted-isolation.sql` with the same
-   variable. It proves local role/ACL restrictions and absence of identity
+   output/state/source. Enter it only into the separately approved
+   `hosted-database` environment, never runtime inputs.
+7. Review the database preflight target digest and dispatch the separate
+   database CI `bootstrap` stage. It runs `bootstrap-hosted.sql` and
+   `verify-hosted-isolation.sql` atomically with `consumer_db=game_of_life`.
+   It proves local role/ACL restrictions and absence of identity
    resources, not cross-project connectivity. It does not query nonexistent
    identity roles/databases as if both projects shared one cluster.
-8. Initialize independent role passwords/LOGIN through the operator/vault.
-   Run migrations 1-4 using new direct TLS endpoint,
-   `MIGRATION_USER=life_migrator`, its separate password, hosted mode and
-   `PG_TLS=require`; no Terraform provisioner.
-9. An approved operator temporarily supplies `CONSUMER_PGHOST` /
+8. Vault-generate independent role passwords and enter the scoped CI secrets.
+   Separately dispatch `initialize-login`, then `migrate`, then read-only
+   `verify`, binding the reviewed source/digest and actual approval each time.
+   Migration uses the direct TLS endpoint as `life_migrator`; no Terraform
+   provisioner, automatic password rotation or startup SQL.
+9. A provider-controlled coordinated CI job temporarily receives `CONSUMER_PGHOST` /
    `CONSUMER_PGPASSWORD` and `IDENTITY_PGHOST` / `IDENTITY_PGPASSWORD` to
    `packages/server/scripts/verify-hosted-projects.ts`. These are distinct
    **direct** endpoints and existing runtime passwords only, not admin or
@@ -407,7 +415,8 @@ Warn before likely exceedance.
    foreign directions. Network/DNS/TLS/database-missing errors never count as
    successful isolation. It forces verified TLS/channel binding and logs no
    passwords or connection strings. Clear the temporary identity credential
-   afterwards; never persist it in consumer CI/Worker configuration.
+   afterwards; never persist it in consumer release/Worker configuration.
+   This provider-owned job/handoff remains a separate implementation gate.
 10. Check runtime DDL denial/migration 4, recoverable storage/role secrets,
     provider enrollment/lifecycle rollout and the protected manual release
     inputs. Replace old shared endpoint values with actual new project hosts.
