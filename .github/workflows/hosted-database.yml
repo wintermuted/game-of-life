@@ -98,3 +98,12 @@ jobs:
           HOSTED_DATABASE_MIGRATION_PASSWORD: ${{ (inputs.operation == 'initialize-login' || inputs.operation == 'migrate') && secrets.HOSTED_DATABASE_MIGRATION_PASSWORD || '' }}
           HOSTED_DATABASE_RUNTIME_PASSWORD: ${{ (inputs.operation == 'initialize-login' || inputs.operation == 'verify') && secrets.HOSTED_DATABASE_RUNTIME_PASSWORD || '' }}
         run: node infra/terraform/hosted-development/database/run.mjs database
+      - name: Publish only nonsecret verified database readiness evidence
+        if: success() && inputs.operation == 'verify'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-database-evidence
+          path: ${{ runner.temp }}/hosted-database-evidence/evidence.json
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: false

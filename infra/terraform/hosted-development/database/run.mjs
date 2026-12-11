@@ -1,5 +1,6 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { Refusal } from '../ci/guards.mjs';
 import { dispatchContext, requireCondition, targetDigest } from './guards.mjs';
 import { freshAuthority, inventory } from './inventory.mjs';
@@ -95,6 +96,42 @@ async function main() {
       'Read-only database inspection returned an unrecognized disposition; output withheld.',
     );
     disposition = `Read-only inspection: roles \`${report.roles}\`; migration metadata \`${report.migrations}\`. This is not a grant/readiness verification or authorization to repair.`;
+  }
+  if (inputs.operation === 'verify') {
+    const publicTarget = {
+      projectId: target.projectId,
+      branchId: target.branchId,
+      directHost: target.directHost,
+      pooledHost: target.pooledHost,
+      database: target.database,
+      organization: target.organization,
+      infrastructureRun: target.infrastructureRun,
+      infrastructureSource: target.infrastructureSource,
+      source: target.source,
+      stateDigest: target.stateDigest,
+    };
+    requireCondition(
+      targetDigest(publicTarget) === inputs.target_sha256,
+      'Readiness evidence target contains unreviewed fields. Stop for reconciliation.',
+    );
+    const directory = join(env.RUNNER_TEMP, 'hosted-database-evidence');
+    mkdirSync(directory);
+    writeFileSync(
+      join(directory, 'evidence.json'),
+      JSON.stringify({
+        version: 1,
+        kind: 'database',
+        repository: 'wintermuted/game-of-life',
+        workflow: '.github/workflows/hosted-database.yml',
+        sourceSha: env.GITHUB_SHA,
+        runId: env.GITHUB_RUN_ID,
+        runAttempt: 1,
+        targetSha256: inputs.target_sha256,
+        target: publicTarget,
+        schemaVersion: 4,
+      }),
+      { flag: 'wx', mode: 0o600 },
+    );
   }
   appendFileSync(
     env.GITHUB_STEP_SUMMARY,

@@ -131,6 +131,11 @@ absence of privileged credentials in runtime configuration. No hosted database
 stage has been run by this implementation task; disposable jobs are not a
 substitute. The [operator contract](../../packages/server/docs/hosted-database.md)
 defines exact scoped inputs and the preflight digest/approval handoff.
+Successful `verify` alone publishes a one-day, allowlisted
+`hosted-database-evidence` report binding schema version 4 to source/run/target.
+Release must authenticate that report's workflow/run/artifact provenance and
+freshness separately; it is not evidence of earlier SQL-run ordering or provider
+readiness.
 
 ### C. Provider enrollment and lifecycle CI (provider-owned proposed PR)
 

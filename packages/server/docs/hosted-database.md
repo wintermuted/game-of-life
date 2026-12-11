@@ -77,7 +77,7 @@ custody requires a separately approved retrieval/reset decision, not recreation.
 Dependencies install before credential injection. Only each selected stage's
 passwords enter its process; GitHub, R2 and Neon API credentials do not enter the
 SQL/migration child. The application runtime bundle receives none of the admin
-or migration credentials. No authenticated artifacts or secret outputs exist.
+or migration credentials. No credential-bearing artifacts or secret outputs exist.
 
 ## Separately dispatched database stages
 
@@ -116,6 +116,29 @@ stage, never passwords, raw SQL/provider responses or state. `verify` is local
 consumer database evidence only. Cross-project authentication denial remains
 a provider-controlled coordinated gate; the provider password must not be
 copied into this environment or consumer release.
+
+## Nonsecret readiness evidence
+
+Only a successful `verify` operation publishes the fixed
+`hosted-database-evidence` artifact containing one `evidence.json`, retained for
+one day without overwrite. Failed verification and every other operation publish
+no database evidence artifact. The file is generated from allowlisted inventory
+fields after the restricted runtime's TLS schema/grant check succeeds; it never
+contains SQL output, credentials, raw state or provider responses.
+
+The strict version-1 report contains `version`, `kind` (`database`), `repository`,
+`workflow`, `sourceSha`, `runId`, `runAttempt` (1), `targetSha256`, `target` and
+`schemaVersion` (4). The target contains, in canonical digest order, `projectId`,
+`branchId`, `directHost`, `pooledHost`, `database`, `organization`,
+`infrastructureRun`, `infrastructureSource`, `source` and `stateDigest`.
+The digest is SHA-256 of that target's JSON representation.
+
+The report alone is not approval or authenticated provenance. A release consumer
+must authenticate its canonical GitHub workflow/run/artifact identity, immutable
+source, successful first attempt, freshness and exact reviewed target. A new
+source requires new preflight and verification. Consuming these checks remains
+the separate release-evidence gate; this report proves neither earlier SQL-run
+ordering nor provider enrollment, cross-project isolation or hosted acceptance.
 
 ## Failures and remaining gates
 

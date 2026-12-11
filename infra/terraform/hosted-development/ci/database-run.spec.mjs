@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { workflowPath } from '../database/guards.mjs';
+import { targetDigest, workflowPath } from '../database/guards.mjs';
 import { infrastructureRun, inventoryFixture, source, stateFixture } from './database-fixture.mjs';
 
 test('real database entry point keeps preflight read-only, binds mutations and isolates credential scopes', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'life-database-fixture-'));
+  const evidenceDirectory = join(root, 'hosted-database-evidence');
+  const evidencePath = join(evidenceDirectory, 'evidence.json');
   const savedEnv = { ...process.env };
   const savedArgv = [...process.argv];
   const savedExitCode = process.exitCode;
@@ -151,6 +153,7 @@ test('real database entry point keeps preflight read-only, binds mutations and i
     assert.match(digest, /^[a-f0-9]{64}$/);
     assert.equal(outputs.includes('password'), false);
     assert.match(readFileSync(preflight.summary, 'utf8'), /No database connection/);
+    assert.equal(existsSync(evidencePath), false);
     assert.equal(
       readdirSync(root).some((name) => name.startsWith('life-db-inventory-')),
       false,
@@ -178,6 +181,28 @@ test('real database entry point keeps preflight read-only, binds mutations and i
           .sort(),
         secrets.sort(),
       );
+      if (operation === 'verify') {
+        const evidence = readFileSync(evidencePath, 'utf8');
+        assert.deepStrictEqual(JSON.parse(evidence), {
+          version: 1,
+          kind: 'database',
+          repository: 'wintermuted/game-of-life',
+          workflow: workflowPath,
+          sourceSha: source,
+          runId: '101',
+          runAttempt: 1,
+          targetSha256: digest,
+          target,
+          schemaVersion: 4,
+        });
+        assert.deepStrictEqual(readdirSync(evidenceDirectory), ['evidence.json']);
+        assert.equal(/protected-|password|must not escape/.test(evidence), false);
+        assert.equal((await dispatch('database', 'verify')).code, 1);
+        assert.equal(readFileSync(evidencePath, 'utf8'), evidence);
+        rmSync(evidenceDirectory, { recursive: true });
+      } else {
+        assert.equal(existsSync(evidencePath), false);
+      }
     }
     const before = calls.length;
     assert.equal(
@@ -197,6 +222,13 @@ test('real database entry point keeps preflight read-only, binds mutations and i
     failedRead = false;
     failedDatabase = true;
     assert.equal((await dispatch('database', 'migrate')).code, 1);
+    assert.equal((await dispatch('database', 'verify')).code, 1);
+    assert.equal(existsSync(evidencePath), false);
+    failedDatabase = false;
+    target = { ...target, unreviewed_password: 'protected-extra' };
+    digest = targetDigest(target);
+    assert.equal((await dispatch('database', 'verify')).code, 1);
+    assert.equal(existsSync(evidencePath), false);
     assert.equal(
       messages.some((message) => /protected-|raw protected|must not escape/.test(message)),
       false,

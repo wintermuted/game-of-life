@@ -29,12 +29,25 @@ test('database workflow has no automatic trigger or ambient SQL credentials and 
   assert.match(credentialStep.env.HOSTED_DATABASE_ADMIN_PASSWORD, /bootstrap.*initialize-login/);
   assert.match(credentialStep.env.HOSTED_DATABASE_MIGRATION_PASSWORD, /initialize-login.*migrate/);
   assert.match(credentialStep.env.HOSTED_DATABASE_RUNTIME_PASSWORD, /initialize-login.*verify/);
+  const uploads = Object.values(workflow.jobs).flatMap((job) =>
+    job.steps.filter((step) => step.uses?.startsWith('actions/upload-artifact@')),
+  );
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0].uses, 'actions/upload-artifact@v4');
+  assert.equal(uploads[0].if, "success() && inputs.operation == 'verify'");
+  assert.deepStrictEqual(uploads[0].with, {
+    name: 'hosted-database-evidence',
+    path: '${{ runner.temp }}/hosted-database-evidence/evidence.json',
+    'if-no-files-found': 'error',
+    'retention-days': 1,
+    overwrite: false,
+  });
+  assert.ok(steps.indexOf(uploads[0]) > steps.indexOf(credentialStep));
+  assert.equal(uploads[0].env, undefined);
   for (const job of Object.values(workflow.jobs)) {
     assert.equal(job.env, undefined);
     assert.equal(
-      job.steps.some((step) =>
-        /upload-artifact|wrangler|terraform apply/.test(step.uses ?? step.run ?? ''),
-      ),
+      job.steps.some((step) => /wrangler|terraform apply/.test(step.uses ?? step.run ?? '')),
       false,
     );
   }
