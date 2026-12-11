@@ -284,10 +284,12 @@ jobs:
       - name: Prepare strict public inputs and private runner secret file
         env:
           HOSTED_RUNTIME_SECRETS: ${{ secrets.HOSTED_RUNTIME_SECRETS }}
+          PROVIDER_EVIDENCE_READ_TOKEN: ${{ secrets.PROVIDER_EVIDENCE_READ_TOKEN }}
         run: node --import tsx packages/server/scripts/prepare-hosted.ts
       - name: Deploy reviewed image through pinned Wrangler
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROVIDER_EVIDENCE_READ_TOKEN: ${{ secrets.PROVIDER_EVIDENCE_READ_TOKEN }}
         run: node --import tsx packages/server/scripts/deploy-hosted.ts
       - name: Verify anonymous HTTPS readiness (not authenticated acceptance)
         run: node --import tsx packages/server/scripts/verify-hosted.ts

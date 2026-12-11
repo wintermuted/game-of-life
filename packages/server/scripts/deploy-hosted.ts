@@ -48,13 +48,16 @@ if (
   throw new Error('Prepared release does not match the reviewed template and immutable CI source.');
 const require = createRequire(new URL('../cloudflare/package.json', import.meta.url));
 const wrangler = resolve(dirname(require.resolve('wrangler/package.json')), 'bin', 'wrangler.js');
+const deploymentEnvironment = { ...process.env };
+delete deploymentEnvironment.GH_TOKEN;
+delete deploymentEnvironment.PROVIDER_EVIDENCE_READ_TOKEN;
 const result = spawnSync(
   process.execPath,
   [wrangler, 'deploy', '--config', fileURLToPath(configUrl), '--secrets-file', secretPath],
   {
     stdio: 'inherit',
     env: {
-      ...process.env,
+      ...deploymentEnvironment,
       CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false',
       WRANGLER_SEND_METRICS: 'false',
     },

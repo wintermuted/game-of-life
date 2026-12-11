@@ -23,6 +23,7 @@ test('legacy readiness booleans cannot bypass authenticated evidence in either r
             RUNNER_TEMP: directory,
             GITHUB_EVENT_PATH: eventPath,
             GH_TOKEN: '',
+            PROVIDER_EVIDENCE_READ_TOKEN: '',
             GITHUB_TOKEN: '',
             MIGRATION_VERIFIED: 'true',
             REQUESTED_APPROVAL_REFERENCE: env.HOSTED_APPROVAL_REFERENCE,
@@ -33,7 +34,7 @@ test('legacy readiness booleans cannot bypass authenticated evidence in either r
         },
       );
       assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /scoped GitHub metadata token is required/);
+      assert.match(result.stderr, /scoped GitHub metadata tokens are required/);
       assert.ok(!existsSync(join(directory, 'life-runtime-secrets.json')));
     }
   } finally {
@@ -56,6 +57,7 @@ test('release workflow retains environment protection and scopes credentials out
   assert.doesNotMatch(workflow, /migration_isolation_enrollment_verified|MIGRATION_VERIFIED/);
   assert.equal((release.match(/secrets\.HOSTED_RUNTIME_SECRETS/g) ?? []).length, 1);
   assert.equal((release.match(/secrets\.CLOUDFLARE_API_TOKEN/g) ?? []).length, 1);
+  assert.equal((release.match(/secrets\.PROVIDER_EVIDENCE_READ_TOKEN/g) ?? []).length, 2);
   assert.doesNotMatch(release, /secrets\.(?:IDENTITY|NEON|AWS|HOSTED_DATABASE)/);
   const preparation = readFileSync(new URL('../prepare-hosted.ts', import.meta.url), 'utf8');
   const deployment = readFileSync(new URL('../deploy-hosted.ts', import.meta.url), 'utf8');

@@ -321,12 +321,13 @@ Do not populate the approval variable while approval is pending.
 
 Protected environment inputs:
 
-| Binding                     | Type     | Contents                                                                                     |
-| --------------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `HOSTED_APPROVAL_REFERENCE` | Variable | Existing operator-recorded spending/account approval                                         |
-| `HOSTED_INPUTS_JSON`        | Variable | `{accountId, workerName, life}` with exact target and the six public runtime keys above      |
-| `HOSTED_RUNTIME_SECRETS`    | Secret   | JSON object with exactly the five consumer secrets above                                     |
-| `CLOUDFLARE_API_TOKEN`      | Secret   | Approved account-scoped Worker/Containers deployment token, no identity/database credentials |
+| Binding                        | Type     | Contents                                                                                     |
+| ------------------------------ | -------- | -------------------------------------------------------------------------------------------- |
+| `HOSTED_APPROVAL_REFERENCE`    | Variable | Existing operator-recorded spending/account approval                                         |
+| `HOSTED_INPUTS_JSON`           | Variable | `{accountId, workerName, life}` with exact target and the six public runtime keys above      |
+| `HOSTED_RUNTIME_SECRETS`       | Secret   | JSON object with exactly the five consumer secrets above                                     |
+| `CLOUDFLARE_API_TOKEN`         | Secret   | Approved account-scoped Worker/Containers deployment token, no identity/database credentials |
+| `PROVIDER_EVIDENCE_READ_TOKEN` | Secret   | Dedicated provider-repository read-only GitHub evidence credential; never a runtime secret   |
 
 Use the real issued client ID, pooled Neon host, isolated database and
 `life_runtime`; placeholders cannot be deployed safely. No migrator password

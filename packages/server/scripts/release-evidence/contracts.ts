@@ -31,7 +31,7 @@ export function parseJson(text: string): unknown {
 export function exact(value: unknown, keys: string[]): Record<string, unknown> {
   const result = object(value);
   requireEvidence(
-    Object.keys(result).sort().join(',') === [...keys].sort().join(','),
+    Object.keys(result).length === keys.length && keys.every((key) => Object.hasOwn(result, key)),
     'Evidence has missing or unrecognized fields.',
   );
   return result;
@@ -232,6 +232,7 @@ export function verifyRun(
   expected: EvidenceOrigin,
   branch: string,
   now: number,
+  fresh = true,
 ): Record<string, unknown> {
   const run = object(value);
   const workflow = object(workflowValue);
@@ -262,7 +263,7 @@ export function verifyRun(
       Number.isFinite(created) &&
       created <= updated &&
       updated <= now &&
-      now - created <= freshnessMilliseconds,
+      (!fresh || now - created <= freshnessMilliseconds),
     'Canonical workflow identity, successful first attempt, authorized dispatch or freshness failed.',
   );
   return run;

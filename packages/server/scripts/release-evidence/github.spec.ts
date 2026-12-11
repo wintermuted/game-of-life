@@ -11,7 +11,12 @@ function fetcher(routes: Map<string, unknown>): typeof fetch {
     const url = new URL(String(input));
     assert.equal(url.origin, 'https://api.github.com');
     assert.equal(options?.redirect, 'manual');
-    assert.equal(new Headers(options?.headers).get('authorization'), 'Bearer test-metadata-token');
+    assert.equal(
+      new Headers(options?.headers).get('authorization'),
+      url.pathname.startsWith(`/repos/${providerRepository}/`)
+        ? 'Bearer test-provider-token'
+        : 'Bearer test-consumer-token',
+    );
     const value = routes.get(url.pathname + url.search);
     if (value instanceof Response) return value;
     if (value instanceof Error) throw value;
@@ -21,7 +26,11 @@ function fetcher(routes: Map<string, unknown>): typeof fetch {
 }
 
 function client(routes: Map<string, unknown>): EvidenceGitHub {
-  return new EvidenceGitHub('test-metadata-token', fetcher(routes), now);
+  return new EvidenceGitHub(
+    { consumer: 'test-consumer-token', provider: 'test-provider-token' },
+    fetcher(routes),
+    now,
+  );
 }
 const databaseArtifacts = `/repos/${consumerRepository}/actions/runs/21/artifacts?per_page=100`;
 
@@ -161,7 +170,11 @@ test('API-issued signed HTTPS artifact download never receives the GitHub bearer
       }
       return apiFetch(input, options);
     };
-    const github = new EvidenceGitHub('test-metadata-token', downloader, now);
+    const github = new EvidenceGitHub(
+      { consumer: 'test-consumer-token', provider: 'test-provider-token' },
+      downloader,
+      now,
+    );
     if (location.startsWith('https:')) {
       await github.report(database, 'master', 'hosted-database-evidence');
       assert.equal(storageReads, 1);
@@ -170,6 +183,53 @@ test('API-issued signed HTTPS artifact download never receives the GitHub bearer
       assert.equal(storageReads, 0);
     }
   }
+});
+
+test('both scoped GitHub credentials are required without falling back across repository boundaries', (): void => {
+  for (const tokens of [
+    { consumer: 'test-consumer-token', provider: '' },
+    { consumer: '', provider: 'test-provider-token' },
+  ])
+    assert.throws(() => new EvidenceGitHub(tokens), /scoped GitHub metadata tokens are required/);
+});
+
+test('a provider deployment rerun between initial verification and final sweep blocks release', async (): Promise<void> => {
+  for (const override of [
+    { run_attempt: 2 },
+    { run_attempt: 2, status: 'in_progress', conclusion: null },
+  ]) {
+    const routes = apiFixture();
+    const apiFetch = fetcher(routes);
+    const path = `/repos/${providerRepository}/actions/runs/24`;
+    let reads = 0;
+    const racingFetch: typeof fetch = async (input, options): Promise<Response> => {
+      if (new URL(String(input)).pathname === path && ++reads === 2)
+        routes.set(path, { ...object(routes.get(path)), ...override });
+      return apiFetch(input, options);
+    };
+    const github = new EvidenceGitHub(
+      { consumer: 'test-consumer-token', provider: 'test-provider-token' },
+      racingFetch,
+      now,
+    );
+    await assert.rejects(verifyRequest(env, request, github), /successful first attempt/);
+    assert.equal(reads, 2);
+  }
+});
+
+test('historical deployment freshness is exempt even after long approvals, but real-clock timestamps remain valid', async (): Promise<void> => {
+  const path = `/repos/${providerRepository}/actions/runs/24`;
+  const jobsPath = `/repos/${providerRepository}/actions/runs/24/attempts/1/jobs?per_page=100`;
+  const routes = apiFixture();
+  const deployment = object(routes.get(path));
+  routes.set(path, { ...deployment, created_at: new Date(now - 9 * 86400000).toISOString() });
+  const jobs = object(routes.get(jobsPath)).jobs as Record<string, unknown>[];
+  jobs[0].started_at = new Date(now - 8 * 86400000).toISOString();
+  await verifyRequest(env, request, client(routes));
+  routes.set(path, { ...object(routes.get(path)), updated_at: new Date(now + 1).toISOString() });
+  await assert.rejects(verifyRequest(env, request, client(routes)));
+  routes.set(path, { ...deployment, created_at: new Date(now).toISOString() });
+  await assert.rejects(verifyRequest(env, request, client(routes)));
 });
 
 test('a provider report uploaded by an otherwise successful run cannot fabricate missing isolation results', async (): Promise<void> => {

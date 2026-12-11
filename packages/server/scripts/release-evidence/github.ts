@@ -5,28 +5,41 @@ import {
   requireEvidence,
   sha256,
   verifyRun,
+  consumerRepository,
+  providerRepository,
   type EvidenceOrigin,
 } from './contracts.js';
 
 export class EvidenceGitHub {
   constructor(
-    private readonly token: string,
+    private readonly tokens: { consumer: string; provider: string },
     private readonly fetcher: typeof fetch = fetch,
     private readonly testTime?: number,
   ) {
-    requireEvidence(Boolean(token), 'A scoped GitHub metadata token is required.');
+    requireEvidence(
+      Boolean(tokens.consumer) && Boolean(tokens.provider),
+      'Consumer and provider-scoped GitHub metadata tokens are required.',
+    );
   }
 
   private get now(): number {
     return this.testTime ?? Date.now();
   }
 
-  private async request(url: string, authenticated: boolean): Promise<Response> {
+  private credential(repository: string): string {
+    requireEvidence(
+      repository === consumerRepository || repository === providerRepository,
+      'Only canonical repository credentials are permitted.',
+    );
+    return repository === consumerRepository ? this.tokens.consumer : this.tokens.provider;
+  }
+
+  private async request(url: string, token?: string): Promise<Response> {
     try {
       return await this.fetcher(url, {
-        headers: authenticated
+        headers: token
           ? {
-              Authorization: `Bearer ${this.token}`,
+              Authorization: `Bearer ${token}`,
               Accept: 'application/vnd.github+json',
               'X-GitHub-Api-Version': '2022-11-28',
             }
@@ -62,7 +75,10 @@ export class EvidenceGitHub {
         !path.includes('..'),
       'Only canonical repository metadata is permitted.',
     );
-    const response = await this.request(`https://api.github.com/repos/${repository}/${path}`, true);
+    const response = await this.request(
+      `https://api.github.com/repos/${repository}/${path}`,
+      this.credential(repository),
+    );
     return parseJson((await this.bytes(response, 1024 * 1024)).toString('utf8'));
   }
 
@@ -99,10 +115,7 @@ export class EvidenceGitHub {
         `actions/workflows/${encodeURIComponent(expected.workflow.split('/').at(-1) ?? '')}`,
       ),
     ]);
-    // Historical provider deployment is still source-bound; enrollment/isolation must be fresh.
-    const timestamp = fresh ? this.now : Date.parse(String(object(run).updated_at));
-    requireEvidence(timestamp <= this.now, 'Future-dated deployment evidence is invalid.');
-    const checked = verifyRun(run, workflow, expected, branch, timestamp);
+    const checked = verifyRun(run, workflow, expected, branch, this.now, fresh);
     await this.authority(expected.repository, checked.actor);
     return checked;
   }
@@ -142,7 +155,7 @@ export class EvidenceGitHub {
     );
     const download = await this.request(
       `https://api.github.com/repos/${expected.repository}/actions/artifacts/${artifact.id}/zip`,
-      true,
+      this.credential(expected.repository),
     );
     let response = download;
     if (download.status === 302) {
@@ -155,7 +168,7 @@ export class EvidenceGitHub {
         'Artifact redirect must be an authenticated API-issued HTTPS URL.',
       );
       // The signed storage URL never receives the GitHub bearer token.
-      response = await this.request(location.href, false);
+      response = await this.request(location.href);
     }
     const bytes = await this.bytes(response, 65536);
     requireEvidence(

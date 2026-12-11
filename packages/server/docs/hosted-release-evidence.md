@@ -23,6 +23,15 @@ The existing `hosted-development` environment retains
 unchanged. No provider runtime, administrator, migration or deletion-runner
 credential belongs in consumer deployment secrets.
 
+Add the protected `hosted-development` secret `PROVIDER_EVIDENCE_READ_TOKEN`:
+a dedicated wintermuted-authorized read-only GitHub credential restricted to
+`wintermuted/player-character`, with Actions/Contents/Metadata read access for
+workflow runs, artifact downloads and collaborator-permission lookups. This is
+GitHub evidence access only, never provider runtime/database access; do not
+reuse a runtime credential or widen the existing Contents-only E2E token.
+Provision it separately through approved credential custody; missing or
+insufficient access blocks release.
+
 An authorized human explicitly dispatches **one new first attempt** on current
 `master`, with:
 
@@ -52,8 +61,13 @@ the storage key as part of release.
 
 ## What authentication verifies
 
-The runner uses its scoped GitHub token with `contents: read` and `actions: read`.
-Provider metadata must also be readable through the authorized GitHub API.
+Consumer requests use the runner's repository-scoped GitHub job token with
+`contents: read` and `actions: read`. All provider requests, including runs,
+artifacts, deployment jobs and collaborator permissions, use only
+`PROVIDER_EVIDENCE_READ_TOKEN`; neither credential falls back to the other.
+The provider credential is injected only into preparation/deployment verification
+steps, never dependency installation or anonymous checks, and is never included
+in public config or the five-secret runtime bundle.
 Inaccessibility, missing permissions, expired artifacts, rate limits, network or
 TLS failures block release. Do not copy a provider runtime credential to bypass
 a metadata-access failure.

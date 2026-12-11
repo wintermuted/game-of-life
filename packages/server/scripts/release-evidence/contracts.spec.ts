@@ -83,6 +83,11 @@ test('provider evidence requires actual probe claims, exact enrollment and separ
     { attestations: { consumerDatabaseIsolationVerified: true } },
     {
       attestations: {
+        'credentialHandoffVerified,credentialIsolationVerified,lifecycleMigrationAndGrantsVerified': true,
+      },
+    },
+    {
+      attestations: {
         credentialIsolationVerified: true,
         lifecycleMigrationAndGrantsVerified: true,
         credentialHandoffVerified: false,

@@ -64,7 +64,14 @@ export async function verifyReleaseEvidence(env: NodeJS.ProcessEnv = process.env
     'CI preparation requires the protected master CI release runner.',
   );
   const request = releaseContext(env, parseJson(await readFile(env.GITHUB_EVENT_PATH, 'utf8')));
-  await verifyRequest(env, request, new EvidenceGitHub(env.GH_TOKEN ?? ''));
+  await verifyRequest(
+    env,
+    request,
+    new EvidenceGitHub({
+      consumer: env.GH_TOKEN ?? '',
+      provider: env.PROVIDER_EVIDENCE_READ_TOKEN ?? '',
+    }),
+  );
   requireEvidence(
     env.GITHUB_STEP_SUMMARY,
     'Release evidence requires the runner summary destination.',
@@ -150,27 +157,21 @@ export async function verifyRequest(
     deploymentRun !== request.providerRunId,
     'Enrollment is not a provider deployment.',
   );
-  await github.providerDeployment({
+  const deployment = {
     repository: providerRepository,
     workflow: '.github/workflows/hosted-preparation.yml',
     sourceSha: request.providerSha,
     runId: deploymentRun,
-  });
+  };
+  await github.providerDeployment(deployment);
   // Recheck after downloads: a rerun or advancing master invalidates the release authorization.
   await Promise.all([
     github.successfulRun(database, 'master'),
     github.successfulRun(provider, 'main'),
+    github.successfulRun(deployment, 'main', false),
     github.latestDispatch(database, 'master'),
     github.latestDispatch(provider, 'main'),
-    github.latestDispatch(
-      {
-        repository: providerRepository,
-        workflow: '.github/workflows/hosted-preparation.yml',
-        sourceSha: request.providerSha,
-        runId: deploymentRun,
-      },
-      'main',
-    ),
+    github.latestDispatch(deployment, 'main'),
   ]);
   const master = object(await github.metadata(consumerRepository, 'git/ref/heads/master'));
   requireEvidence(
