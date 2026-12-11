@@ -139,7 +139,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE life_bootstrap LOGIN CREATEROLE PASSWORD 'disposable-bootstrap-only'" \
             -c 'ALTER DATABASE game_of_life OWNER TO life_bootstrap' \
-            -c 'ALTER SCHEMA public OWNER TO life_bootstrap'
+            -c 'ALTER SCHEMA public OWNER TO life_bootstrap' \
+            -c 'ALTER DEFAULT PRIVILEGES FOR ROLE bootstrap IN SCHEMA public GRANT ALL ON TABLES TO life_bootstrap' \
+            -c 'ALTER DEFAULT PRIVILEGES FOR ROLE bootstrap IN SCHEMA public GRANT ALL ON SEQUENCES TO life_bootstrap'
+          test "$(psql -Atc "SELECT count(*) FROM pg_default_acl WHERE defaclnamespace = 'public'::regnamespace")" = 2
           export PGUSER=life_bootstrap PGPASSWORD=disposable-bootstrap-only
           for fixture in table function procedure type; do
             case "$fixture" in
@@ -165,6 +168,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -c "$drop"
           done
           psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql
+          test "$(psql -Atc "SELECT count(*) FROM pg_default_acl WHERE defaclnamespace = 'public'::regnamespace")" = 2
           if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
             echo 'Bootstrap incorrectly adopted existing roles.'
             exit 1

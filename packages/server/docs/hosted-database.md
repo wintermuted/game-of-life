@@ -116,6 +116,12 @@ source/target-bound release evidence remains a separate rollout gate.
 
 Bootstrap refuses existing roles or any object belonging to the public schema,
 including routines and standalone types; it does not adopt partial setup.
+Schema-scoped default-privilege records (`pg_default_acl`) are metadata, not
+existing application objects, and do not make an otherwise empty schema nonempty.
+Neon may preconfigure these for its administrative role. Bootstrap preserves
+them; defaults are specific to the role creating future objects, so the existing
+administrator's defaults do not apply to tables created by fresh `life_migrator`.
+The separate role and exact runtime-grant checks remain required.
 Readiness rejects PostgreSQL 17 `MAINTAIN` and table/column grant options as well
 as unexpected ordinary privileges. LOGIN is initialization, **not rotation**: already enabled or
 mixed LOGIN states fail before credentials change. Only salted SCRAM verifiers,
