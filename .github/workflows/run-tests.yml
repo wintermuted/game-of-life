@@ -121,6 +121,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.hosted == 'true' || needs.changes.outputs.terraform == 'true' || needs.changes.outputs.database == 'true'
     uses: ./.github/workflows/server-identity.yml
+    permissions:
+      contents: read
+      actions: read
     with:
       server: ${{ needs.changes.outputs.server == 'true' }}
       hosted: ${{ needs.changes.outputs.hosted == 'true' }}
