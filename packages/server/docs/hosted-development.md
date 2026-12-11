@@ -12,7 +12,8 @@ The [infrastructure plan](https://github.com/wintermuted/game-of-life/actions/ru
 and [user-dispatched infrastructure operation](https://github.com/wintermuted/game-of-life/actions/runs/48668614536)
 succeeded at `d45fd82ae3fbe1215fa09ef35d19dfd8cd52e35c`.
 Reconcile authoritative resource identifiers and operation outputs before further
-mutations. Hosted SQL bootstrap/migration CI is missing; hosted role/schema,
+mutations. Guarded [database lifecycle CI source](hosted-database.md) is now
+available, but has not run against hosted resources. Hosted role/schema,
 identity enrollment, runtime bindings and authenticated acceptance are unverified.
 This is **not evidence of a deployed consumer**.
 
@@ -146,7 +147,7 @@ bucket-scoped S3 credentials. Create that backend before the first plan; this
 module never creates or manages it. The user selected this instead of PR #133's shared branch.
 Do not create a duplicate project in the UI or auto-transition previously applied
 shared-database state. Restricted application roles, passwords
-and migrations remain separately approved SQL operations through proposed CI;
+and migrations remain separately approved SQL operations through database CI;
 Wrangler remains the
 sole Worker/DO/container release owner. The runbook covers separate locked R2
 state, recovery, exact credential destinations and reviewed plan/apply order.
@@ -176,7 +177,7 @@ See the IaC runbook for public-key setup and offline decryption; never store the
 private key in CI or blindly rerun a partially completed creation.
 
 Use an independently approved consumer database, not identity's database,
-roles or connection string. The proposed guarded database CI, explicitly
+roles or connection string. The guarded database CI, explicitly
 approved by an operator,
 must provision `life_migrator` and `life_runtime` without superuser, role
 creation, database creation or inheritance of owner privileges. Enable LOGIN
@@ -202,8 +203,8 @@ debug logs. Recover/reset the admin credential only through a separately approve
 Neon operator flow directly into the vault. Never use it as runtime/migrator,
 add it to Terraform output/state intentionally or recover it from archived files.
 
-`packages/server/sql/bootstrap-hosted.sql` is an operator-only, one-time
-bootstrap after separate approved database creation. It requires the explicit
+`packages/server/sql/bootstrap-hosted.sql` is the one-time bootstrap entry point
+run by separately approved database CI after creation. It requires the explicit
 `consumer_db` psql variable to match the connected database, refuses provider
 and system database names, creates fresh NOLOGIN least-privilege roles and
 revokes PUBLIC database/schema privileges. Existing role names fail instead
@@ -214,11 +215,12 @@ Role names are branch-wide in Neon: the consumer project contains no identity ro
 Keep the bootstrap owner for administration; migrations own their created
 tables through `life_migrator`'s schema CREATE grant.
 
-Before enabling LOGIN, run `verify-hosted-isolation.sql` on the consumer database
+Before enabling LOGIN, database CI runs `verify-hosted-isolation.sql` on the consumer database
 with explicit `consumer_db=game_of_life`. It checks local role attributes,
 runtime DDL denial, no PUBLIC CONNECT and absence of identity roles/database.
 Independent Neon projects cannot inspect one another's PostgreSQL metadata.
-Separately run `scripts/verify-hosted-projects.ts` with temporarily supplied
+Separately, a provider-controlled coordinated job must run
+`packages/server/scripts/verify-hosted-projects.ts` with temporarily supplied
 protected `CONSUMER_PGHOST` / `CONSUMER_PGPASSWORD` and `IDENTITY_PGHOST` /
 `IDENTITY_PGPASSWORD`. It first proves each runtime's own-project query,
 then requires real **authentication rejection in both foreign directions**
@@ -232,7 +234,7 @@ mock plans are not hosted credential evidence.
 Initialize separate role login passwords via the approved operator/vault,
 never tracked SQL, shell history, chat or workflow artifacts.
 
-The missing database CI must run the existing
+Database CI runs the existing
 `packages/server/src/migrate.ts` entry point as a separate explicitly approved
 operation using the **direct** TLS database endpoint and:
 `GAME_OF_LIFE_RUNTIME=hosted`, `PG_TLS=require`, `PGHOST`, `PGDATABASE`,

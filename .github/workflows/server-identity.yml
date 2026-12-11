@@ -112,7 +112,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE life_bootstrap LOGIN CREATEROLE PASSWORD 'disposable-bootstrap-only'" \
+            -c 'ALTER DATABASE game_of_life OWNER TO life_bootstrap' \
+            -c 'ALTER SCHEMA public OWNER TO life_bootstrap'
+          export PGUSER=life_bootstrap PGPASSWORD=disposable-bootstrap-only
+          for fixture in table function procedure type; do
+            case "$fixture" in
+              table)
+                create='CREATE TABLE public.bootstrap_refusal (id integer)'
+                drop='DROP TABLE public.bootstrap_refusal' ;;
+              function)
+                create='CREATE FUNCTION public.bootstrap_refusal() RETURNS integer LANGUAGE SQL AS $$ SELECT 1 $$'
+                drop='DROP FUNCTION public.bootstrap_refusal()' ;;
+              procedure)
+                create='CREATE PROCEDURE public.bootstrap_refusal() LANGUAGE SQL AS $$ SELECT 1 $$'
+                drop='DROP PROCEDURE public.bootstrap_refusal()' ;;
+              type)
+                create='CREATE TYPE public.bootstrap_refusal AS (id integer)'
+                drop='DROP TYPE public.bootstrap_refusal' ;;
+            esac
+            psql -v ON_ERROR_STOP=1 -c "$create"
+            if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
+              echo "Bootstrap incorrectly accepted an existing $fixture."
+              exit 1
+            fi
+            test "$(psql -Atc "SELECT count(*) FROM pg_roles WHERE rolname IN ('life_runtime','life_migrator')")" = 0
+            psql -v ON_ERROR_STOP=1 -c "$drop"
+          done
           psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql
+          if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
+            echo 'Bootstrap incorrectly adopted existing roles.'
+            exit 1
+          fi
           psql -v consumer_db=game_of_life -f packages/server/sql/verify-hosted-isolation.sql
           psql -c 'GRANT CONNECT ON DATABASE game_of_life TO PUBLIC'
           if psql -v consumer_db=game_of_life -f packages/server/sql/verify-hosted-isolation.sql; then
@@ -130,13 +162,18 @@ jobs:
             echo 'Bootstrap incorrectly accepted the wrong target database.'
             exit 1
           fi
-          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE life_runtime LOGIN PASSWORD 'disposable-consumer-only'"
           PGPASSWORD=disposable-identity-only PGUSER=identity_fixture_admin PGPORT=5433 PGDATABASE=identity psql -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE identity_runtime LOGIN PASSWORD 'disposable-identity-runtime-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS" \
             -c 'REVOKE ALL ON DATABASE identity FROM PUBLIC' \
             -c 'GRANT CONNECT ON DATABASE identity TO identity_runtime'
+      - name: Verify guarded LOGIN and exact schema readiness as a non-superuser owner
+        env:
+          PGUSER: life_bootstrap
+          PGPASSWORD: disposable-bootstrap-only
+        run: node --import tsx --test packages/server/scripts/hosted-database/database.integration.ts
       - name: Verify real authentication isolation between independent PostgreSQL clusters
         run: |
+          psql -v ON_ERROR_STOP=1 -c "ALTER ROLE life_runtime LOGIN PASSWORD 'disposable-consumer-only'"
           node --import tsx --test packages/server/src/cross-project-isolation.spec.ts
           node --import tsx --input-type=module -e '
             import { verifyCrossProjectIsolation } from "./packages/server/src/cross-project-isolation.ts";

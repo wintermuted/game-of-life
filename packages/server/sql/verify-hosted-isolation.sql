@@ -26,7 +26,17 @@ SELECT current_database() = :'consumer_db'
       WHERE db.datname = current_database() AND acl.grantee = 0
         AND acl.privilege_type = 'CONNECT'
   )
-  AND NOT has_schema_privilege('life_runtime', 'public', 'CREATE') AS isolated \gset
+  AND NOT has_database_privilege('life_runtime', :'consumer_db', 'CREATE,TEMP')
+  AND NOT has_database_privilege('life_migrator', :'consumer_db', 'CREATE,TEMP')
+  AND has_schema_privilege('life_migrator', 'public', 'USAGE')
+  AND has_schema_privilege('life_migrator', 'public', 'CREATE')
+  AND has_schema_privilege('life_runtime', 'public', 'USAGE')
+  AND NOT has_schema_privilege('life_runtime', 'public', 'CREATE')
+  AND NOT EXISTS (
+    SELECT FROM pg_namespace n,
+      LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) acl
+      WHERE n.nspname = 'public' AND acl.grantee = 0
+  ) AS isolated \gset
 \if :isolated
   \echo 'Dedicated-project role attributes and local database privileges passed; cross-project authentication must be verified separately.'
 \else
