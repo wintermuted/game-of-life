@@ -183,11 +183,18 @@ denial and anonymous session response. It is not authenticated acceptance.
 Failure is a blocked release, not permission to relax ingress, TLS, CSRF or origin
 guards. Capture nonsecret revision/image/config identity for recovery.
 
-### F. Hosted acceptance and operational handoff (proposed PR)
+### F. Hosted acceptance and operational handoff (source-prepared; execution blocked)
 
-Add explicitly approved, isolated hosted test fixtures and CI/browser automation.
-No real-user account deletion or credential reset as a test side effect.
-Preserve the local real-provider suite and its quotas/idle/rate/CSRF/origin checks.
+The dedicated [acceptance workflow](../../.github/workflows/hosted-acceptance.yml)
+and [fixture/evidence runbook](../../packages/server/docs/hosted-acceptance.md)
+prepare an explicitly approved, isolated sign-in/private-board/logout scope.
+No hosted fixtures or credentials are approved/supplied and no hosted acceptance
+has run. Destructive acceptance is independently blocked until a safe,
+authoritative subject-bound driver and separate approval exist. No real-user
+account deletion or credential reset is a test side effect. Existing local
+real-provider quotas/idle/rate/CSRF/origin and lifecycle suites stay unchanged.
+The scoped report always marks full hosted acceptance incomplete; the gates
+below still require their own hosted evidence.
 
 | Gate               | Required hosted evidence                                                                                                            |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
