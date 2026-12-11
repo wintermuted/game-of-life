@@ -1,6 +1,6 @@
 import type { Client } from 'pg';
 import { verifyIsolation } from './checks.js';
-import { scramVerifier, validatePasswords, type LoginPasswords } from './credentials.js';
+import { validatePasswords, type LoginPasswords } from './credentials.js';
 
 export async function initializeLogin(client: Client, passwords: LoginPasswords): Promise<void> {
   validatePasswords(passwords);
@@ -8,12 +8,22 @@ export async function initializeLogin(client: Client, passwords: LoginPasswords)
   try {
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended('life-migrations', 0))");
     await verifyIsolation(client, 'life_bootstrap', false);
-    // Send only SCRAM verifiers, never plaintext credentials in SQL or server statement logs.
+    // Neon requires plaintext passwords; bind them instead of embedding them in submitted SQL.
+    await client.query("SET LOCAL password_encryption = 'scram-sha-256'");
     await client.query(
-      `ALTER ROLE life_migrator LOGIN PASSWORD '${scramVerifier(passwords.migration)}'`,
+      `SELECT set_config('life.login_migration_password', $1, true) IS NOT NULL
+        AND set_config('life.login_runtime_password', $2, true) IS NOT NULL`,
+      [passwords.migration, passwords.runtime],
     );
     await client.query(
-      `ALTER ROLE life_runtime LOGIN PASSWORD '${scramVerifier(passwords.runtime)}'`,
+      `DO $login$
+      BEGIN
+        EXECUTE format('ALTER ROLE life_migrator LOGIN PASSWORD %L',
+          current_setting('life.login_migration_password'));
+        EXECUTE format('ALTER ROLE life_runtime LOGIN PASSWORD %L',
+          current_setting('life.login_runtime_password'));
+      END;
+      $login$`,
     );
     await verifyIsolation(client, 'life_bootstrap', true);
     await client.query('COMMIT');

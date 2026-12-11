@@ -52,7 +52,21 @@ test('disposable PostgreSQL proves guarded LOGIN, SCRAM authentication, migratio
       false,
     );
     await admin.query('REVOKE CREATE ON SCHEMA public FROM life_runtime');
+    await admin.query("SET password_encryption = 'md5'");
     await initializeLogin(admin, passwords);
+    assert.equal(
+      (
+        await admin.query<{ cleared: boolean }>(
+          `SELECT COALESCE(current_setting('life.login_migration_password', true), '') = ''
+            AND COALESCE(current_setting('life.login_runtime_password', true), '') = '' AS cleared`,
+        )
+      ).rows[0].cleared,
+      true,
+    );
+    assert.equal(
+      (await admin.query('SHOW password_encryption')).rows[0].password_encryption,
+      'md5',
+    );
     assert.deepStrictEqual(await inspectDatabase(admin), {
       roles: 'enabled',
       migrations: 'absent',

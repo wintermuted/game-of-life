@@ -18,13 +18,16 @@ test('real database entry point keeps preflight read-only, binds mutations and i
   const state = Buffer.from(JSON.stringify(stateFixture()));
   const calls = [];
   const messages = [];
+  const logs = [];
   let failedRead = false;
   let failedDatabase = false;
+  let inspectionOutput = '{"roles":"nologin","migrations":"absent"}';
   let authority = source;
   let digest;
   let target;
   let sequence = 0;
   t.mock.method(console, 'error', (message) => messages.push(message));
+  t.mock.method(console, 'log', (message) => logs.push(message));
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     assert.equal(options.redirect, 'error');
@@ -71,10 +74,9 @@ test('real database entry point keeps preflight read-only, binds mutations and i
       ]) {
         assert.equal(options.env[name], undefined, name);
       }
-      if (args.at(-1) === 'inspect')
-        return { status: 0, stdout: '{"roles":"nologin","migrations":"absent"}' };
       if (failedDatabase)
         return { status: 1, stderr: 'protected database password must not escape' };
+      if (args.at(-1) === 'inspect') return { status: 0, stdout: inspectionOutput };
     }
     return { status: 0, stdout: 'protected subprocess output must not escape', stderr: '' };
   });
@@ -82,6 +84,7 @@ test('real database entry point keeps preflight read-only, binds mutations and i
 
   async function dispatch(stage, operation, extra = {}) {
     sequence++;
+    const loggedBefore = logs.length;
     const output = join(root, `output-${sequence}`);
     const summary = join(root, `summary-${sequence}`);
     const event = join(root, 'event.json');
@@ -132,7 +135,7 @@ test('real database entry point keeps preflight read-only, binds mutations and i
     process.argv = [process.execPath, 'run.mjs', stage];
     process.exitCode = 0;
     await import(`../database/run.mjs?fixture=${sequence}`);
-    return { output, summary, code: process.exitCode };
+    return { output, summary, code: process.exitCode, logs: logs.slice(loggedBefore) };
   }
 
   try {
@@ -151,6 +154,7 @@ test('real database entry point keeps preflight read-only, binds mutations and i
       .find((line) => line.startsWith('target_sha256='))
       .slice(14);
     assert.match(digest, /^[a-f0-9]{64}$/);
+    assert.deepStrictEqual(preflight.logs, [`Target SHA-256: ${digest}`]);
     assert.equal(outputs.includes('password'), false);
     assert.match(readFileSync(preflight.summary, 'utf8'), /No database connection/);
     assert.equal(existsSync(evidencePath), false);
@@ -171,7 +175,16 @@ test('real database entry point keeps preflight read-only, binds mutations and i
     };
     for (const [operation, secrets] of Object.entries(expected)) {
       const before = calls.length;
-      assert.equal((await dispatch('database', operation)).code, 0);
+      const completed = await dispatch('database', operation);
+      assert.equal(completed.code, 0);
+      assert.deepStrictEqual(
+        completed.logs,
+        operation === 'inspect'
+          ? [
+              'Read-only inspection: roles `nologin`; migration metadata `absent`. This is not a grant/readiness verification or authorization to repair.',
+            ]
+          : [],
+      );
       assert.equal(calls.length, before + 1);
       const child = calls.at(-1);
       assert.equal(child.args.at(-1), operation);
@@ -218,19 +231,37 @@ test('real database entry point keeps preflight read-only, binds mutations and i
     assert.equal(calls.length, before);
     authority = source;
     failedRead = true;
-    assert.equal((await dispatch('inventory', 'preflight')).code, 1);
+    const failedPreflight = await dispatch('inventory', 'preflight');
+    assert.equal(failedPreflight.code, 1);
+    assert.deepStrictEqual(failedPreflight.logs, []);
     failedRead = false;
     failedDatabase = true;
+    const failedInspection = await dispatch('database', 'inspect');
+    assert.equal(failedInspection.code, 1);
+    assert.deepStrictEqual(failedInspection.logs, []);
     assert.equal((await dispatch('database', 'migrate')).code, 1);
     assert.equal((await dispatch('database', 'verify')).code, 1);
     assert.equal(existsSync(evidencePath), false);
     failedDatabase = false;
+    for (const invalid of [
+      '{"roles":"protected-inspection","migrations":"absent"}',
+      '{"roles":"nologin","migrations":"absent","password":"protected-extra"}',
+      'protected raw query output',
+    ]) {
+      inspectionOutput = invalid;
+      const refused = await dispatch('database', 'inspect');
+      assert.equal(refused.code, 1);
+      assert.deepStrictEqual(refused.logs, []);
+      assert.equal(existsSync(refused.summary), false);
+    }
     target = { ...target, unreviewed_password: 'protected-extra' };
     digest = targetDigest(target);
     assert.equal((await dispatch('database', 'verify')).code, 1);
     assert.equal(existsSync(evidencePath), false);
     assert.equal(
-      messages.some((message) => /protected-|raw protected|must not escape/.test(message)),
+      [...messages, ...logs].some((message) =>
+        /protected-|raw protected|must not escape/.test(message),
+      ),
       false,
     );
   } finally {
