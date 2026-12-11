@@ -1,4 +1,4 @@
-import { containerEnvironment, secretKeys, type RuntimeEnv } from './config.js';
+import { containerEnvironment, publicKeys, secretKeys, type RuntimeEnv } from './config.js';
 
 export const approvedOrigin = 'https://game-of-life-development.wintermuted.workers.dev';
 export const approvedIssuer =
@@ -23,7 +23,8 @@ export function releaseInputs(value: unknown): ReleaseInputs {
     value.accountId !== knownAccount ||
     value.workerName !== workerName ||
     !record(value.life) ||
-    Object.values(value.life).some((item) => typeof item !== 'string')
+    Object.keys(value.life).sort().join(',') !== [...publicKeys].sort().join(',') ||
+    Object.values(value.life).some((item) => typeof item !== 'string' || !item)
   )
     throw new Error(
       'Release inputs must identify the selected consumer target and public configuration.',
@@ -43,6 +44,8 @@ export function releaseInputs(value: unknown): ReleaseInputs {
     throw new Error(
       'Use the exact selected HTTPS origins and an isolated pooled Neon consumer database.',
     );
+  if (life.PGUSER !== 'life_runtime')
+    throw new Error('Release requires the restricted consumer runtime role.');
   return { accountId: knownAccount, workerName, life };
 }
 

@@ -24,8 +24,32 @@ on:
         description: Exact protected spending/account approval reference (not a new approval)
         type: string
         default: ''
-      migration_isolation_enrollment_verified:
-        description: Operator verified DB migration/isolation and provider lifecycle enrollment/release
+      source_sha:
+        description: Full explicitly owner-reviewed current master release SHA
+        type: string
+        default: ''
+      target_sha256:
+        description: Exact reviewed database target SHA-256 from fresh verify evidence
+        type: string
+        default: ''
+      database_run_id:
+        description: Successful first-attempt hosted-database verify run at this release SHA
+        type: string
+        default: ''
+      provider_run_id:
+        description: Successful first-attempt provider enrollment/isolation evidence run
+        type: string
+        default: ''
+      provider_source_sha:
+        description: Full owner-reviewed provider source SHA for enrollment and deployment
+        type: string
+        default: ''
+      confirmation:
+        description: Type DEPLOY to approve this exact revision, evidence and target
+        type: string
+        default: ''
+      operator_attestations_verified:
+        description: Owner reviewed vault custody, runtime credential matching and actual environment policy (not automated evidence)
         type: boolean
         default: false
 permissions:
@@ -184,14 +208,14 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
     environment: hosted-development
     concurrency:
       group: game-of-life-hosted-development
       cancel-in-progress: false
     env:
       HOSTED_APPROVAL_REFERENCE: ${{ vars.HOSTED_APPROVAL_REFERENCE }}
-      REQUESTED_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
-      MIGRATION_VERIFIED: ${{ inputs.migration_isolation_enrollment_verified }}
+      GH_TOKEN: ${{ github.token }}
       HOSTED_INPUTS_JSON: ${{ vars.HOSTED_INPUTS_JSON }}
     steps:
       - name: Require existing operator approvals before checkout or deployment
@@ -200,7 +224,15 @@ jobs:
           set -euo pipefail
           test -n "$HOSTED_APPROVAL_REFERENCE"
           test "$HOSTED_APPROVAL_REFERENCE" = "$REQUESTED_APPROVAL_REFERENCE"
-          test "$MIGRATION_VERIFIED" = true
+          test "$REQUESTED_SOURCE" = "$GITHUB_SHA"
+          test "$CONFIRMATION" = DEPLOY
+          test "$OPERATOR_ATTESTATIONS" = true
+          test "$GITHUB_RUN_ATTEMPT" = 1
+        env:
+          REQUESTED_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+          REQUESTED_SOURCE: ${{ inputs.source_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          OPERATOR_ATTESTATIONS: ${{ inputs.operator_attestations_verified }}
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}

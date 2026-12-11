@@ -309,8 +309,12 @@ when an independent reviewer is unavailable. Do not claim reviewer protection
 is present when metadata shows none.
 The owner records actual approved spending/account scope in its protected
 `HOSTED_APPROVAL_REFERENCE` variable; an arbitrary workflow checkbox is not
-spending approval. Dispatch must match that exact reference and attest the
-separate database migration/isolation and provider enrollment/release checks.
+spending approval. Dispatch must match that exact reference and explicitly
+approve the immutable release source and exact database target. The
+[stage-D evidence contract](hosted-release-evidence.md) replaces the old combined
+readiness checkbox with authenticated canonical database verify and provider
+enrollment/isolation run references. Missing producers or hosted evidence block
+release; this source change does not establish hosted readiness.
 Do not populate the approval variable while approval is pending.
 
 Protected environment inputs:
@@ -327,13 +331,15 @@ Use the real issued client ID, pooled Neon host, isolated database and
 or provider auth/runner secret belongs in any consumer runtime binding.
 Do not rotate the storage key while filling or updating these inputs.
 
-Both CLI entry points refuse local execution, mismatched approval, missing
-attestation and non-master/manual CI context. Preparation validates public and
+Both CLI entry points refuse local execution, reruns, mismatched approval,
+unverified source/target-bound evidence, missing owner custody/policy attestation
+and non-master/manual CI context. Preparation validates public and
 private allowlists, masks runtime secrets and writes an ignored public Wrangler
 configuration plus a new mode-0600 secret file under `RUNNER_TEMP`, outside the
-image build context. Deployment revalidates the reviewed template and source
-revision before pinned Wrangler 4.169.0 deploys. Revision
-`github.sha.run_id.run_attempt` forces replacement on secret/config rotations.
+image build context. Deployment freshly reauthenticates prerequisite evidence
+and revalidates exact public inputs, reviewed template and source revision before
+pinned Wrangler 4.169.0 deploys. Revision `github.sha.run_id.1` forces replacement
+on secret/config rotations; uncertain deployments are never retried automatically.
 The job waits for server/storage, Worker/image and disposable database-isolation
 gates, checks out immutable source and serializes non-cancelling deployment.
 Secrets are scoped to preparation/deployment steps, never dependency install

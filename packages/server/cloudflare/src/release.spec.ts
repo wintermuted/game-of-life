@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmdirSync, rmSync, statSync } fr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { verifyHosted } from '../../scripts/verify-hosted.js';
+import { prepareHosted } from '../../scripts/prepare-hosted.js';
 import {
   knownAccount,
   approvedIssuer,
@@ -101,7 +102,7 @@ test('deployment entry points refuse local execution before reading inputs or in
   }
 });
 
-test('approved preparation writes only public config and an exclusive private secret file, with no deployment', (): void => {
+test('approved preparation writes only public config after evidence verification and refuses overwrite', async (): Promise<void> => {
   const generated = new URL('../wrangler.generated.json', import.meta.url);
   assert.ok(!existsSync(generated), 'Refusing to overwrite an existing operator configuration.');
   const directory = mkdtempSync(join(tmpdir(), 'life-release-test-'));
@@ -112,46 +113,47 @@ test('approved preparation writes only public config and an exclusive private se
     GITHUB_EVENT_NAME: 'workflow_dispatch',
     GITHUB_SHA: 'a'.repeat(40),
     GITHUB_RUN_ID: '12345',
-    GITHUB_RUN_ATTEMPT: '2',
+    GITHUB_RUN_ATTEMPT: '1',
     RUNNER_TEMP: directory,
     HOSTED_APPROVAL_REFERENCE: 'test-approval',
-    REQUESTED_APPROVAL_REFERENCE: 'test-approval',
-    MIGRATION_VERIFIED: 'true',
     HOSTED_INPUTS_JSON: JSON.stringify(fixture()),
     HOSTED_RUNTIME_SECRETS: JSON.stringify(secrets),
   };
-  const command = [
-    '--import',
-    'tsx',
-    fileURLToPath(new URL('../../scripts/prepare-hosted.ts', import.meta.url)),
-  ];
+  let verifications = 0;
+  const verified = async (): Promise<void> => {
+    verifications += 1;
+  };
   try {
     for (const override of [
-      { REQUESTED_APPROVAL_REFERENCE: 'mismatch' },
-      { MIGRATION_VERIFIED: 'false' },
-      { HOSTED_APPROVAL_REFERENCE: '', REQUESTED_APPROVAL_REFERENCE: '' },
+      { GITHUB_RUN_ATTEMPT: '2' },
+      { HOSTED_APPROVAL_REFERENCE: '' },
       { GITHUB_REF: 'refs/heads/another-branch' },
     ]) {
-      const denied = spawnSync(process.execPath, command, {
-        env: { ...environment, ...override },
-        encoding: 'utf8',
-      });
-      assert.notEqual(denied.status, 0);
-      assert.match(denied.stderr, /CI preparation requires/);
+      await assert.rejects(
+        prepareHosted({ ...environment, ...override }, verified),
+        /CI preparation requires/,
+      );
       assert.ok(!existsSync(generated));
     }
-    const prepared = spawnSync(process.execPath, command, { env: environment, encoding: 'utf8' });
-    assert.equal(prepared.status, 0, prepared.stderr);
+    await assert.rejects(
+      prepareHosted(environment, async (): Promise<void> => {
+        throw new Error('Evidence unavailable');
+      }),
+      /Evidence unavailable/,
+    );
+    assert.ok(!existsSync(generated));
+    assert.ok(!existsSync(join(directory, 'life-runtime-secrets.json')));
+    assert.equal(verifications, 0);
+    await prepareHosted(environment, verified);
+    assert.equal(verifications, 1);
     const config = JSON.parse(readFileSync(generated, 'utf8'));
-    assert.equal(config.vars.CONFIG_REVISION, `${'a'.repeat(40)}.12345.2`);
+    assert.equal(config.vars.CONFIG_REVISION, `${'a'.repeat(40)}.12345.1`);
     const privateFile = join(directory, 'life-runtime-secrets.json');
     assert.deepStrictEqual(JSON.parse(readFileSync(privateFile, 'utf8')), secrets);
     if (process.platform !== 'win32') assert.equal(statSync(privateFile).mode & 0o777, 0o600);
     const publicContent = readFileSync(generated, 'utf8');
     for (const secret of Object.values(secrets)) assert.ok(!publicContent.includes(secret));
-    assert.match(prepared.stdout, /no resource creation or deployment/);
-    const repeated = spawnSync(process.execPath, command, { env: environment, encoding: 'utf8' });
-    assert.notEqual(repeated.status, 0);
+    await assert.rejects(prepareHosted(environment, verified), /EEXIST/);
     assert.deepStrictEqual(JSON.parse(readFileSync(privateFile, 'utf8')), secrets);
   } finally {
     rmSync(generated, { force: true });

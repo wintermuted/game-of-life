@@ -1,0 +1,221 @@
+import { artifactJson } from './archive.js';
+import {
+  object,
+  parseJson,
+  requireEvidence,
+  sha256,
+  verifyRun,
+  type EvidenceOrigin,
+} from './contracts.js';
+
+export class EvidenceGitHub {
+  constructor(
+    private readonly token: string,
+    private readonly fetcher: typeof fetch = fetch,
+    private readonly testTime?: number,
+  ) {
+    requireEvidence(Boolean(token), 'A scoped GitHub metadata token is required.');
+  }
+
+  private get now(): number {
+    return this.testTime ?? Date.now();
+  }
+
+  private async request(url: string, authenticated: boolean): Promise<Response> {
+    try {
+      return await this.fetcher(url, {
+        headers: authenticated
+          ? {
+              Authorization: `Bearer ${this.token}`,
+              Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28',
+            }
+          : {},
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new Error(
+        'GitHub evidence request failed; network/TLS errors are not readiness evidence.',
+      );
+    }
+  }
+
+  private async bytes(response: Response, limit: number): Promise<Buffer> {
+    requireEvidence(response.ok && response.body, 'GitHub evidence metadata/download unavailable.');
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > limit) {
+        throw new Error('GitHub evidence response exceeds the fixed size limit.');
+      }
+      chunks.push(Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks);
+  }
+
+  async metadata(repository: string, path: string): Promise<unknown> {
+    requireEvidence(
+      /^wintermuted\/(game-of-life|player-character)$/.test(repository) &&
+        !path.startsWith('/') &&
+        !path.includes('..'),
+      'Only canonical repository metadata is permitted.',
+    );
+    const response = await this.request(`https://api.github.com/repos/${repository}/${path}`, true);
+    return parseJson((await this.bytes(response, 1024 * 1024)).toString('utf8'));
+  }
+
+  async authority(repository: string, actorValue: unknown): Promise<void> {
+    const actor = object(actorValue);
+    requireEvidence(
+      actor.type === 'User' &&
+        typeof actor.login === 'string' &&
+        /^[a-zA-Z0-9-]+$/.test(actor.login),
+      'An authorized human dispatch is required.',
+    );
+    const permission = object(
+      await this.metadata(
+        repository,
+        `collaborators/${encodeURIComponent(actor.login)}/permission`,
+      ),
+    );
+    requireEvidence(
+      ['admin', 'maintain', 'write'].includes(String(permission.permission)) &&
+        object(permission.user).id === actor.id,
+      'Run dispatcher no longer has verified repository write authority.',
+    );
+  }
+
+  async successfulRun(
+    expected: EvidenceOrigin,
+    branch: string,
+    fresh = true,
+  ): Promise<Record<string, unknown>> {
+    const [run, workflow] = await Promise.all([
+      this.metadata(expected.repository, `actions/runs/${expected.runId}`),
+      this.metadata(
+        expected.repository,
+        `actions/workflows/${encodeURIComponent(expected.workflow.split('/').at(-1) ?? '')}`,
+      ),
+    ]);
+    // Historical provider deployment is still source-bound; enrollment/isolation must be fresh.
+    const timestamp = fresh ? this.now : Date.parse(String(object(run).updated_at));
+    requireEvidence(timestamp <= this.now, 'Future-dated deployment evidence is invalid.');
+    const checked = verifyRun(run, workflow, expected, branch, timestamp);
+    await this.authority(expected.repository, checked.actor);
+    return checked;
+  }
+
+  async report(expected: EvidenceOrigin, branch: string, artifactName: string): Promise<unknown> {
+    const run = await this.successfulRun(expected, branch);
+    const listing = object(
+      await this.metadata(
+        expected.repository,
+        `actions/runs/${expected.runId}/artifacts?per_page=100`,
+      ),
+    );
+    requireEvidence(
+      listing.total_count === 1 &&
+        Array.isArray(listing.artifacts) &&
+        listing.artifacts.length === 1,
+      'Exactly one unambiguous immutable evidence artifact is required.',
+    );
+    const artifact = object(listing.artifacts[0]);
+    const origin = object(artifact.workflow_run);
+    const created = Date.parse(String(artifact.created_at));
+    requireEvidence(
+      Number.isSafeInteger(artifact.id) &&
+        artifact.name === artifactName &&
+        artifact.expired === false &&
+        Date.parse(String(artifact.expires_at)) > this.now &&
+        origin.id === run.id &&
+        origin.head_sha === expected.sourceSha &&
+        origin.head_branch === branch &&
+        origin.repository_id === object(run.repository).id &&
+        origin.head_repository_id === object(run.repository).id &&
+        created >= Date.parse(String(run.created_at)) &&
+        created <= Date.parse(String(run.updated_at)) &&
+        typeof artifact.digest === 'string' &&
+        /^sha256:[a-f0-9]{64}$/.test(artifact.digest),
+      'Artifact origin, retention or immutable archive digest is unverified.',
+    );
+    const download = await this.request(
+      `https://api.github.com/repos/${expected.repository}/actions/artifacts/${artifact.id}/zip`,
+      true,
+    );
+    let response = download;
+    if (download.status === 302) {
+      const location = new URL(download.headers.get('location') ?? '');
+      requireEvidence(
+        location.protocol === 'https:' &&
+          !location.username &&
+          !location.password &&
+          !location.hash,
+        'Artifact redirect must be an authenticated API-issued HTTPS URL.',
+      );
+      // The signed storage URL never receives the GitHub bearer token.
+      response = await this.request(location.href, false);
+    }
+    const bytes = await this.bytes(response, 65536);
+    requireEvidence(
+      artifact.digest === `sha256:${sha256(bytes)}`,
+      'Downloaded evidence archive differs from the authenticated GitHub artifact digest.',
+    );
+    return artifactJson(bytes);
+  }
+
+  async latestDispatch(expected: EvidenceOrigin, branch: string): Promise<void> {
+    const listing = object(
+      await this.metadata(
+        expected.repository,
+        `actions/workflows/${expected.workflow.split('/').at(-1)}/runs?branch=${branch}&event=workflow_dispatch&per_page=1`,
+      ),
+    );
+    requireEvidence(
+      Number(listing.total_count) > 0 &&
+        Array.isArray(listing.workflow_runs) &&
+        listing.workflow_runs.length === 1 &&
+        String(object(listing.workflow_runs[0]).id) === expected.runId,
+      'A later canonical dispatch superseded this evidence; reconcile and obtain fresh verification.',
+    );
+  }
+
+  async providerDeployment(expected: EvidenceOrigin): Promise<void> {
+    const run = await this.successfulRun(expected, 'main', false);
+    const listing = object(
+      await this.metadata(
+        expected.repository,
+        `actions/runs/${expected.runId}/attempts/1/jobs?per_page=100`,
+      ),
+    );
+    requireEvidence(
+      Number.isSafeInteger(listing.total_count) &&
+        Number(listing.total_count) <= 100 &&
+        Array.isArray(listing.jobs) &&
+        listing.jobs.length === listing.total_count,
+      'Provider deployment jobs could not be enumerated without ambiguity.',
+    );
+    const deployments = listing.jobs.map(object).filter((job) => job.name === 'deploy');
+    requireEvidence(deployments.length === 1, 'Actual canonical provider deploy job is missing.');
+    const deploy = deployments[0];
+    requireEvidence(
+      deploy.run_id === run.id &&
+        deploy.run_attempt === 1 &&
+        deploy.head_sha === expected.sourceSha &&
+        deploy.status === 'completed' &&
+        deploy.conclusion === 'success' &&
+        Date.parse(String(deploy.started_at)) >= Date.parse(String(run.created_at)) &&
+        Date.parse(String(deploy.completed_at)) <= Date.parse(String(run.updated_at)) &&
+        Array.isArray(deploy.steps),
+      'A skipped/check-only provider run is not deployment evidence.',
+    );
+    const steps = deploy.steps
+      .map(object)
+      .filter((step) => step.name === 'Build and deploy the approved release');
+    requireEvidence(
+      steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'success',
+      'The real approved provider deployment step did not succeed.',
+    );
+  }
+}
