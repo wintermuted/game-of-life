@@ -1,0 +1,94 @@
+name: Hosted acceptance (explicit fixtures only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact master SHA reviewed for this bounded browser run
+        required: true
+        type: string
+      approval_reference:
+        description: Recorded approval matching the protected fixture manifest
+        required: true
+        type: string
+      execute_browser:
+        description: Authorize sign-in, fixture board writes and logout (not account deletion)
+        required: true
+        default: false
+        type: boolean
+      destructive_acceptance:
+        description: Reserved; true is refused until a separately reviewed destructive driver exists
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-development-acceptance
+  cancel-in-progress: false
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Refuse implicit, stale-source, rerun or destructive execution
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          EXECUTE_BROWSER: ${{ inputs.execute_browser }}
+          DESTRUCTIVE: ${{ inputs.destructive_acceptance }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/master
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$EXECUTE_BROWSER" = true
+          test "$DESTRUCTIVE" = false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci
+      - name: Verify acceptance safety contracts without hosted access
+        run: node --import tsx --test packages/server/scripts/hosted-acceptance-contract.spec.ts packages/server/scripts/hosted-acceptance.spec.ts
+
+  browser:
+    needs: contract
+    environment: hosted-acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.2
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Run only the explicitly approved fixture browser scope
+        env:
+          HOSTED_ACCEPTANCE_REVISION: ${{ github.sha }}
+          HOSTED_ACCEPTANCE_REFERENCE: ${{ inputs.approval_reference }}
+          HOSTED_ACCEPTANCE_EXECUTE: ${{ inputs.execute_browser }}
+          HOSTED_ACCEPTANCE_DESTRUCTIVE: ${{ inputs.destructive_acceptance }}
+          HOSTED_ACCEPTANCE_APPROVAL: ${{ vars.HOSTED_ACCEPTANCE_APPROVAL }}
+          HOSTED_ACCEPTANCE_CREDENTIALS: ${{ secrets.HOSTED_ACCEPTANCE_CREDENTIALS }}
+        run: node --import tsx packages/server/scripts/hosted-acceptance.ts
+      - name: Upload allowlisted nonsecret scoped evidence only
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-acceptance-evidence
+          path: tmp/hosted-acceptance/acceptance.json
+          if-no-files-found: warn
+          retention-days: 7
