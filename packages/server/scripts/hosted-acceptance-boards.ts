@@ -14,6 +14,16 @@ export function boardSnapshot(value: unknown): BoardSnapshot {
   return snapshot({ title, grid, rules, rulesLocked });
 }
 
+export async function verifyEditorReplacement(
+  readGrid: () => Promise<unknown>,
+  load: () => Promise<void>,
+  expected: BoardSnapshot['grid'],
+): Promise<void> {
+  assert.notDeepStrictEqual(await readGrid(), expected, 'Load must start from a different grid.');
+  await load();
+  assert.deepStrictEqual(await readGrid(), expected, 'Load must replace the editor grid.');
+}
+
 export async function verifyHostedBoards(
   owner: BoardApi,
   stranger: BoardApi,
@@ -44,9 +54,21 @@ export async function verifyHostedBoards(
   const payload = { snapshot: { ...original, title: original.title + ' import' }, importKey };
   const imported = await owner('/api/boards/import', 'POST', payload);
   assert.equal(imported.status, 200);
+  assert.ok(imported.body && typeof imported.body === 'object' && 'id' in imported.body);
+  assert.equal(typeof imported.body.id, 'string');
+  assert.match(String(imported.body.id), /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
+  assert.notEqual(imported.body.id, id);
+  assert.ok('revision' in imported.body);
+  assert.equal(imported.body.revision, 1);
+  assert.deepStrictEqual(boardSnapshot(imported.body), payload.snapshot);
+  const importedPath = `/api/boards/${imported.body.id}`;
+  const persisted = await owner(importedPath);
+  assert.equal(persisted.status, 200);
+  assert.deepStrictEqual(persisted.body, imported.body, 'Import must persist its returned record.');
   const retried = await owner('/api/boards/import', 'POST', payload);
   assert.equal(retried.status, 200);
   assert.deepStrictEqual(retried.body, imported.body, 'A repeated import must reuse its receipt.');
+  assert.deepStrictEqual((await owner(importedPath)).body, imported.body);
   assert.equal(
     (
       await owner('/api/boards/import', 'POST', {

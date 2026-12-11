@@ -38,7 +38,10 @@ and existing, explicitly allowlisted test accounts. It checks:
   consumer identity and username, host-only Secure/HttpOnly/SameSite=Lax cookies.
 - Browser save/list/load of a colored private board; both directions of private
   list/read/update/delete denial between the approved consumer identities;
-  revisions, stale-write rejection and idempotent import receipts.
+  revisions, stale-write rejection and idempotent import receipts. Loading starts
+  from a different editor grid and must restore the saved cells; imports must
+  return a valid record with the expected snapshot, persist at its returned ID
+  and reuse that same record on retry.
 - Negative CSRF/origin login and board requests; malformed backchannel rejection.
 - Provider-confirmed logout completion and anonymous consumer session afterward,
   while the other account stays signed in.

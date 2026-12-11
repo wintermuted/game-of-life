@@ -6,7 +6,12 @@ import {
   approvedIssuer,
 } from './hosted-acceptance-contract.js';
 import { approvedAuthorization, runHostedAcceptance } from './hosted-acceptance.js';
-import { boardSnapshot, verifyHostedBoards, type BoardApi } from './hosted-acceptance-boards.js';
+import {
+  boardSnapshot,
+  verifyEditorReplacement,
+  verifyHostedBoards,
+  type BoardApi,
+} from './hosted-acceptance-boards.js';
 
 const revision = 'a'.repeat(40);
 const now = Date.parse('2026-12-10T12:00:00Z');
@@ -106,15 +111,39 @@ test('board acceptance rejects cross-account leaks, stale overwrite and duplicat
     'foreign-delete',
     'stale-write',
     'receipt',
+    'empty-import',
+    'wrong-import-snapshot',
+    'unpersisted-import',
   ]) {
     let updated = false;
     let imports = 0;
+    const importId = '12345678-1234-1234-1234-123456789abc';
+    const importRecord = {
+      ...original,
+      title: original.title + ' import',
+      id: importId,
+      revision: 1,
+    };
     const owner: BoardApi = async (path, method = 'GET', payload) => {
       if (path === '/api/boards/import') {
         imports++;
         if (imports > 2) return { status: 409, body: {} };
-        return { status: 200, body: { id: defect === 'receipt' ? imports : 'receipt' } };
+        return {
+          status: 200,
+          body:
+            defect === 'empty-import'
+              ? {}
+              : {
+                  ...importRecord,
+                  ...(defect === 'receipt' && imports === 2
+                    ? { id: '87654321-4321-4321-4321-cba987654321' }
+                    : {}),
+                  ...(defect === 'wrong-import-snapshot' ? { grid: {} } : {}),
+                },
+        };
       }
+      if (path === `/api/boards/${importId}`)
+        return { status: defect === 'unpersisted-import' ? 404 : 200, body: importRecord };
       if (method === 'PUT') {
         if (updated) return { status: defect === 'stale-write' ? 200 : 409, body: {} };
         updated = true;
@@ -138,7 +167,35 @@ test('board acceptance rejects cross-account leaks, stale overwrite and duplicat
             : 404,
       body: path === '/api/boards' ? (defect === 'foreign-list' ? [{ id: 'fixture' }] : []) : {},
     });
+
     if (defect === 'none') await verifyHostedBoards(owner, stranger, 'fixture', original);
     else await assert.rejects(verifyHostedBoards(owner, stranger, 'fixture', original));
   }
+});
+
+test('editor load must replace a different grid, not merely report success', async () => {
+  let grid: unknown = { '4,5': '#123456' };
+  await assert.rejects(
+    verifyEditorReplacement(
+      async () => grid,
+      async () => {},
+      original.grid,
+    ),
+    /replace the editor/,
+  );
+  await verifyEditorReplacement(
+    async () => grid,
+    async () => {
+      grid = original.grid;
+    },
+    original.grid,
+  );
+  await assert.rejects(
+    verifyEditorReplacement(
+      async () => grid,
+      async () => {},
+      original.grid,
+    ),
+    /different grid/,
+  );
 });

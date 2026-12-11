@@ -13,7 +13,12 @@ import {
   type AcceptanceApproval,
   type AcceptanceFixture,
 } from './hosted-acceptance-contract.js';
-import { boardSnapshot, verifyHostedBoards, type BoardApi } from './hosted-acceptance-boards.js';
+import {
+  boardSnapshot,
+  verifyEditorReplacement,
+  verifyHostedBoards,
+  type BoardApi,
+} from './hosted-acceptance-boards.js';
 
 export function approvedAuthorization(url: URL, approval: AcceptanceApproval): void {
   assert.equal(url.origin + url.pathname, approvedIssuer + '/oauth2/authorize');
@@ -224,14 +229,25 @@ export async function runHostedAcceptance(): Promise<void> {
       const board: { id: string; revision: number } = await saved.json();
       assert.match(board.id, /^[a-f0-9-]{36}$/);
       assert.equal(board.revision, 1);
-      await panel.getByRole('button', { name: 'List account boards', exact: true }).click();
-      await panel.getByRole('button', { name: `Load ${title}`, exact: true }).click();
-      await panel.getByRole('button', { name: 'Replace editor with account board' }).click();
-      await panel.getByRole('status').filter({ hasText: 'loaded into the editor' }).waitFor();
       const original = boardSnapshot((await api(`/api/boards/${board.id}`)).body);
       assert.deepStrictEqual(original.grid, { '0,0': '#abcdef' });
-      assert.deepStrictEqual(
-        JSON.parse((await page.locator('.code-block code.language-json').textContent()) ?? 'null'),
+      await page.goto(
+        approvedOrigin +
+          '/play?mode=edit&pattern=' +
+          encodeURIComponent(Buffer.from(JSON.stringify({ '4,5': '#123456' })).toString('base64')),
+      );
+      await page.locator('.code-block code.language-json').waitFor();
+      await verifyEditorReplacement(
+        async (): Promise<unknown> =>
+          JSON.parse(
+            (await page.locator('.code-block code.language-json').textContent()) ?? 'null',
+          ),
+        async (): Promise<void> => {
+          await panel.getByRole('button', { name: 'List account boards', exact: true }).click();
+          await panel.getByRole('button', { name: `Load ${title}`, exact: true }).click();
+          await panel.getByRole('button', { name: 'Replace editor with account board' }).click();
+          await panel.getByRole('status').filter({ hasText: 'loaded into the editor' }).waitFor();
+        },
         original.grid,
       );
       const currentSession = await contexts[index].request.get(approvedOrigin + '/api/session');
