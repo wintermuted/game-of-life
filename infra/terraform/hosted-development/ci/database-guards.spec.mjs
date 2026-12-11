@@ -116,12 +116,26 @@ test('inventory binds successful apply provenance and exact dedicated ownership 
   assert.notEqual(targetDigest(safe), targetDigest({ ...safe, source: 'd'.repeat(40) }));
 });
 
-test('live inventory refuses duplicate projects, extra targets, paid plans and timeout omission sentinels', () => {
+test('live inventory accepts documented Free suspension representations without an unsupported passwordless gate', () => {
   for (const plan of ['free', 'free_v2']) {
-    const data = inventoryFixture();
-    data.organization.plan = plan;
-    verifyInventory(target(), data);
+    for (const timeout of [0, 300]) {
+      for (const passwordless of [true, false]) {
+        const data = inventoryFixture();
+        data.organization.plan = plan;
+        data.endpoints[0].suspend_timeout_seconds = timeout;
+        data.endpoints[0].passwordless_access = passwordless;
+        verifyInventory(target(), data);
+      }
+    }
   }
+  for (const timeout of [-1, 60, 600, '0', '300', null, undefined]) {
+    const data = inventoryFixture();
+    data.endpoints[0].suspend_timeout_seconds = timeout;
+    assert.throws(() => verifyInventory(target(), data), /endpoint.suspend_timeout_seconds/);
+  }
+});
+
+test('live inventory still refuses duplicate projects, extra targets and paid or unknown plans', () => {
   for (const plan of ['launch', 'scale', 'business', 'enterprise', 'free_v3', '', null]) {
     const data = inventoryFixture();
     data.organization.plan = plan;
@@ -133,12 +147,6 @@ test('live inventory refuses duplicate projects, extra targets, paid plans and t
     },
     (data) => {
       data.branches.push({ ...data.branches[0], id: 'br-foreign' });
-    },
-    (data) => {
-      data.endpoints[0].suspend_timeout_seconds = 0;
-    },
-    (data) => {
-      data.endpoints[0].passwordless_access = true;
     },
     (data) => {
       data.endpoints[0].host = 'foreign.neon.tech';
