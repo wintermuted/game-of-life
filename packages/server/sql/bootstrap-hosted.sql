@@ -16,6 +16,7 @@ DO $$ BEGIN
   IF EXISTS (
     SELECT FROM pg_depend d JOIN pg_namespace n ON n.oid = d.refobjid
     WHERE d.refclassid = 'pg_namespace'::regclass AND n.nspname = 'public'
+      AND d.classid <> 'pg_default_acl'::regclass
   ) THEN
     RAISE EXCEPTION 'Refusing bootstrap into a nonempty consumer schema; reconcile partial setup.';
   END IF;
