@@ -117,11 +117,17 @@ test('inventory binds successful apply provenance and exact dedicated ownership 
 });
 
 test('live inventory refuses duplicate projects, extra targets, paid plans and timeout omission sentinels', () => {
-  verifyInventory(target(), inventoryFixture());
+  for (const plan of ['free', 'free_v2']) {
+    const data = inventoryFixture();
+    data.organization.plan = plan;
+    verifyInventory(target(), data);
+  }
+  for (const plan of ['launch', 'scale', 'business', 'enterprise', 'free_v3', '', null]) {
+    const data = inventoryFixture();
+    data.organization.plan = plan;
+    assert.throws(() => verifyInventory(target(), data), /organization.plan/);
+  }
   for (const mutate of [
-    (data) => {
-      data.organization.plan = 'launch';
-    },
     (data) => {
       data.projects.push({ ...data.projects[0], id: 'duplicate' });
     },

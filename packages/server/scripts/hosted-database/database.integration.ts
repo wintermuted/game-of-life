@@ -97,6 +97,12 @@ test('disposable PostgreSQL proves guarded LOGIN, SCRAM authentication, migratio
     await migrator.query('GRANT UPDATE ON public.app_users TO life_runtime');
     await assert.rejects(verifyReadiness(runtime), /runtime grants/);
     await migrator.query('REVOKE UPDATE ON public.app_users FROM life_runtime');
+    await migrator.query('GRANT MAINTAIN ON public.app_users TO life_runtime');
+    await assert.rejects(verifyReadiness(runtime), /runtime grants/);
+    await migrator.query('REVOKE MAINTAIN ON public.app_users FROM life_runtime');
+    await migrator.query('GRANT SELECT ON public.app_users TO life_runtime WITH GRANT OPTION');
+    await assert.rejects(verifyReadiness(runtime), /runtime grants/);
+    await migrator.query('REVOKE GRANT OPTION FOR SELECT ON public.app_users FROM life_runtime');
     await migrator.query('GRANT SELECT ON public.app_users TO PUBLIC');
     await assert.rejects(verifyReadiness(runtime), /runtime grants/);
     await migrator.query('REVOKE SELECT ON public.app_users FROM PUBLIC');
@@ -106,6 +112,13 @@ test('disposable PostgreSQL proves guarded LOGIN, SCRAM authentication, migratio
     await migrator.query('GRANT UPDATE (user_id) ON public.boards TO life_runtime');
     await assert.rejects(verifyReadiness(runtime), /column grants/);
     await migrator.query('REVOKE UPDATE (user_id) ON public.boards FROM life_runtime');
+    await migrator.query(
+      'GRANT UPDATE (snapshot) ON public.boards TO life_runtime WITH GRANT OPTION',
+    );
+    await assert.rejects(verifyReadiness(runtime), /column grants/);
+    await migrator.query(
+      'REVOKE GRANT OPTION FOR UPDATE (snapshot) ON public.boards FROM life_runtime',
+    );
     await admin.query('GRANT life_migrator TO life_runtime');
     await assert.rejects(verifyIsolation(runtime, 'life_runtime', true), /isolation failed/);
     await admin.query('REVOKE life_migrator FROM life_runtime');

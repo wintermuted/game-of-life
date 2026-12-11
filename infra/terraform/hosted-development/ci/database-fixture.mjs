@@ -67,7 +67,7 @@ export function stateFixture() {
 
 export function inventoryFixture() {
   return {
-    organization: { id: 'org-test', plan: 'free' },
+    organization: { id: 'org-test', plan: 'free_v2' },
     projects: [
       {
         id: 'consumer-test-123',

@@ -117,13 +117,29 @@ jobs:
             -c 'ALTER DATABASE game_of_life OWNER TO life_bootstrap' \
             -c 'ALTER SCHEMA public OWNER TO life_bootstrap'
           export PGUSER=life_bootstrap PGPASSWORD=disposable-bootstrap-only
-          psql -v ON_ERROR_STOP=1 -c 'CREATE TABLE public.bootstrap_refusal (id integer)'
-          if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
-            echo 'Bootstrap incorrectly accepted an existing schema.'
-            exit 1
-          fi
-          test "$(psql -Atc "SELECT count(*) FROM pg_roles WHERE rolname IN ('life_runtime','life_migrator')")" = 0
-          psql -v ON_ERROR_STOP=1 -c 'DROP TABLE public.bootstrap_refusal'
+          for fixture in table function procedure type; do
+            case "$fixture" in
+              table)
+                create='CREATE TABLE public.bootstrap_refusal (id integer)'
+                drop='DROP TABLE public.bootstrap_refusal' ;;
+              function)
+                create='CREATE FUNCTION public.bootstrap_refusal() RETURNS integer LANGUAGE SQL AS $$ SELECT 1 $$'
+                drop='DROP FUNCTION public.bootstrap_refusal()' ;;
+              procedure)
+                create='CREATE PROCEDURE public.bootstrap_refusal() LANGUAGE SQL AS $$ SELECT 1 $$'
+                drop='DROP PROCEDURE public.bootstrap_refusal()' ;;
+              type)
+                create='CREATE TYPE public.bootstrap_refusal AS (id integer)'
+                drop='DROP TYPE public.bootstrap_refusal' ;;
+            esac
+            psql -v ON_ERROR_STOP=1 -c "$create"
+            if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
+              echo "Bootstrap incorrectly accepted an existing $fixture."
+              exit 1
+            fi
+            test "$(psql -Atc "SELECT count(*) FROM pg_roles WHERE rolname IN ('life_runtime','life_migrator')")" = 0
+            psql -v ON_ERROR_STOP=1 -c "$drop"
+          done
           psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql
           if psql -v consumer_db=game_of_life -f packages/server/sql/bootstrap-hosted.sql; then
             echo 'Bootstrap incorrectly adopted existing roles.'

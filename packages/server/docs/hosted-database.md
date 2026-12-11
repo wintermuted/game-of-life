@@ -39,7 +39,7 @@ The `hosted-infrastructure` job reuses its existing separate secrets
 `NEON_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and its `NEON_ORG_ID`
 variable. No database or application secrets are needed.
 It reads private state and Neon inventory without connecting to PostgreSQL.
-Neon must report the approved organization on Free, one matching named project,
+Neon must report the approved organization on Free (`free` or `free_v2`), one matching named project,
 one initial branch/endpoint/database, Oregon/PG17, six-hour history, 0.25-CU
 min/max and the actual **300-second configured** suspension timeout.
 Duplicate named projects, extra targets, incomplete inventory, different owners,
@@ -98,8 +98,10 @@ source/target-bound release evidence remains a separate rollout gate.
 | `migrate` / `MIGRATE`                   | Connects as restricted `life_migrator`, checks LOGIN/isolation, then runs the existing transactional migrations 1-4 entry point over the direct TLS endpoint                                  |
 | `verify` / `VERIFY`                     | Connects as `life_runtime` in a read-only transaction; checks exact schema versions, table ownership, table/column grants, no PUBLIC exposure and no elevated role/schema/database privileges |
 
-Bootstrap refuses existing roles or a nonempty public schema; it does not adopt
-partial setup. LOGIN is initialization, **not rotation**: already enabled or
+Bootstrap refuses existing roles or any object belonging to the public schema,
+including routines and standalone types; it does not adopt partial setup.
+Readiness rejects PostgreSQL 17 `MAINTAIN` and table/column grant options as well
+as unexpected ordinary privileges. LOGIN is initialization, **not rotation**: already enabled or
 mixed LOGIN states fail before credentials change. Only salted SCRAM verifiers,
 not plaintext passwords, appear in ALTER ROLE statements. Treat verifiers and
 database administrative logs as protected too.

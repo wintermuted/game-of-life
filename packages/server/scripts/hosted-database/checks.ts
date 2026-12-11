@@ -59,6 +59,7 @@ interface TableRow {
   owner: string;
   kind: string;
   privileges: string[];
+  grant_options: boolean;
   public_access: boolean;
 }
 
@@ -82,8 +83,10 @@ export async function verifyReadiness(client: Client): Promise<void> {
   }
   const tables = await client.query<TableRow>(`
     SELECT c.relname AS name, pg_get_userbyid(c.relowner) AS owner, c.relkind AS kind,
-      ARRAY(SELECT p FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
+      ARRAY(SELECT p FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']) p
         WHERE has_table_privilege('life_runtime', c.oid, p)) AS privileges,
+      EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']) p
+        WHERE has_table_privilege('life_runtime', c.oid, p || ' WITH GRANT OPTION')) AS grant_options,
       EXISTS (SELECT FROM aclexplode(c.relacl) acl WHERE acl.grantee = 0) AS public_access
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','f','S')
@@ -94,6 +97,7 @@ export async function verifyReadiness(client: Client): Promise<void> {
       (table) =>
         table.owner !== 'life_migrator' ||
         table.kind !== 'r' ||
+        table.grant_options ||
         table.public_access ||
         JSON.stringify(table.privileges) !== JSON.stringify(expectedGrants[table.name]),
     )
@@ -104,11 +108,14 @@ export async function verifyReadiness(client: Client): Promise<void> {
     table_name: string;
     name: string;
     privileges: string[];
+    grant_options: boolean;
     public_access: boolean;
   }>(`
     SELECT c.relname AS table_name, a.attname AS name,
       ARRAY(SELECT p FROM unnest(ARRAY['SELECT','INSERT','UPDATE','REFERENCES']) p
         WHERE has_column_privilege('life_runtime', a.attrelid, a.attnum, p)) AS privileges,
+      EXISTS (SELECT FROM unnest(ARRAY['SELECT','INSERT','UPDATE','REFERENCES']) p
+        WHERE has_column_privilege('life_runtime', a.attrelid, a.attnum, p || ' WITH GRANT OPTION')) AS grant_options,
       EXISTS (SELECT FROM aclexplode(a.attacl) acl WHERE acl.grantee = 0) AS public_access
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
     JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -123,7 +130,11 @@ export async function verifyReadiness(client: Client): Promise<void> {
             column.table_name === 'boards' &&
             ['deleted_at', 'revision', 'snapshot', 'updated_at'].includes(column.name)),
       );
-      return column.public_access || JSON.stringify(column.privileges) !== JSON.stringify(expected);
+      return (
+        column.public_access ||
+        column.grant_options ||
+        JSON.stringify(column.privileges) !== JSON.stringify(expected)
+      );
     })
   ) {
     throw new Error('Hosted runtime column grants differ from reviewed migrations.');

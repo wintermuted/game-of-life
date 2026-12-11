@@ -133,7 +133,7 @@ export function verifyInventory(target, inventory) {
   const database = databases?.[0];
   const checks = {
     'organization.id': organization?.id === target.organization,
-    'organization.plan': organization?.plan === 'free',
+    'organization.plan': ['free', 'free_v2'].includes(organization?.plan),
     'projects.unique_name':
       Array.isArray(projects) && projects.filter((item) => item.name === projectName).length === 1,
     'project.name': project?.name === projectName,

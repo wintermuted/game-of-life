@@ -14,8 +14,8 @@ BEGIN;
 SELECT pg_advisory_xact_lock(hashtextextended('life-migrations', 0));
 DO $$ BEGIN
   IF EXISTS (
-    SELECT FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+    SELECT FROM pg_depend d JOIN pg_namespace n ON n.oid = d.refobjid
+    WHERE d.refclassid = 'pg_namespace'::regclass AND n.nspname = 'public'
   ) THEN
     RAISE EXCEPTION 'Refusing bootstrap into a nonempty consumer schema; reconcile partial setup.';
   END IF;
