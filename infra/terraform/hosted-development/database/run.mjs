@@ -39,6 +39,7 @@ async function main() {
         '',
       ].join('\n'),
     );
+    console.log(`Target SHA-256: ${digest}`);
     return;
   }
   requireCondition(
@@ -150,6 +151,7 @@ async function main() {
       '',
     ].join('\n'),
   );
+  if (disposition) console.log(disposition);
 }
 
 try {

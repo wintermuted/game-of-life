@@ -68,6 +68,20 @@ changes require another preflight. It is not proof of actual sleep or live SQL
 readiness. Preflight makes no direct SQL connection; management API queries
 are not proof of zero cost or undisturbed compute sleep.
 
+Successful inventory also prints `Target SHA-256: <digest>` to the job log.
+Successful read-only inspection prints its validated roles/migration disposition
+there too. Retrieve these with the GitHub CLI instead of a browser or manual
+copy/paste:
+
+```powershell
+gh run view RUN_ID --repo wintermuted/game-of-life --log | Select-String -Pattern 'Target SHA-256:|Read-only inspection:'
+```
+
+Check the run's source, operation, attempt and successful conclusion before using
+its output. These log lines are operator information, not readiness evidence or
+approval to run another stage. Raw state, credentials and database subprocess
+output remain withheld; only successful `verify` publishes readiness evidence.
+
 ## Scoped database inputs
 
 Create/review the `hosted-database` GitHub environment only when ready for the
@@ -124,9 +138,23 @@ administrator's defaults do not apply to tables created by fresh `life_migrator`
 The separate role and exact runtime-grant checks remain required.
 Readiness rejects PostgreSQL 17 `MAINTAIN` and table/column grant options as well
 as unexpected ordinary privileges. LOGIN is initialization, **not rotation**: already enabled or
-mixed LOGIN states fail before credentials change. Only salted SCRAM verifiers,
-not plaintext passwords, appear in ALTER ROLE statements. Treat verifiers and
-database administrative logs as protected too.
+mixed LOGIN states fail before credentials change.
+
+[Neon requires plaintext passwords for SQL role initialization](https://neon.com/docs/manage/roles#manage-roles-with-sql);
+it rejects precomputed SCRAM/MD5 verifiers, even though ordinary PostgreSQL accepts
+them. The initializer binds the validated passwords over verified TLS into
+transaction-local settings, then uses server-side `format(... %L ...)` to set the
+two fixed roles. Submitted SQL text contains no password literals; the settings
+expire on commit/rollback. `password_encryption` is set locally to
+`scram-sha-256`, and the existing isolation checks still run before and after the
+atomic initialization. No API password reset or privileged role creation occurs.
+
+The database necessarily receives plaintext to initialize these credentials.
+Provider-side bind-parameter logging, nested statements or error contexts may
+record sensitive values; treat administrative/query history as protected and
+review its access/retention. Do not claim that parameter binding prevents every
+form of server-side logging. CI continues withholding all raw subprocess output
+and never publishes credentials in logs or readiness artifacts.
 
 All database transports verify TLS certificates/hostnames. Node connections
 enable channel binding; `psql` bootstrap requires it with system CA trust.
