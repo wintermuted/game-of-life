@@ -65,6 +65,11 @@ Consumer requests use the runner's repository-scoped GitHub job token with
 `contents: read` and `actions: read`. All provider requests, including runs,
 artifacts, deployment jobs and collaborator permissions, use only
 `PROVIDER_EVIDENCE_READ_TOKEN`; neither credential falls back to the other.
+The `run-tests.yml` reusable-workflow caller grants these read-only permissions
+at its `identity-bff` job. GitHub validates the permission ceiling for every
+callee job, including the manual deployment job when it is skipped; omitting
+`actions: read` prevents the entire validation workflow from starting. This
+permission does not enable deployment or pass deployment secrets to CI.
 The provider credential is injected only into preparation/deployment verification
 steps, never dependency installation or anonymous checks, and is never included
 in public config or the five-secret runtime bundle.
