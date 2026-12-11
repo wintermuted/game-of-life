@@ -33,7 +33,7 @@ async function main() {
         `Project: \`${target.projectId}\`; branch: \`${target.branchId}\`; database: \`${target.database}\`.`,
         `Direct host: \`${target.directHost}\`; pooled host: \`${target.pooledHost}\`.`,
         'Current ownership state exactly matches the successful apply snapshot; no duplicate named project or extra branches/databases.',
-        'Neon API reports Free, Oregon/PG17, min/max 0.25 CU, six-hour history and a 300-second suspension setting.',
+        'Neon API reports Free, Oregon/PG17, min/max 0.25 CU, six-hour history and five-minute suspension (explicit 300 or Free-plan default 0).',
         'Actual idle suspension, schema/grants, cross-project isolation, enrollment and authenticated acceptance are not proven by this inventory.',
         'No database connection, SQL, password lookup/reset, provisioning or deployment was performed by this job.',
         '',

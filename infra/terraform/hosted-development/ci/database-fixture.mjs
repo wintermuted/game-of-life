@@ -100,9 +100,9 @@ export function inventoryFixture() {
         region_id: 'aws-us-west-2',
         autoscaling_limit_min_cu: 0.25,
         autoscaling_limit_max_cu: 0.25,
-        suspend_timeout_seconds: 300,
+        suspend_timeout_seconds: 0,
         disabled: false,
-        passwordless_access: false,
+        passwordless_access: true,
       },
     ],
     databases: [

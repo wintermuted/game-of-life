@@ -41,9 +41,25 @@ variable. No database or application secrets are needed.
 It reads private state and Neon inventory without connecting to PostgreSQL.
 Neon must report the approved organization on Free (`free` or `free_v2`), one matching named project,
 one initial branch/endpoint/database, Oregon/PG17, six-hour history, 0.25-CU
-min/max and the actual **300-second configured** suspension timeout.
+min/max and five-minute suspension: explicit `300` seconds or `0`, which applies
+the verified Free plan's fixed five-minute default.
 Duplicate named projects, extra targets, incomplete inventory, different owners,
-paid plans or timeout omission sentinels fail closed.
+paid plans, missing/malformed timeouts, disabled suspension (`-1`) or other
+intervals fail closed.
+
+Neon's [scale-to-zero documentation](https://neon.com/docs/guides/scale-to-zero-guide)
+defines `0` as the plan default. This is not a missing value and is accepted only
+alongside the existing Free-plan guard. Actual idle suspension still requires
+separate observation.
+
+The [Neon API specification](https://neon.com/api_spec/release/v2.json) marks
+changing `passwordless_access` as **NOT YET IMPLEMENTED**; the pinned Terraform
+provider also documents that setting it to `false` is unsupported. Inventory
+does not require that field to be false.
+Neon's [passwordless connection flow](https://neon.com/docs/connect/passwordless-connect)
+requires Neon account authentication; it is not anonymous application access.
+The BFF still requires its restricted database credentials, verified TLS and
+channel binding; real authentication-isolation probes remain separate gates.
 
 The summary exposes only allowlisted identifiers, direct/pooled hosts,
 source/run and `Target SHA-256`. Review and retain that digest. It binds the
