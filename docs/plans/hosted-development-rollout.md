@@ -180,6 +180,14 @@ attestations honestly. Verify environment protections actually supported and
 enabled; recommend reviewers and master restrictions without imposing an
 unavailable independent-review requirement.
 
+The prepared [release-evidence gate](../../packages/server/docs/hosted-release-evidence.md)
+defines strict database/provider artifacts, canonical workflow authentication,
+immutable source/target binding and explicit owner release approval. Its source
+and focused tests are not hosted completion evidence: release stays blocked
+until both canonical producers and their actual approved runs exist. Database
+verify does not authenticate the complete earlier SQL chain, and provider
+credential-custody/policy attestations remain explicitly owner statements.
+
 ### E. Explicit consumer release
 
 Dispatch [existing release workflow](../../.github/workflows/server-identity.yml)
