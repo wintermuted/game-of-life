@@ -31,6 +31,7 @@ in Player Character and belong to its operator, `wintermuted`.
 
    The client and cleanup secrets are the operator's vault values, the same ones in Player Character's
    `HOSTED_CLIENT_CREDENTIALS`. Never generate new ones here.
+
 3. **Release**. Dispatch `server-identity.yml` ("Validate identity BFF") with `deploy_hosted`. It needs:
    - a first-attempt `hosted-database` `verify` run at the release SHA;
    - `provider_run_id`: a Player Character `verify-enrollment` run whose `hosted-provider-evidence` artifact is under
