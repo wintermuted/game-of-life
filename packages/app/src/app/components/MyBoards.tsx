@@ -70,52 +70,56 @@ export default function MyBoards(): React.JSX.Element {
             </p>
             {storage.records?.length === 0 && <p>{t('accountBoards.empty')}</p>}
             {storage.records && storage.records.length > 0 && (
-              <table className="profile-boards-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('myBoards.name')}</th>
-                    <th scope="col">{t('myBoards.updated')}</th>
-                    <th scope="col">{t('myBoards.actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {storage.records.map((record) => (
-                    <tr key={record.id}>
-                      <td>
-                        {record.title}{' '}
-                        <small>{t('accountBoards.revision', { revision: record.revision })}</small>
-                      </td>
-                      <td>
-                        <time dateTime={record.updatedAt}>
-                          {new Date(record.updatedAt).toLocaleString(i18n.language)}
-                        </time>
-                      </td>
-                      <td>
-                        <button
-                          className="btn btn-sm btn-primary"
-                          type="button"
-                          disabled={busy}
-                          aria-label={t('myBoards.openNamed', { title: record.title })}
-                          onClick={() =>
-                            navigate(emptyEditorPath, { state: { accountBoard: record.id } })
-                          }
-                        >
-                          {t('myBoards.open')}
-                        </button>{' '}
-                        <button
-                          className="btn btn-sm btn-danger"
-                          type="button"
-                          disabled={busy}
-                          aria-label={t('accountBoards.deleteNamed', { title: record.title })}
-                          onClick={() => setDeletion(record)}
-                        >
-                          {t('accountBoards.delete')}
-                        </button>
-                      </td>
+              <div className="profile-boards-table-wrap">
+                <table className="profile-boards-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('myBoards.name')}</th>
+                      <th scope="col">{t('myBoards.updated')}</th>
+                      <th scope="col">{t('myBoards.actions')}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {storage.records.map((record) => (
+                      <tr key={record.id}>
+                        <td>
+                          {record.title}{' '}
+                          <small>
+                            {t('accountBoards.revision', { revision: record.revision })}
+                          </small>
+                        </td>
+                        <td>
+                          <time dateTime={record.updatedAt}>
+                            {new Date(record.updatedAt).toLocaleString(i18n.language)}
+                          </time>
+                        </td>
+                        <td>
+                          <button
+                            className="btn btn-sm btn-primary"
+                            type="button"
+                            disabled={busy}
+                            aria-label={t('myBoards.openNamed', { title: record.title })}
+                            onClick={() =>
+                              navigate(emptyEditorPath, { state: { accountBoard: record.id } })
+                            }
+                          >
+                            {t('myBoards.open')}
+                          </button>{' '}
+                          <button
+                            className="btn btn-sm btn-danger"
+                            type="button"
+                            disabled={busy}
+                            aria-label={t('accountBoards.deleteNamed', { title: record.title })}
+                            onClick={() => setDeletion(record)}
+                          >
+                            {t('accountBoards.delete')}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
             {deletion && (
               <div role="group" aria-label={t('accountBoards.confirmDelete')}>
