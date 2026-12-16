@@ -117,12 +117,14 @@ describe('canvas HTTP API', () => {
   });
 
   test('streams events only to authorized panels and targets pauses to the owner', async () => {
-    expect((await call('GET', '/api/events?panel=panel-a&token=wrong')).status).toBe(401);
+    expect((await call('GET', `/api/events?panel=panel-a&token=${panel.token}`)).status).toBe(401);
+    expect(
+      (await call('GET', '/api/events', { headers: auth({ authorization: 'Bearer wrong' }) }))
+        .status,
+    ).toBe(401);
     const received: string[] = [];
     const stream = await new Promise<import('node:http').IncomingMessage>((resolve) => {
-      request(`${origin}/api/events?panel=panel-a&token=${panel.token}`, (res) =>
-        resolve(res),
-      ).end();
+      request(`${origin}/api/events`, { headers: auth() }, (res) => resolve(res)).end();
     });
     stream.setEncoding('utf8');
     stream.on('data', (chunk: string) => received.push(chunk));
@@ -139,11 +141,12 @@ describe('canvas HTTP API', () => {
     while (!received.join('').includes('"type":"pause"'))
       await new Promise((resolve) => setTimeout(resolve, 5));
     const requestId = /"requestId":"([^"]+)"/.exec(received.join(''))?.[1];
-    const ack = await call('POST', '/api/panel/ack', {
-      headers: auth(json),
-      body: JSON.stringify({ requestId, dirty: false, documentId: ID }),
-    });
-    expect(ack.status).toBe(200);
+    const connection = /"type":"connected"[^}]*"connection":"([^"]+)"/.exec(received.join(''))?.[1];
+    const ack = (body: Record<string, unknown>) =>
+      call('POST', '/api/panel/ack', { headers: auth(json), body: JSON.stringify(body) });
+    expect((await ack({ requestId, dirty: false, documentId: ID })).status).toBe(400);
+    expect((await ack({ requestId, connection, dirty: false, documentId: ID })).status).toBe(200);
+    expect((await ack({ requestId, connection, dirty: false, documentId: ID })).status).toBe(400);
     expect((await saving).document).toStrictEqual(document);
     await new Promise((resolve) => setTimeout(resolve, 20));
     const events = received.join('');

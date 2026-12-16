@@ -120,23 +120,32 @@ recover by hand, the `document` field of a draft file is a valid `.pixel.json`.
 
 **Safety.**
 
-- Loopback only. Each panel gets a random token in the URL fragment; every API call
-  needs that token and panel id, plus the expected `Host`, same `Origin` and a JSON
-  body of at most about 2 MB. `/` and `index.html` return 404 on the canvas origin,
+- Loopback only. Each panel gets a random token in the URL fragment; every API call,
+  including the event stream (read with `fetch`, not `EventSource`), sends that token
+  and panel id as headers (never in a request URL), plus the expected `Host`, same
+  `Origin` and a JSON body of at most about 2 MB. `/` and `index.html` return 404 on
+  the canvas origin,
   and Vite file serving is limited to this package, `ui-grid/src` and
   `node_modules`, so the rest of the worktree (including `pixel-art/`) is not
   readable over HTTP.
 - IDs are validated; the artwork and draft directories must be real directories
   inside the worktree, and links or junctions (or swaps during a read) are refused.
+  Writes pin the directory's identity and re-check it around the temp-file create,
+  link/rename and result; a swap aborts the write before any content is written.
+  Node has no `openat`, so a swap in the instant before a rename can only make the
+  rename fail.
 - One writable panel per artwork: the first panel showing an ID holds its lease;
   others are read-only for it (they can **Save as copy**). A disconnected owner
   keeps the lease until its panel is closed.
 - One serial queue orders every UI and agent write. Creates are create-only and
-  replaces must match the current revision.
+  replaces must match the current revision. Each panel sends one state report at a
+  time (always the latest), so an older report cannot overwrite a newer one.
 - Before an agent `save_asset`, the owning panel is paused (new edits blocked) and
-  every connected client of it must acknowledge with its current state. The save is
+  each of its event-stream connections must acknowledge once, quoting its
+  server-assigned connection ID, with its current state. Duplicate or unknown
+  acknowledgements are refused. The save is
   rejected if any client has unsaved or in-progress edits (`panel_dirty`), or does
-  not answer or is disconnected (`panel_stale`). Clean panels reload the new
+  not answer or disconnects first (`panel_stale`). Clean panels reload the new
   revision before editing resumes; a panel that has diverged gets a conflict prompt
   instead of losing edits.
 

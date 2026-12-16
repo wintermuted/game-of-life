@@ -1,8 +1,34 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ArtworkFiles, CanvasFault, MAX_FILE_BYTES } from './files';
+
+// Lets a test swap the artwork directory at the moment a temp file is about to be opened.
+const hooks = vi.hoisted(() => ({ beforeTempOpen: null as null | (() => Promise<void>) }));
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    open: async (...args: Parameters<typeof actual.open>) => {
+      const hook = hooks.beforeTempOpen;
+      if (hook && String(args[0]).includes('.tmp-')) {
+        hooks.beforeTempOpen = null;
+        await hook();
+      }
+      return actual.open(...args);
+    },
+  };
+});
 
 const ID = 'artwork-aaaa0001';
 let root: string;
@@ -65,6 +91,18 @@ describe('ArtworkFiles', () => {
     const files = new ArtworkFiles(root);
     expect(await fault(files.write(ID, 'x', 'replace', true))).toBe('unsafe_path');
     expect(await readdir(outside)).toStrictEqual([]);
+  });
+
+  test('a directory swapped for a link mid-write writes nothing outside the worktree', async () => {
+    const files = new ArtworkFiles(root);
+    await files.write(ID, 'one', 'create');
+    hooks.beforeTempOpen = async () => {
+      await rename(join(root, 'pixel-art'), join(root, 'moved'));
+      await linkDirectory(outside, join(root, 'pixel-art'));
+    };
+    expect(await fault(files.write(ID, 'two', 'replace'))).toBe('unsafe_path');
+    expect(await readdir(outside)).toStrictEqual([]);
+    expect(await readFile(join(root, 'moved', `${ID}.pixel.json`), 'utf8')).toBe('one');
   });
 
   test('refuses a linked artwork file', async (context) => {

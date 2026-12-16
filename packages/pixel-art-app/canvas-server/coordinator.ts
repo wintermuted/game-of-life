@@ -46,8 +46,13 @@ export interface PanelState {
 export type ArtworkEvent =
   | { type: 'asset-changed'; id: string; revision: string | null; origin: string }
   | { type: 'drafts-changed' }
-  | { type: 'pause'; requestId: string; id: string }
+  | { type: 'pause'; requestId: string; id: string; connection: string }
   | { type: 'resume'; requestId: string };
+
+export interface PanelConnection {
+  connection: string;
+  close: () => void;
+}
 
 export type WriteOrigin = { kind: 'agent' } | { kind: 'panel'; panel: PanelState };
 
@@ -60,10 +65,16 @@ interface Options {
 interface PendingPause {
   panel: PanelState;
   id: string;
-  // Every connected client of the panel must answer; any dirty answer wins.
-  remaining: number;
+  // Each event-stream connection of the panel open at pause time must answer exactly
+  // once; any dirty answer wins, and a connection that drops first leaves state unknown.
+  awaiting: Set<string>;
   dirty: boolean;
-  resolve: (ack: { dirty: boolean; documentId: unknown }) => void;
+  resolve: (ack: { dirty: boolean; documentId: unknown } | null) => void;
+}
+
+interface Stream {
+  panel: PanelState;
+  write: (event: ArtworkEvent) => void;
 }
 
 const REVISION_PATTERN = /^[a-f0-9]{32}$/;
@@ -101,6 +112,7 @@ export class ArtworkCoordinator {
   readonly panels = new Map<string, PanelState>();
   private readonly listeners = new Map<(event: ArtworkEvent) => void, string | null>();
   private readonly pauses = new Map<string, PendingPause>();
+  private readonly streams = new Map<string, Stream>();
   private readonly now: () => number;
   private readonly staleAfterMs: number;
   private readonly pauseTimeoutMs: number;
@@ -133,6 +145,29 @@ export class ArtworkCoordinator {
   private emit(event: ArtworkEvent, target: string | null = null): void {
     for (const [listener, panel] of this.listeners)
       if (target === null || panel === target) listener(event);
+  }
+
+  // Registers one event-stream connection for a panel under a server-assigned id that
+  // pause acknowledgements must quote.
+  connect(panel: PanelState, write: (event: ArtworkEvent) => void): PanelConnection {
+    const connection = randomUUID();
+    this.streams.set(connection, { panel, write });
+    const unsubscribe = this.subscribe(write, panel.instanceId);
+    panel.connections += 1;
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      unsubscribe();
+      this.streams.delete(connection);
+      panel.connections = Math.max(0, panel.connections - 1);
+      for (const [requestId, pending] of this.pauses)
+        if (pending.awaiting.has(connection)) {
+          this.pauses.delete(requestId);
+          pending.resolve(null);
+        }
+    };
+    return { connection, close };
   }
 
   openPanel(instanceId: string, documentId: string | null = null): PanelState {
@@ -216,13 +251,22 @@ export class ArtworkCoordinator {
   }
 
   acknowledgePause(panel: PanelState, input: Record<string, unknown>): void {
-    const { requestId, dirty, documentId } = input;
+    const { requestId, dirty, documentId, connection } = input;
     const pending = typeof requestId === 'string' ? this.pauses.get(requestId) : undefined;
-    if (!pending || pending.panel !== panel || typeof dirty !== 'boolean')
-      throw new CanvasFault('invalid_input', 'Unknown or malformed pause acknowledgement.');
+    if (
+      !pending ||
+      pending.panel !== panel ||
+      typeof dirty !== 'boolean' ||
+      typeof connection !== 'string' ||
+      !pending.awaiting.has(connection)
+    )
+      throw new CanvasFault(
+        'invalid_input',
+        'Unknown, duplicate or malformed pause acknowledgement.',
+      );
+    pending.awaiting.delete(connection);
     pending.dirty ||= dirty || documentId !== pending.id;
-    pending.remaining -= 1;
-    if (pending.remaining > 0) return;
+    if (pending.awaiting.size > 0) return;
     this.pauses.delete(requestId as string);
     pending.resolve({ dirty: pending.dirty, documentId: pending.id });
   }
@@ -232,7 +276,8 @@ export class ArtworkCoordinator {
   private async pauseOwner(id: string): Promise<(() => void) | null> {
     const owner = this.ownerOf(id);
     if (!owner) return null;
-    if (this.isStale(owner))
+    const clients = [...this.streams].filter(([, stream]) => stream.panel === owner);
+    if (this.isStale(owner) || clients.length === 0)
       throw new CanvasFault(
         'panel_stale',
         'A canvas panel editing this artwork is disconnected; its edit state is unknown.',
@@ -248,14 +293,15 @@ export class ArtworkCoordinator {
       this.pauses.set(requestId, {
         panel: owner,
         id,
-        remaining: owner.connections,
+        awaiting: new Set(clients.map(([connection]) => connection)),
         dirty: false,
         resolve: (value) => {
           clearTimeout(timer);
           resolve(value);
         },
       });
-      this.emit({ type: 'pause', requestId, id }, owner.instanceId);
+      for (const [connection, stream] of clients)
+        stream.write({ type: 'pause', requestId, id, connection });
     });
     if (!ack) {
       resume();

@@ -73,18 +73,13 @@ function openEvents(
     'Cache-Control': 'no-store',
     Connection: 'keep-alive',
   });
-  panel.connections += 1;
   const write = (event: unknown) => res.write(`data: ${JSON.stringify(event)}\n\n`);
-  write({ type: 'connected', instanceId: panel.instanceId });
-  const unsubscribe = coordinator.subscribe(write, panel.instanceId);
+  const { connection, close: disconnect } = coordinator.connect(panel, write);
+  write({ type: 'connected', instanceId: panel.instanceId, connection });
   const heartbeat = setInterval(() => res.write(': ping\n\n'), HEARTBEAT_MS);
-  let closed = false;
   const close = () => {
-    if (closed) return;
-    closed = true;
     clearInterval(heartbeat);
-    unsubscribe();
-    panel.connections = Math.max(0, panel.connections - 1);
+    disconnect();
   };
   req.on('close', close);
   res.on('close', close);
@@ -112,19 +107,17 @@ export function createCanvasMiddleware(
         checkRequestOrigin(req, origin);
         const [, , resource, rawId] = url.pathname.split('/');
         const method = req.method ?? 'GET';
-        if (resource === 'events' && method === 'GET') {
-          const panel = coordinator.authorize(
-            url.searchParams.get('panel'),
-            url.searchParams.get('token'),
-          );
-          openEvents(coordinator, panel, req, res);
-          return;
-        }
+        // Every route, including the event stream, authenticates by header so the bearer
+        // token never appears in a request URL.
         const authorization = req.headers.authorization ?? '';
         const panel = coordinator.authorize(
           req.headers['x-pixel-panel'],
           authorization.startsWith('Bearer ') ? authorization.slice(7) : '',
         );
+        if (resource === 'events' && method === 'GET') {
+          openEvents(coordinator, panel, req, res);
+          return;
+        }
         const id = rawId === undefined ? undefined : decodeURIComponent(rawId);
         if (resource === 'panel' && method === 'POST' && id === undefined) {
           send(res, 200, coordinator.reportPanel(panel, await readJson(req)));

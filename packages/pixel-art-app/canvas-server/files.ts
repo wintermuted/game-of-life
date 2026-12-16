@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
+import type { BigIntStats } from 'node:fs';
+import type { FileHandle } from 'node:fs/promises';
 import { link, lstat, mkdir, open, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { MAX_DOCUMENT_JSON_LENGTH, isValidDocumentId } from '../src/domain';
@@ -123,20 +125,21 @@ export class ArtworkFiles {
   }
 
   // Writes go to a flushed sibling temp file that is then renamed (or hard-linked for
-  // create-only) into place, so readers never observe a partial file.
+  // create-only) into place, so readers never observe a partial file. Node has no
+  // openat/O_NOFOLLOW for directories, so the containing directory's identity is pinned
+  // and re-verified around every step: if it is swapped for a link or junction, the temp
+  // file is removed before any content is written and the write fails.
   async write(id: string, text: string, mode: 'create' | 'replace', draft = false): Promise<void> {
     if (Buffer.byteLength(text) > MAX_FILE_BYTES)
       throw new CanvasFault('too_large', 'Artwork is too large to save.');
     const path = (await this.target(id, draft, true)) as string;
-    const temp = join(dirname(path), `.tmp-${id}-${randomBytes(6).toString('hex')}`);
+    const directory = dirname(path);
+    const pinned = await lstat(directory, { bigint: true });
+    const temp = join(directory, `.tmp-${id}-${randomBytes(6).toString('hex')}`);
     const handle = await open(temp, 'wx');
     try {
-      await handle.writeFile(text, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    try {
+      const identity = await this.fillTemp(handle, directory, pinned, temp, text);
+      await this.assertPinned(directory, pinned, temp, identity);
       if (mode === 'create') {
         try {
           await link(temp, path);
@@ -152,9 +155,52 @@ export class ArtworkFiles {
       } else {
         await rename(temp, path);
       }
+      await this.assertPinned(directory, pinned, path, identity);
     } finally {
       await unlink(temp).catch(() => undefined);
     }
+  }
+
+  // Content is written only after the new temp file is proven to sit in the pinned directory.
+  private async fillTemp(
+    handle: FileHandle,
+    directory: string,
+    pinned: BigIntStats,
+    temp: string,
+    text: string,
+  ): Promise<BigIntStats> {
+    try {
+      const identity = await handle.stat({ bigint: true });
+      await this.assertPinned(directory, pinned, temp, identity);
+      await handle.writeFile(text, 'utf8');
+      await handle.sync();
+      return identity;
+    } finally {
+      await handle.close();
+    }
+  }
+
+  private async assertPinned(
+    directory: string,
+    pinned: BigIntStats,
+    file: string,
+    identity: BigIntStats,
+  ): Promise<void> {
+    const [now, real, placed] = await Promise.all([
+      lstat(directory, { bigint: true }),
+      realpath(directory),
+      lstat(file, { bigint: true }),
+    ]);
+    if (
+      now.isSymbolicLink() ||
+      !now.isDirectory() ||
+      now.ino !== pinned.ino ||
+      now.dev !== pinned.dev ||
+      real !== directory ||
+      placed.ino !== identity.ino ||
+      placed.dev !== identity.dev
+    )
+      throw new CanvasFault('unsafe_path', 'The artwork directory changed during the write.');
   }
 
   async remove(id: string, draft = false): Promise<void> {

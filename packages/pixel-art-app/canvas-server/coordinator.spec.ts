@@ -31,19 +31,20 @@ async function rejection(promise: Promise<unknown>): Promise<CanvasFault> {
   throw new Error('expected rejection');
 }
 
-// Answers pause requests for one panel the way the browser client would.
+// Answers pause requests on one event-stream connection the way the browser client would.
 function autoAck(panel: PanelState, dirty: boolean, log: ArtworkEvent[] = []): () => void {
-  return coordinator.subscribe((event) => {
+  return coordinator.connect(panel, (event) => {
     log.push(event);
     if (event.type === 'pause')
       queueMicrotask(() =>
         coordinator.acknowledgePause(panel, {
           requestId: event.requestId,
+          connection: event.connection,
           dirty,
           documentId: event.id,
         }),
       );
-  }, panel.instanceId);
+  }).close;
 }
 
 beforeEach(async () => {
@@ -161,18 +162,46 @@ describe('ArtworkCoordinator agent saves against an open panel', () => {
 
   test('waits for every connected client of the owner panel; any dirty client blocks', async () => {
     const { panel, revision } = await ownedArtwork();
-    panel.connections = 2;
-    coordinator.subscribe((event) => {
-      if (event.type !== 'pause') return;
-      const { requestId, id } = event;
-      queueMicrotask(() => {
-        coordinator.acknowledgePause(panel, { requestId, dirty: false, documentId: id });
-        coordinator.acknowledgePause(panel, { requestId, dirty: true, documentId: id });
-      });
-    }, panel.instanceId);
+    autoAck(panel, false);
+    autoAck(panel, true);
     expect(
       (await rejection(coordinator.save(art('Agent'), revision, { kind: 'agent' }))).code,
     ).toBe('panel_dirty');
+  });
+
+  test('a duplicate ack from one client cannot stand in for another client', async () => {
+    const { panel, revision } = await ownedArtwork();
+    let duplicate: unknown = null;
+    coordinator.connect(panel, (event) => {
+      if (event.type !== 'pause') return;
+      const ack = { requestId: event.requestId, connection: event.connection, dirty: false };
+      queueMicrotask(() => {
+        coordinator.acknowledgePause(panel, { ...ack, documentId: event.id });
+        try {
+          coordinator.acknowledgePause(panel, { ...ack, documentId: event.id });
+        } catch (error) {
+          duplicate = error;
+        }
+      });
+    });
+    coordinator.connect(panel, () => undefined);
+    const error = await rejection(coordinator.save(art('Agent'), revision, { kind: 'agent' }));
+    expect(duplicate).toBeInstanceOf(CanvasFault);
+    expect(error.code).toBe('panel_stale');
+    expect((await coordinator.read(ID)).document.name).toBe('A');
+  });
+
+  test('a client disconnecting mid-pause fails the agent save closed', async () => {
+    coordinator = new ArtworkCoordinator(files, { pauseTimeoutMs: 10_000 });
+    const { panel, revision } = await ownedArtwork();
+    const quiet = coordinator.connect(panel, (event) => {
+      if (event.type === 'pause') queueMicrotask(() => quiet.close());
+    });
+    const started = Date.now();
+    const error = await rejection(coordinator.save(art('Agent'), revision, { kind: 'agent' }));
+    expect(error.code).toBe('panel_stale');
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(panel.connections).toBe(1);
   });
 
   test('rejects when the owner does not answer or is disconnected', async () => {
@@ -191,15 +220,24 @@ describe('ArtworkCoordinator agent saves against an open panel', () => {
     const { panel } = await ownedArtwork();
     const other = connected('panel-b');
     let requestId = '';
-    coordinator.subscribe((event) => {
-      if (event.type === 'pause') requestId = event.requestId;
-    }, panel.instanceId);
+    let connection = '';
+    coordinator.connect(panel, (event) => {
+      if (event.type === 'pause') ({ requestId, connection } = event);
+    });
     const pending = coordinator.save(art('Agent'), (await coordinator.read(ID)).revision, {
       kind: 'agent',
     });
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(() =>
-      coordinator.acknowledgePause(other, { requestId, dirty: false, documentId: ID }),
+      coordinator.acknowledgePause(other, { requestId, connection, dirty: false, documentId: ID }),
+    ).toThrow(CanvasFault);
+    expect(() =>
+      coordinator.acknowledgePause(panel, {
+        requestId,
+        connection: 'not-a-connection',
+        dirty: false,
+        documentId: ID,
+      }),
     ).toThrow(CanvasFault);
     expect((await rejection(pending)).code).toBe('panel_stale');
   });
