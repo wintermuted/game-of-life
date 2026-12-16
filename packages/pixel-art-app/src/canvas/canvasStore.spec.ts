@@ -76,7 +76,8 @@ describe('CanvasArtworkStore', () => {
     expect(events.map((event) => event.type)).toStrictEqual(['asset-changed', 'pause']);
 
     await store.acknowledgePause('q', { documentId: 'a', dirty: false });
-    const [url, init] = fetchImpl.mock.calls.at(-1) as unknown as [string, RequestInit];
+    const calls = fetchImpl.mock.calls;
+    const [url, init] = calls[calls.length - 1] as unknown as [string, RequestInit];
     expect(url).toBe('/api/panel/ack');
     expect(JSON.parse(init.body as string)).toStrictEqual({
       requestId: 'q',

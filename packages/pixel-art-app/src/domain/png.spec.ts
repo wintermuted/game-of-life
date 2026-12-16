@@ -31,7 +31,7 @@ function decodePng(bytes: Uint8Array): DecodedPng {
     offset += 12 + length;
   }
   expect(types[0]).toBe('IHDR');
-  expect(types.at(-1)).toBe('IEND');
+  expect(types[types.length - 1]).toBe('IEND');
   const raw = inflateSync(Buffer.concat(idat));
   const stride = width * 4;
   const rgba = new Uint8Array(stride * height);

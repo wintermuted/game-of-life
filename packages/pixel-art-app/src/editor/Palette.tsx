@@ -1,6 +1,6 @@
 import { ColorPicker, ToggleGroup } from '@wintermuted/ui-react';
 
-export const DEFAULT_PALETTE: readonly { value: string; label: string }[] = [
+const DEFAULT_PALETTE: readonly { value: string; label: string }[] = [
   { value: '#000000', label: 'Black' },
   { value: '#ffffff', label: 'White' },
   { value: '#7f8c8d', label: 'Gray' },
@@ -15,7 +15,7 @@ export const DEFAULT_PALETTE: readonly { value: string; label: string }[] = [
   { value: '#6d4c41', label: 'Brown' },
 ];
 
-export function toRgbLabel(color: string): string {
+function toRgbLabel(color: string): string {
   const [r, g, b] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
   return `RGB ${r}, ${g}, ${b}`;
 }

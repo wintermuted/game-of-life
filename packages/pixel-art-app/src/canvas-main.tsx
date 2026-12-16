@@ -1,31 +1,12 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { ThemePreference, ThemeProvider, useTheme } from '@wintermuted/ui-react';
+import { ThemeProvider } from '@wintermuted/ui-react';
 import '@wintermuted/ui-theme/index.css';
 import './styles.css';
+import HostThemeSync from './canvas/HostThemeSync';
 import { CanvasArtworkStore, readCanvasSession } from './canvas/canvasStore';
 import { PixelDocument } from './domain';
 import PixelArtApp from './editor/PixelArtApp';
-
-function hostPreference(root: HTMLElement): ThemePreference {
-  const mode = root.getAttribute('data-color-mode');
-  return mode === 'dark' || mode === 'light' ? mode : 'system';
-}
-
-// Follows the Copilot host's light/dark mode for editor chrome only; artwork colors are
-// document data and are never recolored.
-function HostThemeSync(): null {
-  const { setPreference } = useTheme();
-  useEffect(() => {
-    const root = document.documentElement;
-    const apply = () => setPreference(hostPreference(root));
-    apply();
-    const observer = new MutationObserver(apply);
-    observer.observe(root, { attributes: true, attributeFilter: ['data-color-mode'] });
-    return () => observer.disconnect();
-  }, [setPreference]);
-  return null;
-}
 
 function renderMessage(message: string): void {
   const root = document.getElementById('root') as HTMLElement;

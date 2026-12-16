@@ -24,7 +24,7 @@ interface Props {
   onCursorChange: (point: PixelPoint) => void;
 }
 
-export function getPixelLayout(zoom: number): { cellSize: number; gap: number } {
+function getPixelLayout(zoom: number): { cellSize: number; gap: number } {
   return zoom >= 8 ? { cellSize: zoom - 1, gap: 1 } : { cellSize: zoom, gap: 0 };
 }
 
