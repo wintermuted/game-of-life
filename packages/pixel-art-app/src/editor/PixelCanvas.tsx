@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   CellIndex,
   fillCell,
@@ -45,7 +45,7 @@ export default function PixelCanvas({
   const lastCellRef = useRef<CellIndex | null>(null);
   const width = document.width * zoom;
   const height = document.height * zoom;
-  const layout = getPixelLayout(zoom, view.gridLines);
+  const layout = useMemo(() => getPixelLayout(zoom, view.gridLines), [zoom, view.gridLines]);
 
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
@@ -68,7 +68,7 @@ export default function PixelCanvas({
     ctx.lineWidth = 2;
     const outline = Math.max(1, zoom - 2);
     ctx.strokeRect(cursor.x * zoom + 1, cursor.y * zoom + 1, outline, outline);
-  }, [document, zoom, cursor, isDark, view, layout.cellSize, layout.gap, width, height]);
+  }, [document, zoom, cursor, isDark, view, layout, width, height]);
 
   function toCanvasPoint(event: { clientX: number; clientY: number }): PixelPoint {
     const canvas = canvasRef.current as HTMLCanvasElement;
