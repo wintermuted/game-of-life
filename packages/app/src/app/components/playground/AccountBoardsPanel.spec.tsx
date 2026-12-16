@@ -301,9 +301,7 @@ describe('Explicit separate account destinations', () => {
     try {
       await i18n.changeLanguage('es');
       render(<Harness />);
-      expect(
-        screen.getByRole('region', { name: 'Tableros de cuenta (desarrollo local)' }),
-      ).toBeVisible();
+      expect(screen.getByRole('region', { name: 'Tableros de cuenta' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'Listar tableros de cuenta' })).toBeVisible();
     } finally {
       await act(async () => {

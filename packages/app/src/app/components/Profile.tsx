@@ -2,6 +2,7 @@ import { ToggleGroup } from '@wintermuted/ui-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { identityEnabled } from '../identity/session';
 import { Clock3, GitFork, LayoutGrid, Rows3, Star } from 'lucide-react';
 import { LifeGrid, glider, blinker, pulsar, patterns } from '@game-of-life/core';
 import ProfileBoardSection, { BoardGalleryItem } from './ProfileBoardSection';
@@ -284,7 +285,12 @@ function Profile(): React.JSX.Element {
                 ? t('settings.storage.local')
                 : t('settings.storage.session')}
             </p>
-            <p className="profile-persistence-note">{t('profile.persistenceNote')}</p>
+            {identityEnabled && (
+              <p className="profile-persistence-note">
+                {t('profile.persistenceNote')}{' '}
+                <Link to="/account/boards">{t('myBoards.title')}</Link>
+              </p>
+            )}
           </section>
         </aside>
 

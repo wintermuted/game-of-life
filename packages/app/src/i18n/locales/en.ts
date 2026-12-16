@@ -8,7 +8,7 @@ export default {
     title: 'Account',
     session: 'Browser session',
     localBoards:
-      'Play anonymously or sign in. Browser boards stay local; signing in does not upload or sync them. In local development, the playground offers explicit account-board save and load.',
+      'Play anonymously or sign in. Browser boards stay local; signing in does not upload or sync them. Boards you save to your account are listed in My boards.',
     continuePlaying: 'Continue playing',
     disabled:
       'Sign-in is available only in the local identity integration, not this static preview.',
@@ -36,6 +36,7 @@ export default {
     editsKept:
       'Your edited grid and browser boards are kept. You can continue playing anonymously.',
     localProfile: 'Local profile',
+    myBoardsNote: 'Open, copy and delete the boards saved to this account.',
     profileNote:
       'The local profile and its board labels are browser-only settings, not your signed-in account.',
     nav: {
@@ -45,8 +46,21 @@ export default {
       unavailable: 'Account unavailable',
     },
   },
+  myBoards: {
+    title: 'My boards',
+    subtitle:
+      'Boards saved to your signed-in account. They follow you to any browser where you sign in.',
+    newBoard: 'New board',
+    refresh: 'Refresh list',
+    name: 'Name',
+    updated: 'Last saved',
+    actions: 'Actions',
+    open: 'Open in Play',
+    openNamed: 'Open {{title}} in Play',
+    browserNote: 'Boards saved only in this browser are on your',
+  },
   accountBoards: {
-    title: 'Account boards (local development)',
+    title: 'Account boards',
     separate:
       'Account boards are private PostgreSQL saves, separate from browser boards. Save captures the current cells, colors and rules. Browser saves and drafts are never uploaded automatically or synchronized.',
     name: 'Account board name',
@@ -357,7 +371,8 @@ export default {
     openBoard: 'Open Board',
     liveCells: '{{count}} live cells',
     storageModeLabel: 'Storage mode',
-    persistenceNote: 'Backend persistence and account data will be wired in a future update.',
+    persistenceNote:
+      'These boards are saved in this browser only. Boards saved to your signed-in account are in',
   },
   playStart: {
     title: 'Start a New Game',

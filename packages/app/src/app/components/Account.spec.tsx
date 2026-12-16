@@ -86,6 +86,14 @@ describe('Account session presentation', () => {
       'href',
       '/profile',
     );
+    expect(screen.getByRole('menuitem', { name: 'My boards' })).toHaveAttribute(
+      'href',
+      '/account/boards',
+    );
+    expect(screen.getByRole('link', { name: 'My boards' })).toHaveAttribute(
+      'href',
+      '/account/boards',
+    );
     expect(screen.getByText(/No email or profile details/)).toBeVisible();
     expect(screen.queryByText(/@example/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible();

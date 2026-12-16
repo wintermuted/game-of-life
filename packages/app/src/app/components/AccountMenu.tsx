@@ -9,7 +9,12 @@ export default function AccountMenu(): React.JSX.Element {
   const username = status === 'authenticated' ? session?.username : undefined;
   const menuLabel = t('nav.userMenu');
   const items = [
-    ...(status === 'disabled' ? [] : [{ path: '/account', label: 'account.title' }]),
+    ...(status === 'disabled'
+      ? []
+      : [
+          { path: '/account', label: 'account.title' },
+          { path: '/account/boards', label: 'myBoards.title' },
+        ]),
     { path: '/profile', label: status === 'disabled' ? 'nav.profile' : 'account.localProfile' },
     { path: '/settings', label: 'nav.settings' },
     ...(status === 'disabled' || status === 'authenticated'
@@ -32,6 +37,7 @@ export default function AccountMenu(): React.JSX.Element {
           <NavLink
             key={item.path}
             to={item.path}
+            end
             className="header-user-menu-item"
             role="menuitem"
             onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}

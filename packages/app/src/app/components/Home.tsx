@@ -1,5 +1,6 @@
 import type * as React from 'react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AccountBoardError, type AccountBoardSnapshot } from '@game-of-life/api';
 import { useAccountBoards } from './playground/useAccountBoards';
 import { AccountBoardsPanel } from './playground/AccountBoardsPanel';
@@ -82,6 +83,19 @@ function Home(): React.JSX.Element {
       window.history.replaceState({}, '', '/play?mode=edit');
     });
   }
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requested = (location.state as { accountBoard?: unknown } | null)?.accountBoard;
+  const opened = useRef(false);
+  useEffect(() => {
+    // My boards hands over an explicit "Open in Play" click; the ID never enters the URL.
+    if (opened.current || typeof requested !== 'string' || !accountBoards.owner) return;
+    opened.current = true;
+    // Consume the handoff first so a reload or back navigation never repeats it.
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    void loadAccountBoard(requested);
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [requested, accountBoards.owner]);
   return (
     <div className="App">
       <AccountBoardsPanel storage={accountBoards} snapshot={snapshot} onLoad={loadAccountBoard} />

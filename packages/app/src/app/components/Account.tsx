@@ -26,6 +26,12 @@ export default function Account({ signOut = false }: { signOut?: boolean }): Rea
           {status === 'authenticated' && !pending && (
             <>
               <p>{t('account.identityOnly')}</p>
+              <p>
+                {t('account.myBoardsNote')}{' '}
+                <Link className="btn btn-sm btn-primary" to="/account/boards">
+                  {t('myBoards.title')}
+                </Link>
+              </p>
               <dl className="profile-details-grid">
                 <div>
                   <dt>{t('account.appIdentity')}</dt>
