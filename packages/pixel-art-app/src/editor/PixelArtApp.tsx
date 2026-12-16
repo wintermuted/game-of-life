@@ -12,6 +12,8 @@ import Palette from './Palette';
 import Toolbar from './Toolbar';
 import useArtworkSession from './useArtworkSession';
 import usePixelEditor from './usePixelEditor';
+import { ViewSettings, loadViewSettings, saveViewSettings } from './view';
+import ViewPanel from './ViewPanel';
 
 interface Props {
   store: ArtworkStore;
@@ -47,6 +49,11 @@ export default function PixelArtApp({
   );
   const session = useArtworkSession(store, editor, confirmDiscard, initialRevision);
   const [newOpen, setNewOpen] = useState(false);
+  const [view, setViewState] = useState<ViewSettings>(loadViewSettings);
+  const setView = useCallback((next: ViewSettings) => {
+    setViewState(next);
+    saveViewSettings(next);
+  }, []);
   const { resolvedTheme } = useTheme();
   const { undo, redo } = editor;
   const { save } = session;
@@ -155,7 +162,7 @@ export default function PixelArtApp({
         </aside>
         <main className="pixel-main">
           <Toolbar editor={editor} />
-          <CanvasViewport editor={editor} isDark={resolvedTheme === 'dark'} />
+          <CanvasViewport editor={editor} isDark={resolvedTheme === 'dark'} view={view} />
           <p id="keyboard-help" className="pixel-hint">
             Keyboard: arrows move (Shift ×8), Space/Enter paints, B pencil, E eraser, +/− zoom,
             Ctrl+Z undo, Ctrl+Shift+Z redo, Ctrl+S save. Coordinates start at 0,0 in the top-left.
@@ -168,6 +175,7 @@ export default function PixelArtApp({
             </h2>
             <Palette color={editor.color} onChange={editor.setColor} />
           </section>
+          <ViewPanel view={view} onChange={setView} />
         </aside>
       </div>
       {newOpen && (

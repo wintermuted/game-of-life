@@ -15,6 +15,9 @@ npm run dev:pixel-art          # http://localhost:3100
 - Zero-based coordinates with `0,0` in the top-left; pixels are stored row-major.
 - Pencil and eraser, a 12-color palette and a custom RGB/hex color picker.
 - Integer zoom (1×–32×) and native scrolling; the keyboard cursor scrolls into view.
+- **View** options: show transparent pixels as a checkerboard, as nothing (see-through),
+  or against a chosen background color, and show or hide the grid lines (8× and up).
+  They are remembered in browser storage and never change the artwork or its PNG.
 - Pointer capture with coalesced samples and line interpolation, so fast strokes
   stay continuous and are clipped at the canvas edge.
 - One undo/redo entry per stroke that actually changed pixels.
@@ -24,7 +27,7 @@ npm run dev:pixel-art          # http://localhost:3100
   alert offers retry and a JSON backup export.
 - JSON export/import (import always creates a new ID, so it never overwrites).
 - Transparent PNG export at 1×, 2×, 4× or 8×, encoded from the document — never
-  from the editor viewport, cursor, checkerboard or zoom.
+  from the editor viewport, cursor, view background, grid lines or zoom.
 - Gallery of 8 bundled, read-only examples (`src/domain/examples.ts`) with
   thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
   changes the example. The gallery appears in both the browser app and the canvas.

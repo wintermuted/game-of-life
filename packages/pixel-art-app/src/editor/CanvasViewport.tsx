@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
 import PixelCanvas from './PixelCanvas';
 import { PixelEditor } from './usePixelEditor';
+import { ViewSettings } from './view';
 
 interface Props {
   editor: PixelEditor;
   isDark: boolean;
+  view: ViewSettings;
 }
 
 const FAST_STEP = 8;
 
-export default function CanvasViewport({ editor, isDark }: Props): React.JSX.Element {
+export default function CanvasViewport({ editor, isDark, view }: Props): React.JSX.Element {
   const viewportRef = useRef<HTMLDivElement>(null);
   const { cursor, zoom } = editor;
 
@@ -71,6 +73,7 @@ export default function CanvasViewport({ editor, isDark }: Props): React.JSX.Ele
         zoom={zoom}
         cursor={cursor}
         isDark={isDark}
+        view={view}
         onStrokeStart={editor.startStroke}
         onStrokePaint={editor.paint}
         onStrokeEnd={editor.finishStroke}

@@ -6,6 +6,7 @@ import { LocalPixelLibrary } from '../storage/localLibrary';
 import { BrowserArtworkStore } from '../storage/store';
 import { MemoryStorage } from '../test/memoryStorage';
 import PixelArtApp from './PixelArtApp';
+import { VIEW_STORAGE_KEY } from './view';
 
 const ZOOM = 16; // default zoom for a 32x32 document
 const initial = createPixelDocument({ id: 'smoke-000001', name: 'Smoke' });
@@ -33,6 +34,30 @@ async function savedPixels(store: BrowserArtworkStore, id = initial.id) {
 const at = (x: number, y: number) => ({ clientX: x * ZOOM + 2, clientY: y * ZOOM + 2 });
 
 describe('Pixel Art Builder', () => {
+  test('view options hide the grid and backdrop without changing the artwork', async () => {
+    localStorage.removeItem(VIEW_STORAGE_KEY);
+    const { store } = setup();
+    const view = within(screen.getByRole('region', { name: 'View' }));
+    await userEvent.click(view.getByRole('button', { name: 'Hide' }));
+    await userEvent.click(view.getByRole('button', { name: 'Color' }));
+    expect(view.getByTestId('background-color')).toHaveTextContent('#ffffff');
+    expect(JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY) ?? '{}')).toStrictEqual({
+      background: 'color',
+      backgroundColor: '#ffffff',
+      gridLines: false,
+    });
+
+    // Hit-testing still lands on the same pixel without the grid gap.
+    const canvas = screen.getByTestId('pixel-canvas');
+    fireEvent.pointerDown(canvas, { ...at(3, 2), button: 0, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    const pixels = await savedPixels(store);
+    expect(pixels.flatMap((pixel, index) => (pixel ? [index] : []))).toStrictEqual([2 * 32 + 3]);
+
+    await userEvent.click(view.getByRole('button', { name: 'None' }));
+    expect(view.queryByTestId('background-color')).toBeNull();
+    localStorage.removeItem(VIEW_STORAGE_KEY);
+  });
   test('a fast pointer drag paints a continuous line and undoes as one stroke', async () => {
     const { store } = setup();
     const canvas = screen.getByTestId('pixel-canvas');
