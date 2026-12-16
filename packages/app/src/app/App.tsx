@@ -10,6 +10,7 @@ import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
 import Account from './components/Account';
+import MyBoards from './components/MyBoards';
 import AccountMenu from './components/AccountMenu';
 import { IdentityProvider } from './identity/IdentityContext';
 import { useIdentity } from './identity/useIdentity';
@@ -229,6 +230,7 @@ function App(): React.JSX.Element {
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/account/boards" element={<MyBoards />} />
           <Route
             path="/sign-out"
             element={identity.status === 'disabled' ? <SignOut /> : <Account signOut />}

@@ -127,6 +127,15 @@ snapshot, never the editor or browser original, and detaches an edited board's
 update destination. A stale revision cannot delete a newer save. An unconfirmed
 deletion can safely be retried against the same listed revision.
 Signing in never reads, imports or uploads browser boards automatically.
+
+**My boards** (`/account/boards`, in the account menu and linked from Account
+and Profile) is the management page for the same records. It lists the
+signed-in account's boards when opened, with **Refresh list**, the same
+confirmed **Delete** and **Choose browser boards** copy flow. **Open in Play**
+hands the board ID to the editor through in-memory navigation state, never the
+URL; the editor consumes it once and performs the same checked load, so reload
+and back navigation do not load it again. Signed-out visitors see the session
+state and **Sign in with Player Character**; no board request is made.
 The existing browser Save, local library, drafts and storage-mode APIs remain
 synchronous and independent. Static targets do not call board/session APIs.
 

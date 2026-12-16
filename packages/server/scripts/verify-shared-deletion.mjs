@@ -441,7 +441,7 @@ export async function verifySharedDeletion({
     );
     await editor.evaluate(() => window.dispatchEvent(new Event('focus')));
     await editor
-      .getByRole('region', { name: 'Account boards (local development)' })
+      .getByRole('region', { name: 'Account boards' })
       .getByRole('status')
       .filter({ hasText: 'No active Game of Life session' })
       .waitFor();

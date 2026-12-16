@@ -16,7 +16,7 @@ export async function verifyBoards({
   pass,
 }) {
   await authorityWindow(browser);
-  const panel = page.getByRole('region', { name: 'Account boards (local development)' });
+  const panel = page.getByRole('region', { name: 'Account boards' });
   async function api(target, path, method = 'GET', payload) {
     return target.evaluate(
       async ({ path, method, payload }) => {

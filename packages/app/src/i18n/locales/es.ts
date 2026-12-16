@@ -8,7 +8,7 @@ export default {
     title: 'Cuenta',
     session: 'Sesión del navegador',
     localBoards:
-      'Juega sin iniciar sesión o accede a tu cuenta. Los tableros del navegador permanecen locales; iniciar sesión no los sube ni sincroniza. En desarrollo local, puedes guardar y cargar tableros de cuenta explícitamente en el editor.',
+      'Juega sin iniciar sesión o accede a tu cuenta. Los tableros del navegador permanecen locales; iniciar sesión no los sube ni sincroniza. Los tableros que guardas en tu cuenta aparecen en Mis tableros.',
     continuePlaying: 'Seguir jugando',
     disabled:
       'El inicio de sesión solo está disponible en la integración local de identidad, no en esta vista previa estática.',
@@ -33,6 +33,7 @@ export default {
       'La eliminación afecta a Player Character y a todas las aplicaciones inscritas, incluidos los tableros privados de Game of Life. Se cierran todas las sesiones de la cuenta. Se conservan los tableros del navegador y las cuadrículas sin guardar. Revisa las aplicaciones afectadas, verifica tu contraseña y confirma en Player Character. Su página de estado muestra el progreso; abrirla no elimina nada.',
     reviewDeletion: 'Revisar eliminación de cuenta compartida (abre una pestaña nueva)',
     localProfile: 'Perfil local',
+    myBoardsNote: 'Abre, copia y elimina los tableros guardados en esta cuenta.',
     profileNote:
       'El perfil local y sus etiquetas de tableros son ajustes exclusivos del navegador, no tu cuenta autenticada.',
     nav: {
@@ -42,8 +43,21 @@ export default {
       unavailable: 'Cuenta no disponible',
     },
   },
+  myBoards: {
+    title: 'Mis tableros',
+    subtitle:
+      'Tableros guardados en tu cuenta. Te acompañan en cualquier navegador donde inicies sesión.',
+    newBoard: 'Nuevo tablero',
+    refresh: 'Actualizar lista',
+    name: 'Nombre',
+    updated: 'Último guardado',
+    actions: 'Acciones',
+    open: 'Abrir en Jugar',
+    openNamed: 'Abrir {{title}} en Jugar',
+    browserNote: 'Los tableros guardados solo en este navegador están en tu',
+  },
   accountBoards: {
-    title: 'Tableros de cuenta (desarrollo local)',
+    title: 'Tableros de cuenta',
     separate:
       'Los tableros de cuenta son guardados privados en PostgreSQL, separados de los tableros del navegador. Se guardan las celdas, colores y reglas actuales. Los guardados y borradores del navegador nunca se suben automáticamente ni se sincronizan.',
     name: 'Nombre del tablero de cuenta',
@@ -366,7 +380,7 @@ export default {
     liveCells: '{{count}} celulas vivas',
     storageModeLabel: 'Modo de almacenamiento',
     persistenceNote:
-      'La persistencia de backend y los datos de cuenta se conectaran en una actualizacion futura.',
+      'Estos tableros se guardan solo en este navegador. Los tableros guardados en tu cuenta están en',
   },
   playStart: {
     title: 'Iniciar un Juego Nuevo',

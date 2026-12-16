@@ -109,7 +109,7 @@ export async function verifyLifecycle({
       '/play?mode=edit&pattern=' +
       encodeURIComponent(Buffer.from(JSON.stringify(grid)).toString('base64')),
   );
-  const panel = page.getByRole('region', { name: 'Account boards (local development)' });
+  const panel = page.getByRole('region', { name: 'Account boards' });
   const name = panel.getByLabel('Account board name');
   await name.waitFor();
   await page.bringToFront();
@@ -244,7 +244,7 @@ export async function verifyLifecycle({
         '/play?mode=edit&pattern=' +
         encodeURIComponent(Buffer.from(JSON.stringify(grid)).toString('base64')),
     );
-    const otherPanel = second.getByRole('region', { name: 'Account boards (local development)' });
+    const otherPanel = second.getByRole('region', { name: 'Account boards' });
     await otherPanel.getByRole('button', { name: 'List account boards' }).waitFor();
     await peer.goto(apps.b + '/account');
     await peer.getByRole('button', { name: 'Sign out', exact: true }).click();
