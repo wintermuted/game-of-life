@@ -5,6 +5,7 @@ import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
 import CanvasViewport from './CanvasViewport';
 import DocumentPanel from './DocumentPanel';
+import GalleryPanel from './GalleryPanel';
 import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
@@ -150,6 +151,7 @@ export default function PixelArtApp({
             storeLabel={store.label}
             confirmDelete={(name) => confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)}
           />
+          <GalleryPanel onOpen={session.openExample} />
         </aside>
         <main className="pixel-main">
           <Toolbar editor={editor} />

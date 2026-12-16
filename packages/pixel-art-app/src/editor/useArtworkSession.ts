@@ -43,6 +43,7 @@ export interface ArtworkSession {
   discardDraft: (id: string) => Promise<void>;
   createNew: (name: string, width: number, height: number) => void;
   importJson: (text: string) => void;
+  openExample: (example: PixelDocument) => void;
   exportJson: () => void;
   exportPng: (scale: PngScale) => void;
 }
@@ -296,6 +297,19 @@ export default function useArtworkSession(
     [guard, load],
   );
 
+  const openExample = useCallback(
+    (example: PixelDocument) => {
+      if (!guard()) return;
+      // Examples are read-only templates; each open is an independent new artwork.
+      load(withIdentity(example, newDocumentId()), { saved: false });
+      setRevision(null);
+      setConflict(false);
+      setError(null);
+      setNotice(`Opened the "${example.name}" example as a new artwork. Save to keep your copy.`);
+    },
+    [guard, load],
+  );
+
   const exportJson = useCallback(() => {
     const target = documentRef.current;
     downloadBlob(
@@ -339,6 +353,7 @@ export default function useArtworkSession(
     discardDraft,
     createNew,
     importJson,
+    openExample,
     exportJson,
     exportPng,
   };

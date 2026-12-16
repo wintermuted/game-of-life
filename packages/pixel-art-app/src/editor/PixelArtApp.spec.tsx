@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@wintermuted/ui-react';
 import { PixelDocument, createPixelDocument, serializePixelDocument } from '../domain';
@@ -177,5 +177,25 @@ describe('Pixel Art Builder', () => {
     await userEvent.type(height, '3');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(screen.getByTestId('document-meta')).toHaveTextContent('128 × 3 px');
+  });
+
+  test('gallery opens an example as an unsaved copy that never overwrites the example', async () => {
+    const { store } = setup();
+    const examples = within(screen.getByRole('list', { name: 'Example artwork' }));
+    expect(examples.getAllByRole('button')).toHaveLength(8);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open example Space invader' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('Space invader');
+    expect(screen.getByTestId('document-meta')).toHaveTextContent('11 × 8 px');
+    expect(screen.getByTestId('document-meta')).not.toHaveTextContent('Saved');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByTestId('document-meta')).toHaveTextContent('Saved'));
+    const listed = await store.list();
+    if (!listed.ok) throw new Error(listed.error);
+    const ids = listed.value.entries.map((entry) => entry.id);
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe('example-invader');
+    expect(ids[0]).not.toBe(initial.id);
   });
 });

@@ -25,6 +25,9 @@ npm run dev:pixel-art          # http://localhost:3100
 - JSON export/import (import always creates a new ID, so it never overwrites).
 - Transparent PNG export at 1×, 2×, 4× or 8×, encoded from the document — never
   from the editor viewport, cursor, checkerboard or zoom.
+- Gallery of 8 bundled, read-only examples (`src/domain/examples.ts`) with
+  thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
+  changes the example. The gallery appears in both the browser app and the canvas.
 
 ### Keyboard
 
