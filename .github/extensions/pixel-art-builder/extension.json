@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "pixel-art-builder",
+      "displayName": "Pixel Art Builder",
+      "description": "Draw and edit this worktree's transparent pixel art (pixel-art/*.pixel.json).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{7,63}$",
+            "description": "Artwork id to open; omit to start a new untitled artwork."
+          }
+        }
+      },
+      "actions": [
+        {
+          "name": "list_assets",
+          "description": "List saved artwork in pixel-art/ with id, name, dimensions and revision.",
+          "inputSchema": { "type": "object", "additionalProperties": false, "properties": {} }
+        },
+        {
+          "name": "read_asset",
+          "description": "Read one artwork document and its revision.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{7,63}$" } }
+          }
+        },
+        {
+          "name": "create_asset",
+          "description": "Create a new artwork (create-only; never overwrites). pixels is row-major from the top-left, each \"#rrggbb\" or null for transparent.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{7,63}$" },
+              "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "width": { "type": "integer", "minimum": 1, "maximum": 128 },
+              "height": { "type": "integer", "minimum": 1, "maximum": 128 },
+              "pixels": {
+                "type": "array",
+                "maxItems": 16384,
+                "items": {
+                  "anyOf": [{ "type": "string", "pattern": "^#[0-9a-f]{6}$" }, { "type": "null" }]
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "save_asset",
+          "description": "Replace an artwork using the revision from read_asset. Rejected if it changed since, or if a canvas panel showing it has unsaved edits or is disconnected.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "document", "expectedRevision"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{7,63}$" },
+              "document": { "type": "object" },
+              "expectedRevision": { "type": "string", "pattern": "^[a-f0-9]{32}$" }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -22,22 +22,23 @@ npm run dev
 
 ## Available commands
 
-| Command                     | Purpose                                                       |
-| --------------------------- | ------------------------------------------------------------- |
-| `npm run dev` / `npm start` | Start the application development server.                     |
-| `npm run storybook`         | Start the product component library at http://127.0.0.1:6006. |
-| `npm run build`             | Build all packages, including the component catalog.          |
-| `npm run build:ui`          | Build the four UI libraries and their dependencies.           |
-| `npm run build:app`         | Build app and its library dependencies.                       |
-| `npm run build:storybook`   | Build the static component catalog.                           |
-| `npm test`                  | Run workspace tests.                                          |
-| `npm run test:watch`        | Run app tests in watch mode.                                  |
-| `npm run test:ui`           | Open the app's Vitest UI.                                     |
-| `npm run test:coverage`     | Reproduce aggregate browser/game unit coverage.               |
-| `npm run lint`              | Lint browser/game packages and Storybook with Oxlint.         |
-| `npm run format`            | Format supported repository files with Oxfmt.                 |
-| `npm run format:check`      | Check formatting without modifying files.                     |
-| `npm run preview`           | Preview the production app build.                             |
+| Command                     | Purpose                                                          |
+| --------------------------- | ---------------------------------------------------------------- |
+| `npm run dev` / `npm start` | Start the application development server.                        |
+| `npm run dev:pixel-art`     | Start the standalone Pixel Art Builder at http://localhost:3100. |
+| `npm run storybook`         | Start the product component library at http://127.0.0.1:6006.    |
+| `npm run build`             | Build all packages, including the component catalog.             |
+| `npm run build:ui`          | Build the four UI libraries and their dependencies.              |
+| `npm run build:app`         | Build app and its library dependencies.                          |
+| `npm run build:storybook`   | Build the static component catalog.                              |
+| `npm test`                  | Run workspace tests.                                             |
+| `npm run test:watch`        | Run app tests in watch mode.                                     |
+| `npm run test:ui`           | Open the app's Vitest UI.                                        |
+| `npm run test:coverage`     | Reproduce aggregate browser/game unit coverage.                  |
+| `npm run lint`              | Lint browser/game packages and Storybook with Oxlint.            |
+| `npm run format`            | Format supported repository files with Oxfmt.                    |
+| `npm run format:check`      | Check formatting without modifying files.                        |
+| `npm run preview`           | Preview the production app build.                                |
 
 CI owns clean installation, Oxlint, Oxfmt checks, package builds/typechecks, and
 workspace tests on Node 22 and 24. Local lint, typecheck, and build runs are not
@@ -66,23 +67,25 @@ npx nx graph
 See [Architecture](architecture.md) for all package responsibilities and import rules.
 The main source locations are:
 
-| Location                        | Contents                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------- |
-| `packages/core/src/core/`       | Game rules and calculations.                                                  |
-| `packages/core/src/class/`      | Game class.                                                                   |
-| `packages/core/src/data/`       | Pattern definitions.                                                          |
-| `packages/core/src/interfaces/` | Engine types; exported through `src/index.ts`.                                |
-| `packages/api/src/`             | Browser storage, public service APIs, and record types.                       |
-| `packages/util/src/`            | Coordinate, URL state, generation speed, and relative-time helpers.           |
-| `packages/ui/src/`              | Shared components, palette constants, `ThemeContext.tsx`, and public exports. |
-| `packages/ui-grid/src/`         | Grid rendering, minimap, cell colors, and grid CSS.                           |
-| `packages/ui-patterns/src/`     | Pattern previews, selectors, inputs, and compositions.                        |
-| `packages/ui-controls/src/`     | Game controls, rules, and diagnostics.                                        |
-| `packages/app/src/app/`         | Routes, pages, orchestration, and app-owned persistence.                      |
-| `packages/app/src/i18n/`        | Translation configuration and resources.                                      |
-| `packages/app/src/index.tsx`    | App entry point.                                                              |
-| `packages/app/public/`          | Static assets, including the app icon.                                        |
-| `packages/storybook/src/`       | Product component stories.                                                    |
+| Location                                | Contents                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| `packages/core/src/core/`               | Game rules and calculations.                                                  |
+| `packages/core/src/class/`              | Game class.                                                                   |
+| `packages/core/src/data/`               | Pattern definitions.                                                          |
+| `packages/core/src/interfaces/`         | Engine types; exported through `src/index.ts`.                                |
+| `packages/api/src/`                     | Browser storage, public service APIs, and record types.                       |
+| `packages/util/src/`                    | Coordinate, URL state, generation speed, and relative-time helpers.           |
+| `packages/ui/src/`                      | Shared components, palette constants, `ThemeContext.tsx`, and public exports. |
+| `packages/ui-grid/src/`                 | Grid rendering, minimap, cell colors, and grid CSS.                           |
+| `packages/ui-patterns/src/`             | Pattern previews, selectors, inputs, and compositions.                        |
+| `packages/ui-controls/src/`             | Game controls, rules, and diagnostics.                                        |
+| `packages/app/src/app/`                 | Routes, pages, orchestration, and app-owned persistence.                      |
+| `packages/app/src/i18n/`                | Translation configuration and resources.                                      |
+| `packages/app/src/index.tsx`            | App entry point.                                                              |
+| `packages/app/public/`                  | Static assets, including the app icon.                                        |
+| `packages/pixel-art-app/src/`           | Pixel Art Builder domain, storage, and editor UI.                             |
+| `packages/pixel-art-app/canvas-server/` | Pixel Art Builder Copilot canvas backend (see the package README).            |
+| `packages/storybook/src/`               | Product component stories.                                                    |
 
 Libraries have their own package/TypeScript configurations and compiled `dist/`
 output. UI Vite configurations build/test libraries, not app servers; app uses
