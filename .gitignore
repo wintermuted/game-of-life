@@ -53,3 +53,10 @@ infra/terraform/**/*.tfvars.json
 infra/terraform/**/r2.backend.hcl
 infra/terraform/**/terraform.env
 infra/terraform/**/crash*.log
+
+# Pixel Art Builder canvas: recoverable drafts and interrupted atomic-write temp files
+/pixel-art/.drafts/
+/pixel-art/.tmp-*
+
+# Copilot app write-lock artifact in extension folders
+.github/extensions/*/.source-write.lock

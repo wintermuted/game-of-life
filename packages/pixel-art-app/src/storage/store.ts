@@ -8,16 +8,33 @@ import {
 
 // document plus an opaque optimistic-concurrency revision. For drafts the revision is the
 // saved revision the edits started from, so a stale draft can never overwrite newer work.
-export type StoredArtwork = RevisionedDocument;
+export type StoredArtwork = RevisionedDocument & { warning?: string };
 
 export interface SaveOptions {
   // null means the artwork must not already exist (create-only).
   expectedRevision: string | null;
 }
 
+// Pushed by shared stores (the canvas server) when another writer changes artwork.
+export type StoreEvent =
+  | { type: 'asset-changed'; id: string; revision: string | null; origin: string }
+  | { type: 'drafts-changed' }
+  | { type: 'connection'; connected: boolean; message?: string }
+  | { type: 'ownership'; writable: boolean }
+  // Another writer is about to commit this artwork: stop edits and acknowledge.
+  | { type: 'pause'; requestId: string; id: string }
+  | { type: 'resume'; requestId: string };
+
 export interface ArtworkStore {
   kind: 'browser' | 'canvas';
   label: string;
+  subscribe?(listener: (event: StoreEvent) => void): () => void;
+  // Tells a shared store which artwork this editor shows and whether it has unsaved edits.
+  reportState?(state: { documentId: string; dirty: boolean; revision: string | null }): void;
+  acknowledgePause?(
+    requestId: string,
+    state: { documentId: string; dirty: boolean },
+  ): Promise<void>;
   list(): Promise<StorageResult<LibraryListing>>;
   load(id: string): Promise<StorageResult<StoredArtwork>>;
   save(document: PixelDocument, options: SaveOptions): Promise<StorageResult<StoredArtwork>>;

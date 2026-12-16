@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EditorHistory,
   PixelDocument,
@@ -54,6 +54,10 @@ export interface PixelEditor {
   rename: (name: string) => boolean;
   load: (document: PixelDocument, options: { saved: boolean }) => void;
   markSaved: (document: PixelDocument) => void;
+  // Blocks new edits while another writer commits, and reports whether this editor has
+  // unsaved or in-flight edits (including ones not yet rendered).
+  pause: () => { dirty: boolean };
+  resume: () => void;
 }
 
 export default function usePixelEditor(
@@ -68,23 +72,49 @@ export default function usePixelEditor(
   const [cursor, setCursorState] = useState<PixelPoint>({ x: 0, y: 0 });
   const strokeColorRef = useRef<string | null>(DEFAULT_COLOR);
   const document = history.present;
+  const pausedRef = useRef(false);
+  const strokeActiveRef = useRef(false);
+  const pendingRef = useRef(false);
+  const dirtyRef = useRef(document !== savedDocument);
+  dirtyRef.current = document !== savedDocument;
+  useEffect(() => {
+    pendingRef.current = false;
+  });
 
-  const startStroke = useCallback(() => {
-    strokeColorRef.current = tool === 'eraser' ? null : color;
-    setHistory((current) => beginStroke(current));
-  }, [tool, color]);
-
-  const paint = useCallback((points: PixelPoint[]) => {
-    const strokeColor = strokeColorRef.current;
-    setHistory((current) =>
-      paintStroke(
-        current,
-        points.map((point) => ({ ...point, color: strokeColor })),
-      ),
-    );
+  // Every document mutation goes through here so a pause can refuse it.
+  const mutate = useCallback((update: (current: EditorHistory) => EditorHistory): void => {
+    if (pausedRef.current) return;
+    pendingRef.current = true;
+    setHistory(update);
   }, []);
 
-  const finishStroke = useCallback(() => setHistory((current) => endStroke(current)), []);
+  const startStroke = useCallback(() => {
+    if (pausedRef.current) return;
+    strokeColorRef.current = tool === 'eraser' ? null : color;
+    strokeActiveRef.current = true;
+    mutate((current) => beginStroke(current));
+  }, [tool, color, mutate]);
+
+  const paint = useCallback(
+    (points: PixelPoint[]) => {
+      if (!strokeActiveRef.current) return;
+      const strokeColor = strokeColorRef.current;
+      mutate((current) =>
+        paintStroke(
+          current,
+          points.map((point) => ({ ...point, color: strokeColor })),
+        ),
+      );
+    },
+    [mutate],
+  );
+
+  const finishStroke = useCallback(() => {
+    if (!strokeActiveRef.current) return;
+    strokeActiveRef.current = false;
+    pendingRef.current = true;
+    setHistory((current) => endStroke(current));
+  }, []);
 
   const setCursor = useCallback(
     (point: PixelPoint) =>
@@ -106,10 +136,10 @@ export default function usePixelEditor(
 
   const applyAtCursor = useCallback(() => {
     const strokeColor = tool === 'eraser' ? null : color;
-    setHistory((current) =>
+    mutate((current) =>
       endStroke(paintStroke(beginStroke(current), [{ ...cursor, color: strokeColor }])),
     );
-  }, [tool, color, cursor]);
+  }, [tool, color, cursor, mutate]);
 
   const load = useCallback((next: PixelDocument, { saved }: { saved: boolean }) => {
     setHistory(createHistory(next));
@@ -124,14 +154,24 @@ export default function usePixelEditor(
       if (normalized === document.name) return true;
       try {
         const renamed = withIdentity(document, document.id, normalized);
-        setHistory((current) => commitDocument(current, renamed));
+        if (pausedRef.current) return false;
+        mutate((current) => commitDocument(current, renamed));
         return true;
       } catch {
         return false;
       }
     },
-    [document],
+    [document, mutate],
   );
+
+  const pause = useCallback(() => {
+    pausedRef.current = true;
+    return { dirty: dirtyRef.current || strokeActiveRef.current || pendingRef.current };
+  }, []);
+
+  const resume = useCallback(() => {
+    pausedRef.current = false;
+  }, []);
 
   return useMemo(
     () => ({
@@ -153,11 +193,13 @@ export default function usePixelEditor(
       paint,
       finishStroke,
       applyAtCursor,
-      undo: () => setHistory((current) => undo(current)),
-      redo: () => setHistory((current) => redo(current)),
+      undo: () => mutate((current) => undo(current)),
+      redo: () => mutate((current) => redo(current)),
       rename,
       load,
       markSaved: setSavedDocument,
+      pause,
+      resume,
     }),
     [
       document,
@@ -175,6 +217,9 @@ export default function usePixelEditor(
       applyAtCursor,
       rename,
       load,
+      mutate,
+      pause,
+      resume,
     ],
   );
 }

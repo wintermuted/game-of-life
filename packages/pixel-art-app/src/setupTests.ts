@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
-if (!vi.isMockFunction(HTMLCanvasElement.prototype.getContext)) {
+if (
+  typeof HTMLCanvasElement !== 'undefined' &&
+  !vi.isMockFunction(HTMLCanvasElement.prototype.getContext)
+) {
   const context = {
     clearRect: vi.fn(),
     fillRect: vi.fn(),

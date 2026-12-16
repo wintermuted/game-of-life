@@ -67,24 +67,25 @@ npx nx graph
 See [Architecture](architecture.md) for all package responsibilities and import rules.
 The main source locations are:
 
-| Location                        | Contents                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------- |
-| `packages/core/src/core/`       | Game rules and calculations.                                                  |
-| `packages/core/src/class/`      | Game class.                                                                   |
-| `packages/core/src/data/`       | Pattern definitions.                                                          |
-| `packages/core/src/interfaces/` | Engine types; exported through `src/index.ts`.                                |
-| `packages/api/src/`             | Browser storage, public service APIs, and record types.                       |
-| `packages/util/src/`            | Coordinate, URL state, generation speed, and relative-time helpers.           |
-| `packages/ui/src/`              | Shared components, palette constants, `ThemeContext.tsx`, and public exports. |
-| `packages/ui-grid/src/`         | Grid rendering, minimap, cell colors, and grid CSS.                           |
-| `packages/ui-patterns/src/`     | Pattern previews, selectors, inputs, and compositions.                        |
-| `packages/ui-controls/src/`     | Game controls, rules, and diagnostics.                                        |
-| `packages/app/src/app/`         | Routes, pages, orchestration, and app-owned persistence.                      |
-| `packages/app/src/i18n/`        | Translation configuration and resources.                                      |
-| `packages/app/src/index.tsx`    | App entry point.                                                              |
-| `packages/app/public/`          | Static assets, including the app icon.                                        |
-| `packages/pixel-art-app/src/`   | Pixel Art Builder domain, storage, and editor UI.                             |
-| `packages/storybook/src/`       | Product component stories.                                                    |
+| Location                                | Contents                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| `packages/core/src/core/`               | Game rules and calculations.                                                  |
+| `packages/core/src/class/`              | Game class.                                                                   |
+| `packages/core/src/data/`               | Pattern definitions.                                                          |
+| `packages/core/src/interfaces/`         | Engine types; exported through `src/index.ts`.                                |
+| `packages/api/src/`                     | Browser storage, public service APIs, and record types.                       |
+| `packages/util/src/`                    | Coordinate, URL state, generation speed, and relative-time helpers.           |
+| `packages/ui/src/`                      | Shared components, palette constants, `ThemeContext.tsx`, and public exports. |
+| `packages/ui-grid/src/`                 | Grid rendering, minimap, cell colors, and grid CSS.                           |
+| `packages/ui-patterns/src/`             | Pattern previews, selectors, inputs, and compositions.                        |
+| `packages/ui-controls/src/`             | Game controls, rules, and diagnostics.                                        |
+| `packages/app/src/app/`                 | Routes, pages, orchestration, and app-owned persistence.                      |
+| `packages/app/src/i18n/`                | Translation configuration and resources.                                      |
+| `packages/app/src/index.tsx`            | App entry point.                                                              |
+| `packages/app/public/`                  | Static assets, including the app icon.                                        |
+| `packages/pixel-art-app/src/`           | Pixel Art Builder domain, storage, and editor UI.                             |
+| `packages/pixel-art-app/canvas-server/` | Pixel Art Builder Copilot canvas backend (see the package README).            |
+| `packages/storybook/src/`               | Product component stories.                                                    |
 
 Libraries have their own package/TypeScript configurations and compiled `dist/`
 output. UI Vite configurations build/test libraries, not app servers; app uses

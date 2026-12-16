@@ -91,6 +91,18 @@ describe('Nx affected file selection', () => {
     assert.equal(jobs.identity, true);
   });
 
+  test('canvas extension module edits run the Pixel Art tests without Pages', () => {
+    const files = ['.github/extensions/pixel-art-builder/provider.mjs'];
+    const projects = findAffectedProjects(files);
+    const jobs = selectJobs(files, projects);
+    assert.equal(jobs.projects, '@game-of-life/pixel-art-app');
+    assert.equal(jobs.workspace, true);
+    assert.equal(jobs.codeql, true);
+    assert.equal(jobs.pages, false);
+    assert.equal(jobs.identity, false);
+    assert.equal(jobs.hosted, false);
+  });
+
   test('real Nx graph retains infrastructure and manual-operation contract inputs', () => {
     for (const file of [
       'infra/terraform/hosted-development/ci/guards.mjs',

@@ -16,6 +16,7 @@ import { ArtworkStore } from '../storage/store';
 import { PixelEditor } from './usePixelEditor';
 
 const DRAFT_DELAY_MS = 400;
+const PAUSE_LIMIT_MS = 10_000;
 const EMPTY: LibraryListing = { entries: [], invalidKeys: [] };
 
 export interface ArtworkSession {
@@ -24,6 +25,9 @@ export interface ArtworkSession {
   drafts: LibraryListing;
   error: string | null;
   draftError: string | null;
+  connectionError: string | null;
+  // Another canvas panel holds the writable lease for this artwork.
+  readOnly: boolean;
   notice: string | null;
   busy: boolean;
   dismissError: () => void;
@@ -47,19 +51,24 @@ export default function useArtworkSession(
   store: ArtworkStore,
   editor: PixelEditor,
   confirmDiscard: () => boolean,
+  initialRevision: string | null = null,
 ): ArtworkSession {
-  const [revision, setRevision] = useState<string | null>(null);
+  const [revision, setRevision] = useState<string | null>(initialRevision);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
   const [listing, setListing] = useState<LibraryListing>(EMPTY);
   const [drafts, setDrafts] = useState<LibraryListing>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { document, dirty, load, markSaved } = editor;
+  const { document, dirty, load, markSaved, pause, resume: resumeEditing } = editor;
   const documentRef = useRef(document);
   documentRef.current = document;
   const revisionRef = useRef(revision);
   revisionRef.current = revision;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
   const [conflict, setConflict] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -73,6 +82,75 @@ export default function useArtworkSession(
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    store.reportState?.({ documentId: document.id, dirty, revision });
+  }, [store, document.id, dirty, revision]);
+
+  useEffect(() => {
+    if (!store.subscribe) return;
+    let reloading: Promise<void> = Promise.resolve();
+    let resumeTimer: ReturnType<typeof setTimeout> | undefined;
+    const resume = () => {
+      clearTimeout(resumeTimer);
+      void reloading.then(() => resumeEditing());
+    };
+    const unsubscribe = store.subscribe((event) => {
+      if (event.type === 'connection') {
+        setConnectionError(event.connected ? null : (event.message ?? 'Disconnected.'));
+        return;
+      }
+      if (event.type === 'ownership') {
+        setReadOnly(!event.writable);
+        return;
+      }
+      if (event.type === 'pause') {
+        const { dirty: busy } = pause();
+        // Never stay locked if the resume event is lost.
+        resumeTimer = setTimeout(() => resumeEditing(), PAUSE_LIMIT_MS);
+        void store.acknowledgePause?.(event.requestId, {
+          documentId: documentRef.current.id,
+          dirty: busy,
+        });
+        return;
+      }
+      if (event.type === 'resume') {
+        resume();
+        return;
+      }
+      void refresh();
+      if (event.type !== 'asset-changed' || event.id !== documentRef.current.id) return;
+      if (event.revision === revisionRef.current) return;
+      if (dirtyRef.current) {
+        // Never replace unsaved edits; the next save will be rejected as a conflict anyway.
+        setConflict(true);
+        setError(
+          'This artwork was changed elsewhere while you have unsaved edits. Save as a copy to keep both.',
+        );
+        return;
+      }
+      if (event.revision === null) {
+        setRevision(null);
+        setNotice('This artwork was deleted elsewhere; saving will create it again.');
+        return;
+      }
+      reloading = store.load(event.id).then((result) => {
+        if (!result.ok || documentRef.current.id !== event.id) return;
+        if (dirtyRef.current) {
+          setConflict(true);
+          setError('This artwork was changed elsewhere. Save as a copy to keep your edits.');
+          return;
+        }
+        load(result.value.document, { saved: true });
+        setRevision(result.value.revision);
+        setNotice(`Reloaded "${result.value.document.name}" after it was changed elsewhere.`);
+      });
+    });
+    return () => {
+      clearTimeout(resumeTimer);
+      unsubscribe();
+    };
+  }, [store, refresh, load, pause, resumeEditing]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -108,7 +186,7 @@ export default function useArtworkSession(
       // Only mark clean if nothing changed while the save was in flight.
       if (documentRef.current === target) markSaved(target);
       setError(null);
-      setNotice(`Saved "${target.name}" to ${store.label.toLowerCase()}.`);
+      setNotice(result.value.warning ?? `Saved "${target.name}" to ${store.label.toLowerCase()}.`);
       await refresh();
       return true;
     } finally {
@@ -242,6 +320,8 @@ export default function useArtworkSession(
     drafts,
     error,
     draftError,
+    connectionError,
+    readOnly,
     notice,
     busy,
     dismissError: () => {

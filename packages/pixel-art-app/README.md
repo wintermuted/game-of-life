@@ -66,8 +66,11 @@ so every store and transfer path uses the same strict rules.
 
 Browser artwork is stored in `localStorage` under `pixel-art:v1:doc:<id>` as
 `{ revision, document }`. Each save writes a new revision; saves are create-only
-for new artwork and otherwise require the revision the edits started from, so a
-second tab (or a stale recovered draft) cannot silently overwrite newer work.
+for new artwork and otherwise require the revision the edits started from, so a stale
+recovered draft or an older tab's edits are rejected once a newer save exists.
+The browser check-then-write is not atomic across tabs: it detects revisions that
+have already changed but does not coordinate truly simultaneous saves. The canvas
+store (below) serializes UI and agent writes for a stronger guarantee.
 Drafts (`pixel-art:v1:draft:<id>`) keep their base revision; if the saved
 artwork changed since, saving reports a conflict and offers **Save as copy**.
 Corrupt entries are skipped and reported rather than breaking the library.
@@ -75,14 +78,91 @@ Corrupt entries are skipped and reported rather than breaking the library.
 If `localStorage` is unavailable, the editor still works for the current tab and
 shows an error; export JSON to keep work.
 
+## Copilot canvas (phase 2)
+
+The project extension `.github/extensions/pixel-art-builder/` opens the same
+editor as a Copilot app canvas that saves to this worktree instead of the browser.
+
+**Setup.** Run `npm install` in this worktree (Node.js 22.12+). The extension is
+declared in `extension.json`, so it stays dormant until the canvas is opened. Open
+it from chat ("open the Pixel Art Builder canvas") or with
+`open_canvas({ canvasId: "pixel-art-builder", input: { documentId? } })`.
+
+**How it runs.** `extension.mjs` forwards to `provider.mjs`, which starts one
+`server.mjs` child per worktree (guarded by `node_modules/.pixel-art-canvas.lock`).
+The child runs Vite in `copilot-canvas` mode on `127.0.0.1:<random port>` with the
+backend in `canvas-server/` (loaded through Vite, so it shares `src/domain/`).
+The server exits when the last canvas panel closes; reopening or reloading the
+extension starts a new one, and panels rehydrate.
+
+**Data.**
+
+- Artwork: `pixel-art/<id>.pixel.json` at the worktree root (commit what you want
+  to keep). Revisions are content hashes.
+- Recoverable drafts: `pixel-art/.drafts/<id>.pixel.json` (git-ignored), written as
+  `{ baseRevision, document }` while a panel has unsaved edits.
+- Writes go to a flushed temp file that is renamed (or hard-linked for create-only)
+  into place. A leftover `pixel-art/.tmp-*` file is an interrupted write and can be
+  deleted.
+- The canvas never reads or writes browser `localStorage` artwork. Move work between
+  the browser app and the canvas explicitly with **Export JSON** / **Import JSON**
+  (imports always get a new ID).
+
+**Recovery.** After a crash or closed panel, open the canvas and use the
+**Recoverable drafts** list. A draft keeps the revision it started from, so if the
+artwork changed since, saving it reports a conflict and **Save as copy** keeps both.
+Agent saves never delete drafts; a panel save removes only the draft that panel
+wrote, and a failure to remove it is reported as a warning on a successful save. To
+recover by hand, the `document` field of a draft file is a valid `.pixel.json`.
+
+**Safety.**
+
+- Loopback only. Each panel gets a random token in the URL fragment; every API call
+  needs that token and panel id, plus the expected `Host`, same `Origin` and a JSON
+  body of at most about 2 MB. `/` and `index.html` return 404 on the canvas origin,
+  and Vite file serving is limited to this package, `ui-grid/src` and
+  `node_modules`, so the rest of the worktree (including `pixel-art/`) is not
+  readable over HTTP.
+- IDs are validated; the artwork and draft directories must be real directories
+  inside the worktree, and links or junctions (or swaps during a read) are refused.
+- One writable panel per artwork: the first panel showing an ID holds its lease;
+  others are read-only for it (they can **Save as copy**). A disconnected owner
+  keeps the lease until its panel is closed.
+- One serial queue orders every UI and agent write. Creates are create-only and
+  replaces must match the current revision.
+- Before an agent `save_asset`, the owning panel is paused (new edits blocked) and
+  every connected client of it must acknowledge with its current state. The save is
+  rejected if any client has unsaved or in-progress edits (`panel_dirty`), or does
+  not answer or is disconnected (`panel_stale`). Clean panels reload the new
+  revision before editing resumes; a panel that has diverged gets a conflict prompt
+  instead of losing edits.
+
+**Agent actions.** Each takes JSON input validated against `extension.json`.
+
+| Action         | Input                                     | Result                                                              |
+| -------------- | ----------------------------------------- | ------------------------------------------------------------------- |
+| `list_assets`  | `{}`                                      | `{ entries: [{ id, name, width, height, revision }], invalidKeys }` |
+| `read_asset`   | `{ id }`                                  | `{ document, revision }`                                            |
+| `create_asset` | `{ name, id?, width?, height?, pixels? }` | `{ document, revision }` (create-only)                              |
+| `save_asset`   | `{ id, document, expectedRevision }`      | `{ document, revision }`                                            |
+
+Error codes include `conflict`, `invalid_artwork`, `invalid_id`, `not_found`,
+`panel_dirty`, `panel_stale` and `not_owner`.
+
+The canvas follows the host's light/dark mode (`data-color-mode`) for editor chrome
+only; artwork colors are document data and are never recolored.
+
 ## Architecture
 
-| Path           | Responsibility                                                   |
-| -------------- | ---------------------------------------------------------------- |
-| `src/domain/`  | Document model/validator, stroke history, PNG encoder (pure TS). |
-| `src/storage/` | `ArtworkStore` interface, browser store, file helpers.           |
-| `src/editor/`  | React UI built with Wintermuted UI components and theme.         |
-| `src/main.tsx` | Browser entry: theme provider and browser store.                 |
+| Path                                 | Responsibility                                                   |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| `src/domain/`                        | Document model/validator, stroke history, PNG encoder (pure TS). |
+| `src/storage/`                       | `ArtworkStore` interface, browser store, file helpers.           |
+| `src/editor/`                        | React UI built with Wintermuted UI components and theme.         |
+| `src/main.tsx`                       | Browser entry: theme provider and browser store.                 |
+| `src/canvas/`                        | HTTP/SSE `ArtworkStore` used inside the Copilot canvas.          |
+| `src/canvas-main.tsx`, `canvas.html` | Canvas entry: panel credentials and host theme.                  |
+| `canvas-server/`                     | Node backend: contained atomic files, coordinator, HTTP API.     |
 
 Canvas geometry, hit-testing, colored-cell drawing and stroke line
 interpolation come from `@game-of-life/ui-grid/canvas` (aliased to
@@ -99,9 +179,14 @@ cd packages/pixel-art-app && npx vitest run
 Tests cover strict validation, row-major coordinates, one-entry-per-stroke
 history, PNG output decoded with Node's zlib (dimensions, orientation, RGB and
 alpha on an asymmetric 3×2 fixture at every scale), storage conflicts and
-quota recovery, and pointer/keyboard smoke tests.
+quota recovery, and pointer/keyboard smoke tests. Canvas tests (`canvas-server/`,
+`src/canvas/`, `src/editor/sharedStore.spec.tsx`) cover path containment against
+links and junctions, atomic and create-only writes, leases, pause/ack against
+in-flight strokes, draft preservation, HTTP auth/origin/size checks, agent actions
+and the extension's worktree lock. CI runs them when the extension changes.
 
 ## Out of scope
 
 Simulation/board import, layers, selection, animation, sprite sheets, PNG
-import, collaboration/accounts and deployment.
+import, collaboration/accounts, multi-tab locking for the browser store, and
+deployment.

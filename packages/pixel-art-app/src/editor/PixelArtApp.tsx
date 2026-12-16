@@ -16,6 +16,7 @@ interface Props {
   store: ArtworkStore;
   storeError?: string | null;
   initialDocument?: PixelDocument;
+  initialRevision?: string | null;
   confirm?: (message: string) => boolean;
   showThemeSelect?: boolean;
 }
@@ -31,18 +32,19 @@ export default function PixelArtApp({
   store,
   storeError = null,
   initialDocument,
+  initialRevision = null,
   confirm = (message) => window.confirm(message),
   showThemeSelect = true,
 }: Props): React.JSX.Element {
   const [initial] = useState(
     () => initialDocument ?? createPixelDocument({ id: newDocumentId(), name: 'Untitled' }),
   );
-  const editor = usePixelEditor(initial, null);
+  const editor = usePixelEditor(initial, initialRevision === null ? null : initial);
   const confirmDiscard = useCallback(
     () => confirm('Discard unsaved changes to the current artwork?'),
     [confirm],
   );
-  const session = useArtworkSession(store, editor, confirmDiscard);
+  const session = useArtworkSession(store, editor, confirmDiscard, initialRevision);
   const [newOpen, setNewOpen] = useState(false);
   const { resolvedTheme } = useTheme();
   const { undo, redo } = editor;
@@ -104,6 +106,20 @@ export default function PixelArtApp({
                 Dismiss
               </Button>
             </span>
+          </Alert>
+        )}
+        {session.readOnly && (
+          <Alert tone="warning" data-testid="read-only">
+            Another canvas panel is editing this artwork, so this panel cannot save it or back up
+            drafts. Save as a copy to keep your changes.{' '}
+            <Button size="sm" variant="secondary" onClick={() => void session.saveAsCopy()}>
+              Save as copy
+            </Button>
+          </Alert>
+        )}
+        {session.connectionError && (
+          <Alert tone="warning" data-testid="connection-error">
+            {session.connectionError}
           </Alert>
         )}
         {session.draftError && (
