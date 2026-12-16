@@ -18,6 +18,7 @@ or database-isolation checks.
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Browser/game package                                 | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
 | App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                                       |
+| Pixel Art Builder (`packages/pixel-art-app`)         | Its own lint, tests, build and typecheck only; no Pages deployment, hosted-image validation or identity E2E                                  |
 | Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                                         |
 | Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                           |
 | Infrastructure                                       | Terraform validation/tests and database isolation                                                                                            |

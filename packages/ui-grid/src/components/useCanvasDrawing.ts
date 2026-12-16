@@ -3,6 +3,7 @@ import { LifeGrid } from '@game-of-life/core';
 import { ColorPalette } from '@game-of-life/ui';
 import { translateGridToViewport } from '@game-of-life/util';
 import { getCellFillColor } from '../util/cellColor';
+import { CELL_GAP, fillCell, getCellOrigin } from '../canvas';
 
 export interface HoveredCell {
   canvasRowIndex: number;
@@ -43,7 +44,7 @@ interface Options {
 }
 
 function getCoordinate(rowIndex: number, cellSize: number): number {
-  return rowIndex + cellSize * rowIndex;
+  return getCellOrigin(rowIndex, { cellSize, gap: CELL_GAP });
 }
 
 function drawCrossHatchCell(
@@ -165,9 +166,7 @@ export default function useCanvasDrawing({
         const cellColor = translatedGrid[`${rowIndex},${columnIndex}`];
         const color = getCellFillColor(cellColor, palette, isDark);
 
-        // Fill the cell
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y, cellSize, cellSize);
+        fillCell(ctx, rowIndex, columnIndex, color, { cellSize, gap: CELL_GAP });
 
         if (translatedSelectionGrid?.[`${rowIndex},${columnIndex}`]) {
           ctx.fillStyle = selectionFillColor;

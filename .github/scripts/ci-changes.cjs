@@ -11,6 +11,7 @@ const browserProjects = [
   'ui-patterns',
   'ui-controls',
   'app',
+  'pixel-art-app',
   'storybook',
 ].map((name) => `@game-of-life/${name}`);
 

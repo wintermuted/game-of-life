@@ -68,6 +68,29 @@ describe('Nx affected file selection', () => {
     }
   });
 
+  test('real Nx graph routes Pixel Art editor-only changes away from Pages and app E2E', () => {
+    const files = ['packages/pixel-art-app/src/editor/PixelCanvas.tsx'];
+    const projects = findAffectedProjects(files);
+    assert.deepEqual(projects, ['@game-of-life/pixel-art-app']);
+    const jobs = selectJobs(files, projects);
+    assert.equal(jobs.projects, '@game-of-life/pixel-art-app');
+    assert.equal(jobs.workspace, true);
+    assert.equal(jobs.pages, false);
+    assert.equal(jobs.identity, false);
+    assert.equal(jobs.hosted, false);
+    assert.equal(jobs.server, false);
+  });
+
+  test('real Nx graph keeps Pages for shared grid changes and validates the Pixel Art app', () => {
+    const files = ['packages/ui-grid/src/canvas.ts'];
+    const projects = findAffectedProjects(files);
+    const jobs = selectJobs(files, projects);
+    assert.ok(jobs.projects.split(',').includes('@game-of-life/pixel-art-app'));
+    assert.ok(jobs.projects.split(',').includes('@game-of-life/app'));
+    assert.equal(jobs.pages, true);
+    assert.equal(jobs.identity, true);
+  });
+
   test('real Nx graph retains infrastructure and manual-operation contract inputs', () => {
     for (const file of [
       'infra/terraform/hosted-development/ci/guards.mjs',

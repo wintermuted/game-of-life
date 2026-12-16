@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_LIVE_CELL_COLOR, LifeGrid } from '@game-of-life/core';
 import useCanvasDrawing, { HoveredCell } from './useCanvasDrawing';
 import { ColorPalette, useThemeMode } from '@game-of-life/ui';
-
-const CELL_GAP = 1;
+import { CELL_GAP, hitTestCell } from '../canvas';
 
 interface Props {
   grid: LifeGrid;
@@ -190,17 +189,13 @@ function CanvasGrid({
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
 
-    const canvasRowIndex = Math.floor(x / cellStride);
-    const canvasColumnIndex = Math.floor(y / cellStride);
-
-    if (
-      canvasRowIndex < 0 ||
-      canvasColumnIndex < 0 ||
-      canvasRowIndex >= calculatedGridColumns ||
-      canvasColumnIndex >= calculatedGridRows
-    ) {
-      return null;
-    }
+    const hit = hitTestCell(x, y, calculatedGridColumns, calculatedGridRows, {
+      cellSize,
+      gap: CELL_GAP,
+    });
+    if (!hit) return null;
+    const canvasRowIndex = hit.column;
+    const canvasColumnIndex = hit.row;
 
     const halfCols = Math.floor(calculatedGridColumns / 2);
     const halfRows = Math.floor(calculatedGridRows / 2);
