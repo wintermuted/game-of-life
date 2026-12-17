@@ -30,12 +30,37 @@ export function isFocusedTestCommand(raw, pkg) {
     .replace(/^[$>]\s+/, '')
     .replaceAll('\\', '/')
     .replace(/\s+/g, ' ');
-  if (/--watch\b|\bwatch\b|\bjest\b|--all\b|--coverage\b/i.test(command)) return false;
+  if (
+    /--watch\b|\bwatch\b|\bjest\b|--all\b|--coverage\b|--include-workspace-root\b|--exclude\b/i.test(
+      command,
+    )
+  ) {
+    return false;
+  }
   const short = pkg.replace(/^@[^/]+\//, '');
   const name = `(?:${escape(pkg)}|${escape(short)})`;
   const dir = escape(`packages/${short}`);
   const target = `(?:${escape(pkg)}|(?:\\./)?${dir}/?)`;
   const args = '(?: --)?(?: [\\w./@:=-]+)*';
+  const workspaceSelectors = [
+    ...command.matchAll(
+      /(?:^|\s)(-w|--workspace|--workspaces)(?:=|\s+)(?:"([^"]+)"|'([^']+)'|([^\s]+))/g,
+    ),
+  ];
+  if (
+    /(?:^|\s)--workspaces(?:\b|=)/.test(command) ||
+    workspaceSelectors.some((match) => match[1] === '--workspaces') ||
+    workspaceSelectors.length > 1 ||
+    workspaceSelectors.some((match) => (match[2] ?? match[3] ?? match[4]).includes(','))
+  ) {
+    return false;
+  }
+  if (
+    /^npx nx (?:run|test) /.test(command) &&
+    /(?:^|\s)(?:-p|--projects?|--targets?)(?:=|\s|$)/.test(command)
+  ) {
+    return false;
+  }
   const many = ['(?:-t|--targets?)[ =]test', `(?:-p|--projects?)[ =]${name}`];
   return [
     `npx nx run ${name}:test${args}`,

@@ -35,6 +35,20 @@ const CORE_COMMANDS = {
     'npm run test:watch -w @game-of-life/core',
     'npx nx run @game-of-life/core:test --watch',
     'npx nx run @game-of-life/core:test.bak',
+    // npm workspace flags that add a second workspace or the workspace root.
+    'npm test -w @game-of-life/core -w @game-of-life/util',
+    'npm test --workspace @game-of-life/core --workspace @game-of-life/util',
+    'npm test --workspace=@game-of-life/core,@game-of-life/util',
+    'npm test -w @game-of-life/core --workspaces',
+    'npm test -w @game-of-life/core --workspaces=false',
+    'npm test -w @game-of-life/core --include-workspace-root',
+    // A single-project Nx run must not gain project/target selectors afterward.
+    'npx nx run @game-of-life/core:test --projects=@game-of-life/core,@game-of-life/util',
+    'npx nx run @game-of-life/core:test --project @game-of-life/util',
+    'npx nx run @game-of-life/core:test --target=build',
+    // run-many accepts exactly one project and one test target.
+    'npx nx run-many --target=test --projects=@game-of-life/core --projects=@game-of-life/util',
+    'npx nx run-many --target=test --projects=@game-of-life/core,@game-of-life/util',
   ],
 };
 

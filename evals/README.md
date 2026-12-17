@@ -37,7 +37,10 @@ form `npm test -- --watchAll=false` (fails) are rejected. Bare `nx …` is rejec
 because it only works with a global Nx install. Field parsing is calibrated for
 Markdown wrappers, negations (`VERDICT: not reject`), hedges (`reject or accept`),
 and self-corrections (the last field line wins). Change a grader only with new
-labeled cases.
+labeled cases. The command grader also rejects npm commands that name repeated,
+comma-separated, or all workspaces, include the workspace root, or add Nx
+project/target selectors to an otherwise focused run; regression tests cover
+those scope-expanding forms.
 
 ## Run a comparison
 
