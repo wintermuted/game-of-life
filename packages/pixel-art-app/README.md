@@ -50,9 +50,18 @@ npm run dev:pixel-art          # http://localhost:3100
   one palette across frames, so an animation can use at most 255 colors; delays are
   stored in 10 ms steps with a 20 ms minimum. Frames come from saved artwork, so save
   edits before adding them.
-- **Examples** tab with 8 bundled, read-only examples (`src/domain/examples.ts`) with
-  thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
+- **Examples** tab with 14 bundled, read-only examples (`src/domain/examples.ts`) with
+  thumbnails, including six looping JRPG sprite animations (`src/domain/sprites/`).
+  Opening one loads an unsaved copy with a new ID, so saving never
   changes the example. The examples appear in both the browser app and the canvas.
+
+#### Example credits
+
+The animated sprites are CC0 (public domain); credit is appreciated, not required.
+
+- Knight and slime: [Cryptkin Free](https://opengameart.org/content/cryptkin-free-animated-16x16-knight-and-slime)
+  by [callmenath](https://callmenath.itch.io).
+- Elliot: [Elliot RPG](https://opengameart.org/content/elliot-rpg) by software_atelier.
 
 ### Keyboard
 

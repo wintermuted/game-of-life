@@ -218,7 +218,7 @@ describe('Pixel Art Builder', () => {
     const { store } = setup();
     await userEvent.click(screen.getByRole('tab', { name: 'Examples' }));
     const examples = within(screen.getByRole('list', { name: 'Example artwork' }));
-    expect(examples.getAllByRole('button')).toHaveLength(8);
+    expect(examples.getAllByRole('button')).toHaveLength(14);
 
     await userEvent.click(screen.getByRole('button', { name: 'Open example Space invader' }));
     expect(screen.getByLabelText('Name')).toHaveValue('Space invader');
