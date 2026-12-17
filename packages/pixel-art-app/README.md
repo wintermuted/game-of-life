@@ -28,6 +28,12 @@ npm run dev:pixel-art          # http://localhost:3100
 - JSON export/import (import always creates a new ID, so it never overwrites).
 - Transparent PNG export at 1×, 2×, 4× or 8×, encoded from the document — never
   from the editor viewport, cursor, view background, grid lines or zoom.
+- **Animated GIF** panel: pick saved, same-size artworks as frames (repeats allowed),
+  reorder them, set one frame delay, scale and play count, watch the live preview and
+  download `<name>@<scale>x.gif`. The in-house encoder (`src/domain/gif.ts`) shares
+  one palette across frames, so an animation can use at most 255 colors; delays are
+  stored in 10 ms steps with a 20 ms minimum. Frames come from saved artwork, so save
+  edits before adding them.
 - Gallery of 8 bundled, read-only examples (`src/domain/examples.ts`) with
   thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
   changes the example. The gallery appears in both the browser app and the canvas.
@@ -105,6 +111,8 @@ extension starts a new one, and panels rehydrate.
 
 - Artwork: `pixel-art/<id>.pixel.json` at the worktree root (commit what you want
   to keep). Revisions are content hashes.
+- GIF exports from `export_gif`: `pixel-art/<name>@<scale>x.gif`. They never use the
+  `.pixel.json` suffix, so they are not listed as artwork.
 - Recoverable drafts: `pixel-art/.drafts/<id>.pixel.json` (git-ignored), written as
   `{ baseRevision, document }` while a panel has unsaved edits.
 - Writes go to a flushed temp file that is renamed (or hard-linked for create-only)
@@ -154,30 +162,36 @@ recover by hand, the `document` field of a draft file is a valid `.pixel.json`.
 
 **Agent actions.** Each takes JSON input validated against `extension.json`.
 
-| Action         | Input                                     | Result                                                              |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------- |
-| `list_assets`  | `{}`                                      | `{ entries: [{ id, name, width, height, revision }], invalidKeys }` |
-| `read_asset`   | `{ id }`                                  | `{ document, revision }`                                            |
-| `create_asset` | `{ name, id?, width?, height?, pixels? }` | `{ document, revision }` (create-only)                              |
-| `save_asset`   | `{ id, document, expectedRevision }`      | `{ document, revision }`                                            |
+| Action         | Input                                                 | Result                                                              |
+| -------------- | ----------------------------------------------------- | ------------------------------------------------------------------- |
+| `list_assets`  | `{}`                                                  | `{ entries: [{ id, name, width, height, revision }], invalidKeys }` |
+| `read_asset`   | `{ id }`                                              | `{ document, revision }`                                            |
+| `create_asset` | `{ name, id?, width?, height?, pixels? }`             | `{ document, revision }` (create-only)                              |
+| `save_asset`   | `{ id, document, expectedRevision }`                  | `{ document, revision }`                                            |
+| `export_gif`   | `{ ids, name, delayMs?, scale?, plays?, overwrite? }` | `{ path, name, width, height, frames, delayMs, plays, bytes }`      |
+
+`export_gif` reads the saved files (not unsaved panel edits), uses `ids` as the frame
+order (repeats allowed), and defaults to 100 ms, 4× and looping forever (`plays: 0`).
+It refuses to replace an existing GIF unless `overwrite` is `true`.
 
 Error codes include `conflict`, `invalid_artwork`, `invalid_id`, `not_found`,
-`panel_dirty`, `panel_stale` and `not_owner`.
+`panel_dirty`, `panel_stale`, `not_owner` and `unsupported_gif` (mismatched frame
+sizes or more than 255 colors).
 
 The canvas follows the host's light/dark mode (`data-color-mode`) for editor chrome
 only; artwork colors are document data and are never recolored.
 
 ## Architecture
 
-| Path                                 | Responsibility                                                   |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| `src/domain/`                        | Document model/validator, stroke history, PNG encoder (pure TS). |
-| `src/storage/`                       | `ArtworkStore` interface, browser store, file helpers.           |
-| `src/editor/`                        | React UI built with Wintermuted UI components and theme.         |
-| `src/main.tsx`                       | Browser entry: theme provider and browser store.                 |
-| `src/canvas/`                        | HTTP/SSE `ArtworkStore` used inside the Copilot canvas.          |
-| `src/canvas-main.tsx`, `canvas.html` | Canvas entry: panel credentials and host theme.                  |
-| `canvas-server/`                     | Node backend: contained atomic files, coordinator, HTTP API.     |
+| Path                                 | Responsibility                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| `src/domain/`                        | Document model/validator, stroke history, PNG and GIF encoders (pure TS). |
+| `src/storage/`                       | `ArtworkStore` interface, browser store, file helpers.                    |
+| `src/editor/`                        | React UI built with Wintermuted UI components and theme.                  |
+| `src/main.tsx`                       | Browser entry: theme provider and browser store.                          |
+| `src/canvas/`                        | HTTP/SSE `ArtworkStore` used inside the Copilot canvas.                   |
+| `src/canvas-main.tsx`, `canvas.html` | Canvas entry: panel credentials and host theme.                           |
+| `canvas-server/`                     | Node backend: contained atomic files, coordinator, HTTP API.              |
 
 Canvas geometry, hit-testing, colored-cell drawing and stroke line
 interpolation come from `@game-of-life/ui-grid/canvas` (aliased to
@@ -193,7 +207,9 @@ cd packages/pixel-art-app && npx vitest run
 
 Tests cover strict validation, row-major coordinates, one-entry-per-stroke
 history, PNG output decoded with Node's zlib (dimensions, orientation, RGB and
-alpha on an asymmetric 3×2 fixture at every scale), storage conflicts and
+alpha on an asymmetric 3×2 fixture at every scale), GIF output decoded by an
+independent LZW decoder in the test (palette, delays, loop block, transparency,
+disposal, dictionary resets and error cases), the GIF panel, storage conflicts and
 quota recovery, and pointer/keyboard smoke tests. Canvas tests (`canvas-server/`,
 `src/canvas/`, `src/editor/sharedStore.spec.tsx`) cover path containment against
 links and junctions, atomic and create-only writes, leases, pause/ack against
@@ -202,6 +218,7 @@ and the extension's worktree lock. CI runs them when the extension changes.
 
 ## Out of scope
 
-Simulation/board import, layers, selection, animation, sprite sheets, PNG
+Simulation/board import, layers, selection, frame-by-frame animation editing (planned
+in `.github/plans/2026-12-16-animated-gif-export.md`), sprite sheets, PNG
 import, collaboration/accounts, multi-tab locking for the browser store, and
 deployment.

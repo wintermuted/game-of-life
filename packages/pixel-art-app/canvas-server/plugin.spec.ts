@@ -102,6 +102,56 @@ describe('CanvasService agent actions', () => {
     expect(await code(service.invoke('read_asset', { id: '../etc-passwd' }))).toBe('invalid_id');
     expect(await code(service.invoke('nope', {}))).toBe('unknown_method');
   });
+
+  test('export_gif writes a GIF beside the artwork without overwriting by default', async () => {
+    const frame = (id: string, pixels: (string | null)[], size = 2) =>
+      service.invoke('create_asset', { id, name: id, width: size, height: size, pixels });
+    await frame('walk-aaaa0001', ['#ff0000', null, null, null]);
+    await frame('walk-aaaa0002', [null, null, null, '#00ff00']);
+    await frame('wide-aaaa0003', new Array(9).fill('#0000ff'), 3);
+    const input = {
+      ids: ['walk-aaaa0001', 'walk-aaaa0002', 'walk-aaaa0001'],
+      name: ' Walk  Cycle ',
+      delayMs: 154,
+      scale: 2,
+    };
+    expect(await service.invoke('export_gif', input)).toStrictEqual({
+      path: 'pixel-art/walk-cycle@2x.gif',
+      name: 'Walk Cycle',
+      width: 4,
+      height: 4,
+      frames: 3,
+      delayMs: 150,
+      plays: 0,
+      bytes: expect.any(Number),
+    });
+    const bytes = await readFile(join(root, 'pixel-art', 'walk-cycle@2x.gif'));
+    expect(bytes.subarray(0, 6).toString('ascii')).toBe('GIF89a');
+    expect([bytes.readUInt16LE(6), bytes.readUInt16LE(8)]).toStrictEqual([4, 4]);
+    const listing = (await service.invoke('list_assets', {})) as { entries: unknown[] };
+    expect(listing.entries).toHaveLength(3);
+
+    expect(await code(service.invoke('export_gif', input))).toBe('conflict');
+    const replaced = (await service.invoke('export_gif', {
+      ...input,
+      ids: ['walk-aaaa0002'],
+      overwrite: true,
+    })) as { frames: number };
+    expect(replaced.frames).toBe(1);
+
+    const fail = (overrides: Record<string, unknown>) =>
+      code(service.invoke('export_gif', { ...input, ...overrides }));
+    expect(await fail({ ids: ['walk-aaaa0001', 'wide-aaaa0003'] })).toBe('unsupported_gif');
+    expect(await fail({ ids: ['missing-aaaa0009'] })).toBe('not_found');
+    expect(await fail({ ids: [] })).toBe('invalid_input');
+    expect(await fail({ ids: ['../escape'] })).toBe('invalid_id');
+    expect(await fail({ name: '   ' })).toBe('invalid_input');
+    expect(await fail({ scale: 3 })).toBe('invalid_input');
+    expect(await fail({ plays: -1 })).toBe('invalid_input');
+    expect(await code(service.coordinator.files.writeExport('../x@1x.gif', bytes, 'create'))).toBe(
+      'invalid_input',
+    );
+  });
 });
 
 describe('worktree lock', () => {

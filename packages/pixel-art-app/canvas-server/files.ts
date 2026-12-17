@@ -9,6 +9,8 @@ export const ARTWORK_DIRECTORY = 'pixel-art';
 export const DRAFT_DIRECTORY = '.drafts';
 const SUFFIX = '.pixel.json';
 export const MAX_FILE_BYTES = MAX_DOCUMENT_JSON_LENGTH + 4096;
+export const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
+const EXPORT_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}@[1248]x\.gif$/;
 
 export class CanvasFault extends Error {
   readonly code: string;
@@ -133,23 +135,61 @@ export class ArtworkFiles {
     if (Buffer.byteLength(text) > MAX_FILE_BYTES)
       throw new CanvasFault('too_large', 'Artwork is too large to save.');
     const path = (await this.target(id, draft, true)) as string;
+    await this.commit(path, id, text, mode, `Artwork ${id} already exists; not overwriting it.`);
+  }
+
+  // Exports (GIFs) sit beside artwork but never use the .pixel.json suffix, so they are
+  // invisible to listing and can never be mistaken for an artwork document.
+  async writeExport(
+    fileName: string,
+    bytes: Uint8Array,
+    mode: 'create' | 'replace',
+  ): Promise<string> {
+    if (!EXPORT_PATTERN.test(fileName))
+      throw new CanvasFault('invalid_input', 'Export file name is malformed.');
+    if (bytes.byteLength > MAX_EXPORT_BYTES)
+      throw new CanvasFault('too_large', `Exports are limited to ${MAX_EXPORT_BYTES} bytes.`);
+    const base = (await this.base(false, true)) as string;
+    const path = join(base, fileName);
+    if (dirname(path) !== base)
+      throw new CanvasFault('unsafe_path', 'Export resolves outside the artwork directory.');
+    try {
+      const stats = await lstat(path);
+      if (stats.isSymbolicLink() || !stats.isFile())
+        throw new CanvasFault('unsafe_path', `${fileName} is not a regular file.`);
+    } catch (error) {
+      if (errorCode(error) !== 'ENOENT') throw error;
+    }
+    await this.commit(
+      path,
+      'export',
+      bytes,
+      mode,
+      `${ARTWORK_DIRECTORY}/${fileName} already exists; pass overwrite to replace it.`,
+    );
+    return `${ARTWORK_DIRECTORY}/${fileName}`;
+  }
+
+  private async commit(
+    path: string,
+    label: string,
+    data: string | Uint8Array,
+    mode: 'create' | 'replace',
+    conflictMessage: string,
+  ): Promise<void> {
     const directory = dirname(path);
     const pinned = await lstat(directory, { bigint: true });
-    const temp = join(directory, `.tmp-${id}-${randomBytes(6).toString('hex')}`);
+    const temp = join(directory, `.tmp-${label}-${randomBytes(6).toString('hex')}`);
     const handle = await open(temp, 'wx');
     try {
-      const identity = await this.fillTemp(handle, directory, pinned, temp, text);
+      const identity = await this.fillTemp(handle, directory, pinned, temp, data);
       await this.assertPinned(directory, pinned, temp, identity);
       if (mode === 'create') {
         try {
           await link(temp, path);
         } catch (error) {
           if (errorCode(error) === 'EEXIST')
-            throw new CanvasFault(
-              'conflict',
-              `Artwork ${id} already exists; not overwriting it.`,
-              409,
-            );
+            throw new CanvasFault('conflict', conflictMessage, 409);
           throw error;
         }
       } else {
@@ -167,12 +207,12 @@ export class ArtworkFiles {
     directory: string,
     pinned: BigIntStats,
     temp: string,
-    text: string,
+    data: string | Uint8Array,
   ): Promise<BigIntStats> {
     try {
       const identity = await handle.stat({ bigint: true });
       await this.assertPinned(directory, pinned, temp, identity);
-      await handle.writeFile(text, 'utf8');
+      await handle.writeFile(data);
       await handle.sync();
       return identity;
     } finally {

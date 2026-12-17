@@ -10,6 +10,7 @@ import {
 } from '../src/domain';
 import { ArtworkCoordinator } from './coordinator';
 import { ArtworkFiles, CanvasFault } from './files';
+import { exportGif } from './gifExport';
 import { createCanvasMiddleware } from './http';
 
 export const CANVAS_MODE = 'copilot-canvas';
@@ -77,6 +78,8 @@ export class CanvasService {
           );
         return this.coordinator.save(document, input.expectedRevision, { kind: 'agent' });
       }
+      case 'export_gif':
+        return exportGif(this.coordinator, input);
       default:
         throw new CanvasFault('unknown_method', `Unknown canvas method ${method}.`);
     }
