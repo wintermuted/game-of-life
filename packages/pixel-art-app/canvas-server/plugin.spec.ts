@@ -206,6 +206,13 @@ describe('CanvasService agent actions', () => {
     expect(delays).toStrictEqual([25, 4]);
     const loop = bytes.indexOf('NETSCAPE2.0') + 13;
     expect(bytes.readUInt16LE(loop)).toBe(2);
+
+    // Repeating one artwork is a sequence, so it loops unless plays is given.
+    const twice = await service.invoke('export_gif', {
+      ids: ['blink-aaaa0001', 'blink-aaaa0001'],
+      name: 'Blink twice',
+    });
+    expect(twice).toMatchObject({ frames: 4, plays: 0 });
   });
 });
 

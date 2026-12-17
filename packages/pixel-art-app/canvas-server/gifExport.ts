@@ -1,5 +1,6 @@
 import {
   GifEncodeError,
+  GifTooLargeError,
   MAX_GIF_FRAMES,
   MAX_NAME_LENGTH,
   MAX_FRAME_DELAY_MS,
@@ -15,7 +16,7 @@ import {
   sequenceGifFrames,
 } from '../src/domain';
 import { ArtworkCoordinator } from './coordinator';
-import { CanvasFault } from './files';
+import { CanvasFault, MAX_EXPORT_BYTES } from './files';
 
 export interface GifExportResult {
   path: string;
@@ -69,36 +70,41 @@ export async function exportGif(
   if (input.overwrite !== undefined && typeof input.overwrite !== 'boolean')
     throw invalid('overwrite must be a boolean.');
 
-  const loaded = new Map<string, PixelDocument>();
-  for (const id of ids) if (!loaded.has(id)) loaded.set(id, (await coordinator.read(id)).document);
-  const documents = ids.map((id) => loaded.get(id) as PixelDocument);
+  // Reads, encodes and writes in the coordinator's queue so saves cannot interleave.
+  return coordinator.exclusive(async () => {
+    const loaded = new Map<string, PixelDocument>();
+    for (const id of ids)
+      if (!loaded.has(id)) loaded.set(id, (await coordinator.read(id)).document);
+    const documents = ids.map((id) => loaded.get(id) as PixelDocument);
 
-  // Without overrides, one artwork exports exactly as saved: its own delays and play count.
-  const frames =
-    delayMs === null
-      ? documents.flatMap((document) => documentGifFrames(document))
-      : sequenceGifFrames(documents, delayMs);
-  const plays = requestedPlays ?? (loaded.size === 1 ? documents[0].plays : 0);
-  let bytes: Uint8Array;
-  try {
-    bytes = encodeGif(frames, { scale, plays });
-  } catch (error) {
-    if (error instanceof GifEncodeError) throw new CanvasFault('unsupported_gif', error.message);
-    throw error;
-  }
-  const path = await coordinator.files.writeExport(
-    gifFileName(name, scale),
-    bytes,
-    input.overwrite ? 'replace' : 'create',
-  );
-  return {
-    path,
-    name,
-    width: documents[0].width * scale,
-    height: documents[0].height * scale,
-    frames: frames.length,
-    delayMs: delayMs === null ? null : gifDelayUnits(delayMs) * 10,
-    plays,
-    bytes: bytes.byteLength,
-  };
+    // Without overrides, one artwork exports exactly as saved: its own delays and play count.
+    const frames =
+      delayMs === null
+        ? documents.flatMap((document) => documentGifFrames(document))
+        : sequenceGifFrames(documents, delayMs);
+    const plays = requestedPlays ?? (ids.length === 1 ? documents[0].plays : 0);
+    let bytes: Uint8Array;
+    try {
+      bytes = encodeGif(frames, { scale, plays, maxBytes: MAX_EXPORT_BYTES });
+    } catch (error) {
+      if (error instanceof GifTooLargeError) throw new CanvasFault('too_large', error.message);
+      if (error instanceof GifEncodeError) throw new CanvasFault('unsupported_gif', error.message);
+      throw error;
+    }
+    const path = await coordinator.files.writeExport(
+      gifFileName(name, scale),
+      bytes,
+      input.overwrite ? 'replace' : 'create',
+    );
+    return {
+      path,
+      name,
+      width: documents[0].width * scale,
+      height: documents[0].height * scale,
+      frames: frames.length,
+      delayMs: delayMs === null ? null : gifDelayUnits(delayMs) * 10,
+      plays,
+      bytes: bytes.byteLength,
+    };
+  });
 }

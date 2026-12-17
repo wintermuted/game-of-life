@@ -23,12 +23,21 @@ export interface GifOptions {
   scale?: PngScale;
   // How many times the animation plays; 0 loops forever.
   plays?: number;
+  // Stops encoding once the output passes this many bytes, bounding memory use.
+  maxBytes?: number;
 }
 
 export class GifEncodeError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'GifEncodeError';
+  }
+}
+
+export class GifTooLargeError extends GifEncodeError {
+  constructor(maxBytes: number) {
+    super(`The GIF would be larger than ${maxBytes} bytes.`);
+    this.name = 'GifTooLargeError';
   }
 }
 
@@ -41,10 +50,25 @@ export function gifDelayUnits(delayMs: number): number {
 }
 
 class ByteWriter {
-  private bytes: number[] = [];
+  private buffer = new Uint8Array(1024);
+  private length = 0;
+
+  get size(): number {
+    return this.length;
+  }
+
+  private reserve(extra: number): void {
+    if (this.length + extra <= this.buffer.length) return;
+    let capacity = this.buffer.length;
+    while (capacity < this.length + extra) capacity *= 2;
+    const next = new Uint8Array(capacity);
+    next.set(this.buffer.subarray(0, this.length));
+    this.buffer = next;
+  }
 
   byte(value: number): void {
-    this.bytes.push(value & 0xff);
+    this.reserve(1);
+    this.buffer[this.length++] = value & 0xff;
   }
 
   uint16(value: number): void {
@@ -57,11 +81,13 @@ class ByteWriter {
   }
 
   append(values: ArrayLike<number>): void {
-    for (let index = 0; index < values.length; index++) this.byte(values[index]);
+    this.reserve(values.length);
+    for (let index = 0; index < values.length; index++)
+      this.buffer[this.length++] = values[index] & 0xff;
   }
 
   toUint8Array(): Uint8Array {
-    return Uint8Array.from(this.bytes);
+    return this.buffer.slice(0, this.length);
   }
 }
 
@@ -197,7 +223,7 @@ export function sequenceGifFrames(
 }
 
 export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {}): Uint8Array {
-  const { scale = 1, plays = 0 } = options;
+  const { scale = 1, plays = 0, maxBytes = Infinity } = options;
   if (!isPngScale(scale))
     throw new GifEncodeError(`GIF scale must be one of ${PNG_SCALES.join(', ')}`);
   if (!Number.isInteger(plays) || plays < 0 || plays > 65_536)
@@ -247,6 +273,7 @@ export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {})
     writer.byte(0);
     writer.byte(minCodeSize);
     writeSubBlocks(writer, lzwCompress(indexFrame(image, palette, scale), minCodeSize));
+    if (writer.size > maxBytes) throw new GifTooLargeError(maxBytes);
   });
 
   writer.byte(0x3b);

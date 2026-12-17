@@ -136,6 +136,11 @@ export class ArtworkCoordinator {
     });
   }
 
+  // Read-then-write work outside artwork saves (such as exports) joins the same queue.
+  exclusive<T>(work: () => Promise<T>): Promise<T> {
+    return this.serial(work);
+  }
+
   // target limits delivery to one panel's event stream.
   subscribe(listener: (event: ArtworkEvent) => void, target: string | null = null): () => void {
     this.listeners.set(listener, target);

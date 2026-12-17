@@ -7,6 +7,7 @@ import {
   gifDelayUnits,
   gifFileName,
   GifEncodeError,
+  GifTooLargeError,
   sequenceGifFrames,
 } from './gif';
 
@@ -202,6 +203,15 @@ describe('GIF export', () => {
     for (let y = 0; y < 128; y += 17)
       for (let x = 0; x < 128; x += 13)
         expect(decoded[y * 2 * 256 + x * 2]).toBe(pixels[y * 128 + x]);
+  });
+
+  test('stops encoding once the output passes maxBytes', () => {
+    const frames = Array.from({ length: 20 }, () => ({ image: first, delayMs: 100 }));
+    const full = encodeGif(frames, { scale: 8 });
+    expect(encodeGif(frames, { scale: 8, maxBytes: full.length })).toStrictEqual(full);
+    expect(() => encodeGif(frames, { scale: 8, maxBytes: full.length - 10 })).toThrow(
+      GifTooLargeError,
+    );
   });
 
   test('rounds delays to 10 ms units with a 20 ms minimum', () => {

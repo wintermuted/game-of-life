@@ -309,7 +309,6 @@ export default function usePixelEditor(
       applyAtCursor,
       rename,
       load,
-      mutate,
       pause,
       resume,
     ],
