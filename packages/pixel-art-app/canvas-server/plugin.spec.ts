@@ -63,10 +63,16 @@ describe('CanvasService agent actions', () => {
       { id: 'artwork-aaaa0001', name: 'Flag', width: 3, height: 2, revision: created.revision },
     ]);
     const read = (await service.invoke('read_asset', { id: 'artwork-aaaa0001' })) as {
-      document: { pixels: unknown[] };
+      document: { frames: { pixels: unknown[]; delayMs: number }[] };
       revision: string;
     };
-    const document = { ...read.document, pixels: [null, null, null, null, null, '#00ff00'] };
+    expect(read.document.frames).toStrictEqual([
+      { pixels: ['#ff0000', null, null, null, null, '#0000ff'], delayMs: 100 },
+    ]);
+    const document = {
+      ...read.document,
+      frames: [{ pixels: [null, null, null, null, null, '#00ff00'], delayMs: 100 }],
+    };
     expect(await code(service.invoke('save_asset', { id: 'artwork-aaaa0001', document }))).toBe(
       'invalid_input',
     );
@@ -87,7 +93,33 @@ describe('CanvasService agent actions', () => {
     const saved = JSON.parse(
       await readFile(join(root, 'pixel-art', 'artwork-aaaa0001.pixel.json'), 'utf8'),
     );
-    expect(saved.pixels).toStrictEqual([null, null, null, null, null, '#00ff00']);
+    expect(saved.palette).toStrictEqual(['#00ff00']);
+    expect(saved.frames).toStrictEqual([{ delayMs: 100, rows: ['000000', '000001'] }]);
+  });
+
+  test('create_asset accepts animation frames and a play count', async () => {
+    const created = await service.invoke('create_asset', {
+      id: 'blink-aaaa0001',
+      name: 'Blink',
+      width: 2,
+      height: 1,
+      plays: 2,
+      frames: [{ pixels: ['#ff0000', null], delayMs: 250 }, { pixels: [null, '#ff0000'] }],
+    });
+    expect(created).toMatchObject({ document: { id: 'blink-aaaa0001', plays: 2 } });
+    const read = (await service.invoke('read_asset', { id: 'blink-aaaa0001' })) as {
+      document: { plays: number; frames: unknown[] };
+    };
+    expect(read.document.plays).toBe(2);
+    expect(read.document.frames).toStrictEqual([
+      { pixels: ['#ff0000', null], delayMs: 250 },
+      { pixels: [null, '#ff0000'], delayMs: 100 },
+    ]);
+    const both = { name: 'Both', width: 2, height: 1, pixels: [null, null], frames: [] };
+    expect(await code(service.invoke('create_asset', both))).toBe('invalid_input');
+    expect(
+      await code(service.invoke('create_asset', { name: 'Few', width: 2, height: 1, frames: [] })),
+    ).toBe('invalid_artwork');
   });
 
   test('rejects invalid artwork with a structured code', async () => {
@@ -151,6 +183,29 @@ describe('CanvasService agent actions', () => {
     expect(await code(service.coordinator.files.writeExport('../x@1x.gif', bytes, 'create'))).toBe(
       'invalid_input',
     );
+  });
+
+  test("export_gif keeps an animated artwork's own delays and play count by default", async () => {
+    await service.invoke('create_asset', {
+      id: 'blink-aaaa0001',
+      name: 'Blink',
+      width: 1,
+      height: 1,
+      plays: 3,
+      frames: [
+        { pixels: ['#ff0000'], delayMs: 250 },
+        { pixels: [null], delayMs: 40 },
+      ],
+    });
+    const result = await service.invoke('export_gif', { ids: ['blink-aaaa0001'], name: 'Blink' });
+    expect(result).toMatchObject({ frames: 2, delayMs: null, plays: 3, width: 4 });
+    const bytes = await readFile(join(root, 'pixel-art', 'blink@4x.gif'));
+    const delays = [...bytes.keys()]
+      .filter((at) => bytes[at] === 0x21 && bytes[at + 1] === 0xf9)
+      .map((at) => bytes.readUInt16LE(at + 4));
+    expect(delays).toStrictEqual([25, 4]);
+    const loop = bytes.indexOf('NETSCAPE2.0') + 13;
+    expect(bytes.readUInt16LE(loop)).toBe(2);
   });
 });
 

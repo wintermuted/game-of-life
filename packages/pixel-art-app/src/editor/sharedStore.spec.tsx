@@ -83,7 +83,12 @@ describe('Pixel Art Builder with a shared store', () => {
       {
         ...initial,
         name: 'Agent edit',
-        pixels: initial.pixels.map((_, i) => (i === 0 ? '#ff0000' : null)),
+        frames: [
+          {
+            ...initial.frames[0],
+            pixels: initial.frames[0].pixels.map((_, i) => (i === 0 ? '#ff0000' : null)),
+          },
+        ],
       },
       { expectedRevision: revision },
     );

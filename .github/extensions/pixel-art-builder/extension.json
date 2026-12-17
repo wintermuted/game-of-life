@@ -35,7 +35,7 @@
         },
         {
           "name": "create_asset",
-          "description": "Create a new artwork (create-only; never overwrites). pixels is row-major from the top-left, each \"#rrggbb\" or null for transparent.",
+          "description": "Create a new artwork (create-only; never overwrites). Give pixels for a single image, or frames for an animation (1-64 frames, each with pixels and an optional delayMs, default 100). Pixels are row-major from the top-left, each \"#rrggbb\" or null for transparent. plays is how many times the animation plays; 0 (default) loops forever.",
           "inputSchema": {
             "type": "object",
             "additionalProperties": false,
@@ -51,13 +51,37 @@
                 "items": {
                   "anyOf": [{ "type": "string", "pattern": "^#[0-9a-f]{6}$" }, { "type": "null" }]
                 }
-              }
+              },
+              "frames": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["pixels"],
+                  "properties": {
+                    "pixels": {
+                      "type": "array",
+                      "maxItems": 16384,
+                      "items": {
+                        "anyOf": [
+                          { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "delayMs": { "type": "integer", "minimum": 0, "maximum": 655350 }
+                  }
+                }
+              },
+              "plays": { "type": "integer", "minimum": 0, "maximum": 65536 }
             }
           }
         },
         {
           "name": "save_asset",
-          "description": "Replace an artwork using the revision from read_asset. Rejected if it changed since, or if a canvas panel showing it has unsaved edits or is disconnected.",
+          "description": "Replace an artwork using the revision from read_asset. document is the read_asset document with edits (frames[].pixels, frames[].delayMs, plays). Rejected if it changed since, or if a canvas panel showing it has unsaved edits or is disconnected.",
           "inputSchema": {
             "type": "object",
             "additionalProperties": false,
@@ -71,7 +95,7 @@
         },
         {
           "name": "export_gif",
-          "description": "Build an animated GIF from saved artwork (frames in order, ids may repeat; all the same size; at most 255 colors in total) and write it to pixel-art/<name>@<scale>x.gif. Uses saved files, not unsaved panel edits. Never replaces an existing GIF unless overwrite is true.",
+          "description": "Build an animated GIF from saved artwork and write it to pixel-art/<name>@<scale>x.gif. Uses saved files, not unsaved panel edits. Each id adds all of its artwork's frames, in order (ids may repeat; all the same size; at most 256 frames and 255 colors in total). Never replaces an existing GIF unless overwrite is true.",
           "inputSchema": {
             "type": "object",
             "additionalProperties": false,
@@ -88,14 +112,14 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 655350,
-                "description": "Delay per frame in ms (default 100). Stored in 10 ms steps; under 20 ms becomes 20 ms."
+                "description": "One delay in ms for every frame; omit to keep each frame's saved delay. Stored in 10 ms steps; under 20 ms becomes 20 ms."
               },
               "scale": { "type": "integer", "enum": [1, 2, 4, 8], "description": "Default 4." },
               "plays": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 65536,
-                "description": "Times to play; 0 (default) loops forever."
+                "description": "Times to play; 0 loops forever. Defaults to the artwork's own plays for a single artwork, otherwise 0."
               },
               "overwrite": {
                 "type": "boolean",
