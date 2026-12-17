@@ -6,6 +6,8 @@ Let the Pixel Art Builder produce animated GIFs. Phase 1 adds a dependency-free 
 
 Tracked in [#166](https://github.com/wintermuted/game-of-life/issues/166), with one sub-issue per work item: 1 → #167, 2 → #168, 3 → #169, 4 → #170, 5 → #171, 6 → #172, 7 → #173, 8 → #174, 9 → #175.
 
+**Status: complete.** All nine work items shipped. See [Outcome](#outcome) for how the result differs from the plan.
+
 ## Phases
 
 ### Phase 1: GIF from Saved Artworks
@@ -83,3 +85,11 @@ Tracked in [#166](https://github.com/wintermuted/game-of-life/issues/166), with 
 - GIF limits: at most 255 opaque colours per animation, 10 ms timing units, and browsers slow frames under 20 ms.
 - Animated PNG is a possible later addition if the colour limit becomes a problem.
 - Lint, typecheck, and build are left to CI.
+
+## Outcome
+
+- **Format.** Version 2 stores `plays` (the planned `loop` setting; 0 loops forever), a first-use `palette` and, per frame, `delayMs` plus hex `rows` (2 digits per pixel, 4 above 255 colours). Documents allow 1–64 frames and 262,144 pixels in total; the JSON limit rose to 2,000,000 characters. Editor and agent inputs may give frames as colour `pixels`.
+- **Canvas action.** Instead of a separate `documentId`, `export_gif` adds every frame of each artwork in `ids`. With one id and no `delayMs`/`plays`, it exports the artwork exactly as saved. `create_asset` accepts `frames` and `plays`.
+- **Backend files.** The canvas backend lives in `packages/pixel-art-app/canvas-server/` (`plugin.ts`, `gifExport.ts`, `files.ts`), not in the extension's `provider.mjs`/`server.mjs`.
+- **UI.** The GIF sequence builder is its own panel below the Library. The Frames panel sits under the canvas, and the Artwork panel's PNG export now writes the current frame.
+- **Verification.** Exported GIFs were decoded in Chrome with `ImageDecoder` (frame count, delays, colours, transparency, loop count). `create_asset` with frames and `export_gif` were run through the Copilot canvas; 118 Vitest tests pass.
