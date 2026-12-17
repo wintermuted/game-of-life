@@ -1,10 +1,16 @@
 import {
   PIXEL_DOCUMENT_FORMAT,
-  PIXEL_DOCUMENT_VERSION,
+  LEGACY_PIXEL_DOCUMENT_VERSION,
   Pixel,
   PixelDocument,
   assertPixelDocument,
 } from './document';
+import elliotWalk from './sprites/elliot-walk.pixel.json';
+import knightAttack from './sprites/knight-attack.pixel.json';
+import knightIdle from './sprites/knight-idle.pixel.json';
+import knightWalk from './sprites/knight-walk.pixel.json';
+import slimeHop from './sprites/slime-hop.pixel.json';
+import slimeIdle from './sprites/slime-idle.pixel.json';
 
 // Rows are read top to bottom; '.' is transparent and every other character maps to a color.
 function fromRows(
@@ -25,7 +31,8 @@ function fromRows(
   });
   return assertPixelDocument({
     format: PIXEL_DOCUMENT_FORMAT,
-    version: PIXEL_DOCUMENT_VERSION,
+    // Examples are authored as single images and load as one-frame artwork.
+    version: LEGACY_PIXEL_DOCUMENT_VERSION,
     id,
     name,
     width,
@@ -123,4 +130,10 @@ export const EXAMPLE_DOCUMENTS: readonly PixelDocument[] = [
     '....t....',
     '....t....',
   ]),
+  // Animated JRPG sprites, all CC0 (public domain). See README "Example credits".
+  // Knight and slime: "Cryptkin Free" by callmenath, https://opengameart.org/content/cryptkin-free-animated-16x16-knight-and-slime
+  // Elliot: "Elliot RPG" from OpenGameArt, https://opengameart.org/content/elliot-rpg
+  ...[knightIdle, knightWalk, knightAttack, slimeIdle, slimeHop, elliotWalk].map((sprite) =>
+    assertPixelDocument(sprite),
+  ),
 ];

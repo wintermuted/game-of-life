@@ -1,4 +1,11 @@
-import { Pixel, PixelDocument, assertPixelDocument, isInBounds, pixelIndex } from './document';
+import {
+  Pixel,
+  PixelDocument,
+  PixelDocumentError,
+  isInBounds,
+  isPixelColor,
+  pixelIndex,
+} from './document';
 
 export const HISTORY_LIMIT = 200;
 
@@ -18,18 +25,29 @@ export interface EditorHistory {
 // Returns the same document instance when nothing changes so callers can detect no-op strokes.
 export function applyPixels(
   document: PixelDocument,
+  frameIndex: number,
   changes: readonly PixelChange[],
 ): PixelDocument {
+  const frame = document.frames[frameIndex];
+  if (!frame) return document;
   let pixels: Pixel[] | null = null;
   for (const { x, y, color } of changes) {
     if (!isInBounds(document, x, y)) continue;
     const index = pixelIndex(document, x, y);
-    const current = pixels ? pixels[index] : document.pixels[index];
+    const current = pixels ? pixels[index] : frame.pixels[index];
     if (current === color) continue;
-    pixels ??= [...document.pixels];
+    if (color !== null && !isPixelColor(color))
+      throw new PixelDocumentError([`pixel color must be null or #rrggbb, got ${color}`]);
+    pixels ??= [...frame.pixels];
     pixels[index] = color;
   }
-  return pixels ? assertPixelDocument({ ...document, pixels }) : document;
+  if (!pixels) return document;
+  const painted = Object.freeze(pixels);
+  // Only the written colors need checking; every other field is copied from a valid document.
+  const frames = document.frames.map((existing, index) =>
+    index === frameIndex ? { ...existing, pixels: painted } : existing,
+  );
+  return { ...document, frames: Object.freeze(frames) };
 }
 
 export function createHistory(document: PixelDocument): EditorHistory {
@@ -43,10 +61,11 @@ export function beginStroke(history: EditorHistory): EditorHistory {
 
 export function paintStroke(
   history: EditorHistory,
+  frameIndex: number,
   changes: readonly PixelChange[],
 ): EditorHistory {
   if (!history.strokeBase) return history;
-  const present = applyPixels(history.present, changes);
+  const present = applyPixels(history.present, frameIndex, changes);
   return present === history.present ? history : { ...history, present };
 }
 

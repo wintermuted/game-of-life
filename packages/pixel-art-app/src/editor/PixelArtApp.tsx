@@ -1,17 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, ThemeSelect, useTheme } from '@wintermuted/ui-react';
+import {
+  Accordion,
+  Alert,
+  Button,
+  Card,
+  CardBody,
+  Tabs,
+  Toast,
+  useTheme,
+} from '@wintermuted/ui-react';
 import { PixelDocument, createPixelDocument } from '../domain';
 import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
 import CanvasViewport from './CanvasViewport';
 import DocumentPanel from './DocumentPanel';
+import FramePanel from './FramePanel';
 import GalleryPanel from './GalleryPanel';
+import GifExportPanel from './GifExportPanel';
 import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
+import KeyboardHelp from './KeyboardHelp';
 import Toolbar from './Toolbar';
 import useArtworkSession from './useArtworkSession';
 import usePixelEditor from './usePixelEditor';
+import usePlayback from './usePlayback';
 import { ViewSettings, loadViewSettings, saveViewSettings } from './view';
 import ViewPanel from './ViewPanel';
 
@@ -23,6 +36,9 @@ interface Props {
   confirm?: (message: string) => boolean;
   showThemeSelect?: boolean;
 }
+
+// Long enough to read the longest confirmation; errors stay until dismissed.
+const NOTICE_MS = 6000;
 
 function isTextTarget(target: EventTarget | null): boolean {
   return (
@@ -54,6 +70,7 @@ export default function PixelArtApp({
     setViewState(next);
     saveViewSettings(next);
   }, []);
+  const playback = usePlayback(editor.document, editor.frameIndex);
   const { resolvedTheme } = useTheme();
   const { undo, redo } = editor;
   const { save } = session;
@@ -85,19 +102,27 @@ export default function PixelArtApp({
   }, [editor.dirty]);
 
   const error = session.error ?? storeError;
+  const { notice, dismissNotice } = session;
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(dismissNotice, NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice, dismissNotice]);
 
   return (
     <div className="pixel-app">
       <header className="pixel-header">
-        <h1 className="pixel-title">Pixel Art Builder</h1>
-        <span className="pixel-hint">Saving to: {store.label}</span>
-        {showThemeSelect && <ThemeSelect label="Theme" className="pixel-theme-select" />}
+        <div className="wm-app-brand">
+          <h1>Pixel Art Builder</h1>
+          <p className="wm-app-byline">Saving to {store.label.toLowerCase()}</p>
+        </div>
       </header>
       <div className="pixel-messages" aria-live="polite">
         {error && (
           <Alert tone="danger" role="alert" data-testid="storage-error">
             <span>{error}</span>{' '}
-            <span className="pixel-alert-actions">
+            <span className="pixel-actions">
               {session.conflict ? (
                 <Button size="sm" variant="secondary" onClick={() => void session.saveAsCopy()}>
                   Save as copy
@@ -135,14 +160,6 @@ export default function PixelArtApp({
             {session.draftError}
           </Alert>
         )}
-        {session.notice && !error && (
-          <Alert tone="success">
-            {session.notice}{' '}
-            <Button size="sm" variant="ghost" onClick={session.dismissNotice}>
-              Dismiss
-            </Button>
-          </Alert>
-        )}
       </div>
       <div className="pixel-layout">
         <aside className="pixel-sidebar">
@@ -152,32 +169,75 @@ export default function PixelArtApp({
             storeLabel={store.label}
             onNew={() => setNewOpen(true)}
           />
-          <LibraryPanel
-            session={session}
-            currentId={editor.document.id}
-            storeLabel={store.label}
-            confirmDelete={(name) => confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)}
-          />
-          <GalleryPanel onOpen={session.openExample} />
+          <Card>
+            <CardBody>
+              <Tabs
+                label="Artwork sources"
+                defaultValue="library"
+                items={[
+                  {
+                    id: 'library',
+                    label: (
+                      <>
+                        Library{' '}
+                        {session.drafts.entries.length > 0 && (
+                          <span className="wm-tab-count">
+                            {session.drafts.entries.length}
+                            <span className="pixel-sr-only"> recoverable drafts</span>
+                          </span>
+                        )}
+                      </>
+                    ),
+                    content: (
+                      <LibraryPanel
+                        session={session}
+                        currentId={editor.document.id}
+                        storeLabel={store.label}
+                        confirmDelete={(name) =>
+                          confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)
+                        }
+                      />
+                    ),
+                  },
+                  {
+                    id: 'examples',
+                    label: 'Examples',
+                    content: <GalleryPanel onOpen={session.openExample} />,
+                  },
+                  {
+                    id: 'combine',
+                    label: 'Combine',
+                    content: <GifExportPanel store={store} entries={session.listing.entries} />,
+                  },
+                ]}
+              />
+            </CardBody>
+          </Card>
         </aside>
         <main className="pixel-main">
           <Toolbar editor={editor} />
-          <CanvasViewport editor={editor} isDark={resolvedTheme === 'dark'} view={view} />
-          <p id="keyboard-help" className="pixel-hint">
-            Keyboard: arrows move (Shift ×8), Space/Enter paints, B pencil, E eraser, +/− zoom,
-            Ctrl+Z undo, Ctrl+Shift+Z redo, Ctrl+S save. Coordinates start at 0,0 in the top-left.
-          </p>
+          <CanvasViewport
+            editor={editor}
+            isDark={resolvedTheme === 'dark'}
+            view={view}
+            playback={playback}
+          />
+          <FramePanel editor={editor} playback={playback} />
         </main>
         <aside className="pixel-sidebar pixel-sidebar-right">
-          <section className="pixel-panel" aria-labelledby="palette-heading">
-            <h2 id="palette-heading" className="pixel-panel-title">
-              Color
-            </h2>
+          <Accordion title="Color" aria-label="Color" open>
             <Palette color={editor.color} onChange={editor.setColor} />
-          </section>
-          <ViewPanel view={view} onChange={setView} />
+          </Accordion>
+          <ViewPanel view={view} onChange={setView} showThemeSelect={showThemeSelect} />
+          <KeyboardHelp />
         </aside>
       </div>
+      <Toast
+        open={Boolean(notice) && !error}
+        message={notice ?? ''}
+        onDismiss={dismissNotice}
+        dismissLabel="Dismiss notice"
+      />
       {newOpen && (
         <NewDocumentDialog
           open={newOpen}

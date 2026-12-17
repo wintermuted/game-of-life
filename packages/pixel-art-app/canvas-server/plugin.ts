@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Plugin } from 'vite';
 import {
-  PIXEL_DOCUMENT_FORMAT,
-  PIXEL_DOCUMENT_VERSION,
+  DEFAULT_FRAME_DELAY_MS,
   PixelDocumentError,
   assertPixelDocument,
   createPixelDocument,
@@ -10,6 +9,7 @@ import {
 } from '../src/domain';
 import { ArtworkCoordinator } from './coordinator';
 import { ArtworkFiles, CanvasFault } from './files';
+import { exportGif } from './gifExport';
 import { createCanvasMiddleware } from './http';
 
 export const CANVAS_MODE = 'copilot-canvas';
@@ -77,6 +77,8 @@ export class CanvasService {
           );
         return this.coordinator.save(document, input.expectedRevision, { kind: 'agent' });
       }
+      case 'export_gif':
+        return exportGif(this.coordinator, input);
       default:
         throw new CanvasFault('unknown_method', `Unknown canvas method ${method}.`);
     }
@@ -102,24 +104,31 @@ export class CanvasService {
 
   private create(input: Input): Promise<unknown> {
     const id = input.id === undefined ? randomUUID() : requireId(input.id);
-    const { name, width, height, pixels } = input;
+    const { name, width, height, pixels, frames, plays } = input;
     const base =
       typeof name === 'string'
         ? createPixelDocument({ id, name, width: width as number, height: height as number })
         : null;
     if (!base) throw new CanvasFault('invalid_input', 'name is required.');
-    const document =
-      pixels === undefined
-        ? base
-        : assertPixelDocument({
-            format: PIXEL_DOCUMENT_FORMAT,
-            version: PIXEL_DOCUMENT_VERSION,
-            id,
-            name: base.name,
-            width: base.width,
-            height: base.height,
-            pixels,
-          });
+    if (pixels !== undefined && frames !== undefined)
+      throw new CanvasFault('invalid_input', 'Pass pixels (one frame) or frames, not both.');
+    // pixels is shorthand for a single frame; frame delays default like new artwork.
+    const layers =
+      frames === undefined
+        ? [{ pixels: pixels ?? base.frames[0].pixels }]
+        : Array.isArray(frames)
+          ? frames
+          : null;
+    if (!layers) throw new CanvasFault('invalid_input', 'frames must be an array.');
+    const document = assertPixelDocument({
+      ...base,
+      plays: plays ?? base.plays,
+      frames: layers.map((frame: unknown) =>
+        typeof frame === 'object' && frame !== null && !Array.isArray(frame)
+          ? { delayMs: DEFAULT_FRAME_DELAY_MS, ...frame }
+          : frame,
+      ),
+    });
     return this.coordinator.save(document, null, { kind: 'agent' });
   }
 }

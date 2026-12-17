@@ -6,7 +6,7 @@ import { MemoryStorage } from '../test/memoryStorage';
 const original = createPixelDocument({ id: 'doc-00000001', name: 'Art', width: 3, height: 2 });
 
 function paint(color: string) {
-  return applyPixels(original, [{ x: 0, y: 0, color }]);
+  return applyPixels(original, 0, [{ x: 0, y: 0, color }]);
 }
 
 describe('browser artwork store', () => {
@@ -47,7 +47,7 @@ describe('browser artwork store', () => {
     });
     expect(stale).toMatchObject({ ok: false, code: 'conflict' });
     const current = await store.load(original.id);
-    expect(current.ok && current.value.document.pixels[0]).toBe('#0000ff');
+    expect(current.ok && current.value.document.frames[0].pixels[0]).toBe('#0000ff');
   });
 
   test('stale draft A-prime cannot overwrite external save B after recovery', async () => {
@@ -64,7 +64,7 @@ describe('browser artwork store', () => {
     const recovered = await store.loadDraft(original.id);
     if (!recovered.ok) throw new Error(recovered.error);
     expect(recovered.value.revision).toBe(savedA.value.revision);
-    expect(recovered.value.document.pixels[0]).toBe('#aa00ff');
+    expect(recovered.value.document.frames[0].pixels[0]).toBe('#aa00ff');
     const attempt = await store.save(recovered.value.document, {
       expectedRevision: recovered.value.revision,
     });
@@ -78,7 +78,7 @@ describe('browser artwork store', () => {
     const document = paint('#ff0000');
     const result = await store.save(document, { expectedRevision: null });
     expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/storage is full/) });
-    expect(document.pixels[0]).toBe('#ff0000');
+    expect(document.frames[0].pixels[0]).toBe('#ff0000');
     storage.failWrites = false;
     expect((await store.save(document, { expectedRevision: null })).ok).toBe(true);
   });

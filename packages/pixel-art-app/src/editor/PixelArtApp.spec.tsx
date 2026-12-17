@@ -28,7 +28,7 @@ async function savedPixels(store: BrowserArtworkStore, id = initial.id) {
   await waitFor(() => expect(screen.getByTestId('document-meta')).toHaveTextContent('Saved'));
   const loaded = await store.load(id);
   if (!loaded.ok) throw new Error(loaded.error);
-  return loaded.value.document.pixels;
+  return loaded.value.document.frames[0].pixels;
 }
 
 const at = (x: number, y: number) => ({ clientX: x * ZOOM + 2, clientY: y * ZOOM + 2 });
@@ -37,7 +37,7 @@ describe('Pixel Art Builder', () => {
   test('view options hide the grid and backdrop without changing the artwork', async () => {
     localStorage.removeItem(VIEW_STORAGE_KEY);
     const { store } = setup();
-    const view = within(screen.getByRole('region', { name: 'View' }));
+    const view = within(screen.getByRole('group', { name: 'View' }));
     await userEvent.click(view.getByRole('button', { name: 'Hide' }));
     await userEvent.click(view.getByRole('button', { name: 'Color' }));
     expect(view.getByTestId('background-color')).toHaveTextContent('#ffffff');
@@ -116,13 +116,13 @@ describe('Pixel Art Builder', () => {
     storage.failWrites = true;
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByTestId('storage-error')).toHaveTextContent(/storage is full/);
-    expect(screen.getByTestId('document-meta')).toHaveTextContent('Unsaved changes');
+    expect(screen.getByTestId('document-meta')).toHaveTextContent('Unsaved');
 
     storage.failWrites = false;
     await userEvent.click(screen.getByRole('button', { name: 'Retry save' }));
     await waitFor(() => expect(screen.queryByTestId('storage-error')).not.toBeInTheDocument());
     const loaded = await store.load(initial.id);
-    expect(loaded.ok && loaded.value.document.pixels[33]).toBe('#1f6feb');
+    expect(loaded.ok && loaded.value.document.frames[0].pixels[33]).toBe('#1f6feb');
   });
 
   test('a recovered stale draft cannot overwrite newer work and can be saved as a copy', async () => {
@@ -132,12 +132,22 @@ describe('Pixel Art Builder', () => {
     if (!savedA.ok) throw new Error(savedA.error);
     const draft = {
       ...initial,
-      pixels: initial.pixels.map((_, i) => (i === 0 ? '#aa00ff' : null)),
+      frames: [
+        {
+          ...initial.frames[0],
+          pixels: initial.frames[0].pixels.map((_, i) => (i === 0 ? '#aa00ff' : null)),
+        },
+      ],
     };
     await store.saveDraft(draft, savedA.value.revision);
     const newerB = {
       ...initial,
-      pixels: initial.pixels.map((_, i) => (i === 1 ? '#bbbbbb' : null)),
+      frames: [
+        {
+          ...initial.frames[0],
+          pixels: initial.frames[0].pixels.map((_, i) => (i === 1 ? '#bbbbbb' : null)),
+        },
+      ],
     };
     const savedB = await store.save(newerB, { expectedRevision: savedA.value.revision });
     if (!savedB.ok) throw new Error(savedB.error);
@@ -206,8 +216,9 @@ describe('Pixel Art Builder', () => {
 
   test('gallery opens an example as an unsaved copy that never overwrites the example', async () => {
     const { store } = setup();
+    await userEvent.click(screen.getByRole('tab', { name: 'Examples' }));
     const examples = within(screen.getByRole('list', { name: 'Example artwork' }));
-    expect(examples.getAllByRole('button')).toHaveLength(8);
+    expect(examples.getAllByRole('button')).toHaveLength(14);
 
     await userEvent.click(screen.getByRole('button', { name: 'Open example Space invader' }));
     expect(screen.getByLabelText('Name')).toHaveValue('Space invader');
@@ -222,5 +233,20 @@ describe('Pixel Art Builder', () => {
     expect(ids).toHaveLength(1);
     expect(ids[0]).not.toBe('example-invader');
     expect(ids[0]).not.toBe(initial.id);
+  });
+  test('confirmations appear as a toast that dismisses itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      setup();
+      await user.click(screen.getByRole('tab', { name: 'Examples' }));
+      await user.click(screen.getByRole('button', { name: 'Open example Glider' }));
+      const toast = screen.getByText(/Opened the "Glider" example/).closest('.wm-toast');
+      expect(toast).toBeVisible();
+      act(() => vi.advanceTimersByTime(6000));
+      expect(toast).not.toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,17 +1,25 @@
 import { useEffect, useRef } from 'react';
+import { frameImage } from '../domain';
 import PixelCanvas from './PixelCanvas';
 import { PixelEditor } from './usePixelEditor';
+import { Playback } from './usePlayback';
 import { ViewSettings } from './view';
 
 interface Props {
   editor: PixelEditor;
   isDark: boolean;
   view: ViewSettings;
+  playback: Playback;
 }
 
 const FAST_STEP = 8;
 
-export default function CanvasViewport({ editor, isDark, view }: Props): React.JSX.Element {
+export default function CanvasViewport({
+  editor,
+  isDark,
+  view,
+  playback,
+}: Props): React.JSX.Element {
   const viewportRef = useRef<HTMLDivElement>(null);
   const { cursor, zoom } = editor;
 
@@ -31,6 +39,7 @@ export default function CanvasViewport({ editor, isDark, view }: Props): React.J
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    playback.stop();
     const step = event.shiftKey ? FAST_STEP : 1;
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -66,10 +75,13 @@ export default function CanvasViewport({ editor, isDark, view }: Props): React.J
       aria-label={`Pixel canvas, ${editor.document.width} by ${editor.document.height}. Arrow keys move the cursor, Space paints with the ${editor.tool}.`}
       aria-describedby="keyboard-help"
       onKeyDown={handleKeyDown}
+      // Drawing ends the preview so strokes land on the frame being shown.
+      onPointerDownCapture={playback.stop}
       data-testid="pixel-viewport"
     >
       <PixelCanvas
-        document={editor.document}
+        image={playback.playing ? frameImage(editor.document, playback.frame) : editor.image}
+        onion={playback.playing ? null : editor.onionImage}
         zoom={zoom}
         cursor={cursor}
         isDark={isDark}

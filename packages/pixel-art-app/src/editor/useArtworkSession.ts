@@ -4,7 +4,10 @@ import {
   PixelDocument,
   PngScale,
   createPixelDocument,
+  documentGifFrames,
+  encodeGif,
   encodePng,
+  gifFileName,
   parsePixelDocument,
   pngFileName,
   serializePixelDocument,
@@ -45,7 +48,10 @@ export interface ArtworkSession {
   importJson: (text: string) => void;
   openExample: (example: PixelDocument) => void;
   exportJson: () => void;
-  exportPng: (scale: PngScale) => void;
+  // Exports one frame (the first by default).
+  exportPng: (scale: PngScale, frameIndex?: number) => void;
+  // Exports every frame with its own delay and the artwork's play count.
+  exportGif: (scale: PngScale) => void;
 }
 
 export default function useArtworkSession(
@@ -318,14 +324,29 @@ export default function useArtworkSession(
     );
   }, []);
 
-  const exportPng = useCallback((scale: PngScale) => {
+  const exportPng = useCallback((scale: PngScale, frameIndex = 0) => {
     const target: PixelDocument = documentRef.current;
-    const bytes = encodePng(target, scale);
+    const bytes = encodePng(target, scale, frameIndex);
     downloadBlob(
       new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }),
       pngFileName(target, scale),
     );
   }, []);
+
+  const exportGif = useCallback((scale: PngScale) => {
+    const target = documentRef.current;
+    try {
+      const bytes = encodeGif(documentGifFrames(target), { scale, plays: target.plays });
+      downloadBlob(
+        new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' }),
+        gifFileName(target.name, scale),
+      );
+    } catch (cause) {
+      setError(`GIF export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+  }, []);
+
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   return {
     revision,
@@ -343,7 +364,7 @@ export default function useArtworkSession(
       setConflict(false);
     },
     reportError: setError,
-    dismissNotice: () => setNotice(null),
+    dismissNotice,
     refresh,
     save,
     saveAsCopy,
@@ -356,5 +377,6 @@ export default function useArtworkSession(
     openExample,
     exportJson,
     exportPng,
+    exportGif,
   };
 }

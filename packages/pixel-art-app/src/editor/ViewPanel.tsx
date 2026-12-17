@@ -1,4 +1,4 @@
-import { ColorPicker, ToggleGroup } from '@wintermuted/ui-react';
+import { Accordion, ColorPicker, ThemeSelect, ToggleGroup } from '@wintermuted/ui-react';
 import { BackgroundMode, ViewSettings } from './view';
 
 const BACKGROUND_PRESETS: readonly { value: string; label: string }[] = [
@@ -15,18 +15,21 @@ const BACKGROUND_PRESETS: readonly { value: string; label: string }[] = [
 interface Props {
   view: ViewSettings;
   onChange: (view: ViewSettings) => void;
+  showThemeSelect?: boolean;
 }
 
-export default function ViewPanel({ view, onChange }: Props): React.JSX.Element {
+export default function ViewPanel({
+  view,
+  onChange,
+  showThemeSelect = true,
+}: Props): React.JSX.Element {
   const update = (patch: Partial<ViewSettings>) => onChange({ ...view, ...patch });
   const setBackgroundColor = (backgroundColor: string) =>
     update({ background: 'color', backgroundColor });
   return (
-    <section className="pixel-panel" aria-labelledby="view-heading">
-      <h2 id="view-heading" className="pixel-panel-title">
-        View
-      </h2>
-      <div className="pixel-palette">
+    <Accordion title="View" aria-label="View" open>
+      <div className="pixel-stack">
+        {showThemeSelect && <ThemeSelect label="Theme" />}
         <ToggleGroup<BackgroundMode>
           label="Background"
           value={view.background}
@@ -66,6 +69,6 @@ export default function ViewPanel({ view, onChange }: Props): React.JSX.Element 
         />
         <p className="pixel-hint">View only: not saved in the artwork or its PNG.</p>
       </div>
-    </section>
+    </Accordion>
   );
 }

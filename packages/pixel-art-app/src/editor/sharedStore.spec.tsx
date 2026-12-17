@@ -73,7 +73,7 @@ describe('Pixel Art Builder with a shared store', () => {
     await waitFor(() => {
       fireEvent.pointerDown(canvas, { ...at(1, 1), button: 0, pointerId: 3 });
       fireEvent.pointerUp(canvas, { pointerId: 3 });
-      expect(meta()).toHaveTextContent('Unsaved changes');
+      expect(meta()).toHaveTextContent('Unsaved');
     });
   });
 
@@ -83,7 +83,12 @@ describe('Pixel Art Builder with a shared store', () => {
       {
         ...initial,
         name: 'Agent edit',
-        pixels: initial.pixels.map((_, i) => (i === 0 ? '#ff0000' : null)),
+        frames: [
+          {
+            ...initial.frames[0],
+            pixels: initial.frames[0].pixels.map((_, i) => (i === 0 ? '#ff0000' : null)),
+          },
+        ],
       },
       { expectedRevision: revision },
     );
@@ -108,7 +113,7 @@ describe('Pixel Art Builder with a shared store', () => {
     });
     expect(screen.getByTestId('storage-error')).toHaveTextContent('changed elsewhere');
     expect(screen.getByRole('button', { name: 'Save as copy' })).toBeInTheDocument();
-    expect(meta()).toHaveTextContent('Unsaved changes');
+    expect(meta()).toHaveTextContent('Unsaved');
   });
 
   test('a panel without the writable lease says so', async () => {
@@ -121,7 +126,7 @@ describe('Pixel Art Builder with a shared store', () => {
 });
 
 async function userUndo(): Promise<void> {
-  await waitFor(() => expect(meta()).toHaveTextContent('Unsaved changes'));
+  await waitFor(() => expect(meta()).toHaveTextContent('Unsaved'));
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(meta()).toHaveTextContent('Saved'));
 }

@@ -2,7 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EditorHistory,
   PixelDocument,
+  PixelImage,
   beginStroke,
+  canAddFrame,
+  changedFrame,
+  deleteFrame as removeFrame,
+  duplicateFrame as copyFrame,
+  frameImage,
+  insertBlankFrame,
+  moveFrame as shiftFrame,
+  setFrameDelay as retimeFrame,
+  setPlays as replay,
   canRedo,
   canUndo,
   commitDocument,
@@ -32,6 +42,20 @@ export function defaultZoomFor(document: PixelDocument): number {
 
 export interface PixelEditor {
   document: PixelDocument;
+  frameIndex: number;
+  // The active frame, and the previous one when onion skin is on.
+  image: PixelImage;
+  onionImage: PixelImage | null;
+  onionSkin: boolean;
+  canAddFrame: boolean;
+  selectFrame: (index: number) => void;
+  addFrame: () => void;
+  duplicateFrame: () => void;
+  deleteFrame: () => void;
+  moveFrame: (offset: number) => void;
+  setFrameDelay: (delayMs: number) => void;
+  setPlays: (plays: number) => void;
+  setOnionSkin: (on: boolean) => void;
   savedDocument: PixelDocument | null;
   dirty: boolean;
   tool: PixelTool;
@@ -71,7 +95,14 @@ export default function usePixelEditor(
   const [zoom, setZoomState] = useState(() => defaultZoomFor(initial));
   const [cursor, setCursorState] = useState<PixelPoint>({ x: 0, y: 0 });
   const strokeColorRef = useRef<string | null>(DEFAULT_COLOR);
+  const [selectedFrame, setSelectedFrame] = useState(0);
+  const [onionSkin, setOnionSkin] = useState(false);
   const document = history.present;
+  const frameIndex = Math.min(selectedFrame, document.frames.length - 1);
+  const frameRef = useRef(frameIndex);
+  frameRef.current = frameIndex;
+  const historyRef = useRef(history);
+  historyRef.current = history;
   const pausedRef = useRef(false);
   const strokeActiveRef = useRef(false);
   const pendingRef = useRef(false);
@@ -102,6 +133,7 @@ export default function usePixelEditor(
       mutate((current) =>
         paintStroke(
           current,
+          frameRef.current,
           points.map((point) => ({ ...point, color: strokeColor })),
         ),
       );
@@ -137,7 +169,9 @@ export default function usePixelEditor(
   const applyAtCursor = useCallback(() => {
     const strokeColor = tool === 'eraser' ? null : color;
     mutate((current) =>
-      endStroke(paintStroke(beginStroke(current), [{ ...cursor, color: strokeColor }])),
+      endStroke(
+        paintStroke(beginStroke(current), frameRef.current, [{ ...cursor, color: strokeColor }]),
+      ),
     );
   }, [tool, color, cursor, mutate]);
 
@@ -146,6 +180,7 @@ export default function usePixelEditor(
     setSavedDocument(saved ? next : null);
     setZoomState(defaultZoomFor(next));
     setCursorState({ x: 0, y: 0 });
+    setSelectedFrame(0);
   }, []);
 
   const rename = useCallback(
@@ -164,6 +199,40 @@ export default function usePixelEditor(
     [document, mutate],
   );
 
+  // Frame edits go through history like strokes; an impossible edit leaves it unchanged.
+  const editFrames = useCallback(
+    (edit: (current: PixelDocument, frame: number) => PixelDocument, select?: number) => {
+      const frame = frameRef.current;
+      if (pausedRef.current) return;
+      try {
+        edit(historyRef.current.present, frame);
+      } catch {
+        return;
+      }
+      mutate((current) => {
+        try {
+          return commitDocument(current, edit(current.present, frame));
+        } catch {
+          return current;
+        }
+      });
+      if (select !== undefined) setSelectedFrame(Math.max(0, select));
+    },
+    [mutate],
+  );
+
+  // Undo and redo jump to the frame they changed so the edit is visible.
+  const travel = useCallback(
+    (step: (current: EditorHistory) => EditorHistory) => {
+      const before = historyRef.current.present;
+      const after = step(endStroke(historyRef.current)).present;
+      const changed = changedFrame(before, after);
+      mutate(step);
+      if (changed !== null) setSelectedFrame(changed);
+    },
+    [mutate],
+  );
+
   const pause = useCallback(() => {
     pausedRef.current = true;
     return { dirty: dirtyRef.current || strokeActiveRef.current || pendingRef.current };
@@ -176,6 +245,25 @@ export default function usePixelEditor(
   return useMemo(
     () => ({
       document,
+      frameIndex,
+      image: frameImage(document, frameIndex),
+      onionImage: onionSkin && frameIndex > 0 ? frameImage(document, frameIndex - 1) : null,
+      onionSkin,
+      canAddFrame: canAddFrame(document),
+      selectFrame: (index: number) =>
+        setSelectedFrame(Math.min(document.frames.length - 1, Math.max(0, index))),
+      addFrame: () => editFrames(insertBlankFrame, frameIndex + 1),
+      duplicateFrame: () => editFrames(copyFrame, frameIndex + 1),
+      deleteFrame: () => editFrames(removeFrame, frameIndex - 1 < 0 ? 0 : frameIndex - 1),
+      moveFrame: (offset: number) =>
+        editFrames(
+          (current, frame) => shiftFrame(current, frame, frame + offset),
+          Math.min(document.frames.length - 1, Math.max(0, frameIndex + offset)),
+        ),
+      setFrameDelay: (delayMs: number) =>
+        editFrames((current, frame) => retimeFrame(current, frame, delayMs)),
+      setPlays: (plays: number) => editFrames((current) => replay(current, plays)),
+      setOnionSkin,
       savedDocument,
       dirty: document !== savedDocument,
       tool,
@@ -193,8 +281,8 @@ export default function usePixelEditor(
       paint,
       finishStroke,
       applyAtCursor,
-      undo: () => mutate((current) => undo(current)),
-      redo: () => mutate((current) => redo(current)),
+      undo: () => travel(undo),
+      redo: () => travel(redo),
       rename,
       load,
       markSaved: setSavedDocument,
@@ -203,6 +291,10 @@ export default function usePixelEditor(
     }),
     [
       document,
+      frameIndex,
+      onionSkin,
+      editFrames,
+      travel,
       savedDocument,
       tool,
       color,
@@ -217,7 +309,6 @@ export default function usePixelEditor(
       applyAtCursor,
       rename,
       load,
-      mutate,
       pause,
       resume,
     ],

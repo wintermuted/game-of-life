@@ -13,7 +13,7 @@ let coordinator: ArtworkCoordinator;
 
 function art(name = 'Art', color: string | null = null, id = ID): PixelDocument {
   const base = createPixelDocument({ id, name, width: 2, height: 1 });
-  return { ...base, pixels: [color, null] };
+  return { ...base, frames: [{ pixels: [color, null], delayMs: 100 }] };
 }
 
 function connected(instanceId: string): PanelState {

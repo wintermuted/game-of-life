@@ -28,6 +28,36 @@ body {
   border: 0;
 }
 
+/* App-owned layout helpers; components and their styling come from Wintermuted UI. */
+.pixel-stack {
+  display: grid;
+  gap: var(--wm-space-3);
+}
+
+.pixel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wm-space-2);
+}
+
+.pixel-actions-end {
+  justify-content: flex-end;
+}
+
+.pixel-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--wm-space-3);
+}
+
+/* No theme utility exists for small muted helper text. */
+.pixel-hint {
+  margin: 0;
+  font-size: var(--wm-text-sm);
+  color: var(--wm-color-text-muted);
+}
+
 .pixel-app {
   display: flex;
   flex-direction: column;
@@ -36,20 +66,8 @@ body {
 }
 
 .pixel-header {
-  display: flex;
-  align-items: center;
-  gap: var(--wm-space-3);
-  padding: var(--wm-space-3) var(--wm-space-4);
+  padding: var(--wm-space-2) var(--wm-space-4);
   border-bottom: 1px solid var(--wm-color-border);
-}
-
-.pixel-title {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.pixel-theme-select {
-  margin-left: auto;
 }
 
 .pixel-messages:not(:empty) {
@@ -58,15 +76,9 @@ body {
   padding: var(--wm-space-2) var(--wm-space-4) 0;
 }
 
-.pixel-alert-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--wm-space-1);
-}
-
 .pixel-layout {
   display: grid;
-  grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) minmax(13rem, 16rem);
+  grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr) minmax(13rem, 16rem);
   gap: var(--wm-space-3);
   flex: 1;
   min-height: 0;
@@ -79,92 +91,43 @@ body {
   gap: var(--wm-space-3);
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
-.pixel-panel {
+.pixel-sidebar > * {
+  flex: none;
+}
+
+.pixel-main {
   display: flex;
   flex-direction: column;
   gap: var(--wm-space-2);
-  padding: var(--wm-space-3);
-  border: 1px solid var(--wm-color-border);
-  border-radius: var(--wm-radius-md);
-  background: var(--wm-color-surface);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.pixel-panel-title {
-  display: flex;
-  align-items: center;
-  gap: var(--wm-space-2);
-  margin: 0;
-  font-size: 0.95rem;
+.pixel-main > .wm-card {
+  flex: none;
 }
 
-.pixel-subtitle {
-  margin: var(--wm-space-2) 0 0;
-  font-size: 0.85rem;
-  color: var(--wm-color-text-secondary);
+/* Theme gap: .wm-card clips .wm-tooltip and popovers; drop once Wintermuted UI offers a modifier. */
+.pixel-app .wm-card {
+  overflow: visible;
 }
 
-.pixel-hint,
 .pixel-meta {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--wm-color-text-muted);
+  white-space: nowrap;
 }
 
-.pixel-dirty {
-  color: var(--wm-color-warning);
-}
-
-.pixel-clean {
-  color: var(--wm-color-success);
-}
-
-.pixel-button-row,
-.pixel-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wm-space-2);
-}
-
-.pixel-dialog-actions {
-  justify-content: flex-end;
-}
-
-.pixel-export-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--wm-space-2);
-}
-
-.pixel-new-form {
-  display: grid;
-  gap: var(--wm-space-3);
-}
-
-.pixel-new-dimensions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--wm-space-3);
-}
-
-.pixel-list {
-  display: grid;
-  gap: var(--wm-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pixel-list li {
+.pixel-list-row {
   display: flex;
   align-items: center;
   gap: var(--wm-space-1);
-  padding: var(--wm-space-1);
-  border-radius: var(--wm-radius-sm);
+  padding: var(--wm-space-1) var(--wm-space-2);
 }
 
-.pixel-list-current {
+.pixel-list-row[aria-current='true'] {
   background: var(--wm-color-accent-soft);
 }
 
@@ -183,28 +146,24 @@ body {
   list-style: none;
 }
 
-.pixel-gallery-item {
-  display: flex;
+.pixel-gallery-item,
+.pixel-frame {
   flex-direction: column;
-  align-items: center;
+  height: auto;
+  padding: var(--wm-space-1);
+}
+
+.pixel-gallery li {
+  display: grid;
+  justify-items: center;
   gap: var(--wm-space-1);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pixel-gallery-item {
   width: 100%;
-  padding: var(--wm-space-2) var(--wm-space-1);
-  border: 1px solid var(--wm-color-border);
-  border-radius: var(--wm-radius-sm);
-  background: var(--wm-color-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.pixel-gallery-item:hover {
-  background: var(--wm-color-accent-soft);
-}
-
-.pixel-gallery-item:focus-visible {
-  outline: 2px solid var(--wm-color-accent);
-  outline-offset: 2px;
+  padding-block: var(--wm-space-2);
 }
 
 .pixel-gallery-preview {
@@ -215,25 +174,50 @@ body {
 }
 
 /* Checkerboard marks transparency; it is not part of the artwork. */
-.pixel-thumbnail {
+.pixel-thumbnail,
+.pixel-gif-preview {
   image-rendering: pixelated;
   background-color: #ffffff;
   background-image: conic-gradient(#d0d7de 25%, transparent 0 50%, #d0d7de 0 75%, transparent 0);
   background-size: 8px 8px;
 }
 
-.pixel-gallery-name {
-  font-size: 0.75rem;
-  text-align: center;
-  overflow-wrap: anywhere;
+.pixel-gif-preview {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
-.pixel-main {
+.pixel-frame-strip {
   display: flex;
-  flex-direction: column;
+  gap: var(--wm-space-1);
+  margin: 0;
+  padding: 0 0 var(--wm-space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.pixel-delay-input {
+  width: 6rem;
+}
+
+.pixel-shortcuts {
+  display: grid;
+  gap: var(--wm-space-1);
+  margin: 0 0 var(--wm-space-2);
+  font-size: var(--wm-text-sm);
+}
+
+.pixel-shortcuts div {
+  display: flex;
+  justify-content: space-between;
   gap: var(--wm-space-2);
-  min-width: 0;
-  min-height: 0;
+}
+
+.pixel-shortcuts dd {
+  margin: 0;
+  color: var(--wm-color-text-secondary);
+  text-align: right;
 }
 
 .pixel-toolbar {
@@ -251,7 +235,7 @@ body {
 
 .pixel-viewport {
   flex: 1;
-  min-height: 0;
+  min-height: 16rem;
   overflow: auto;
   padding: var(--wm-space-2);
   border: 1px solid var(--wm-color-border);
@@ -271,11 +255,6 @@ body {
   cursor: crosshair;
 }
 
-.pixel-palette {
-  display: grid;
-  gap: var(--wm-space-3);
-}
-
 .pixel-custom-color {
   display: flex;
   align-items: center;
@@ -283,7 +262,7 @@ body {
 }
 
 .pixel-color-readout {
-  font-size: 0.8rem;
+  font-size: var(--wm-text-sm);
   font-variant-numeric: tabular-nums;
 }
 

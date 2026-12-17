@@ -20,17 +20,48 @@ npm run dev:pixel-art          # http://localhost:3100
   They are remembered in browser storage and never change the artwork or its PNG.
 - Pointer capture with coalesced samples and line interpolation, so fast strokes
   stay continuous and are clipped at the canvas edge.
-- One undo/redo entry per stroke that actually changed pixels.
+- One undo/redo entry per stroke that actually changed pixels, and per frame edit.
+- Layout uses Wintermuted UI components without restyling them: Artwork, artwork-source
+  tabs and Frames are cards; Color, View (with the theme picker) and Keyboard shortcuts
+  are collapsible sections in the right rail. The Artwork card holds name, Save/New/Import
+  and one Export row (size plus PNG, GIF and JSON). Library, Examples and Combine share one
+  tabbed card; the Library tab shows a count when recoverable drafts exist. Icon buttons
+  have tooltips, and confirmations appear as a toast that hides after 6 seconds; errors
+  and warnings stay as alerts until dismissed.
+- **Frames** panel for animation: add a blank frame, duplicate, reorder or delete frames
+  (at least one always remains), set each frame's delay and the play count, toggle onion
+  skin (the previous frame shows faintly behind transparent pixels) and preview playback
+  in the main canvas (drawing or editing a frame stops it). With a single frame only Add
+  and Duplicate show; animation settings appear once there are two or more frames.
+  Undo and redo jump to the frame they changed. A document holds 1–64 frames and at most
+  262,144 pixels in total (16 full 128×128 frames).
 - Browser-local library: save, list, reopen, delete. Unsaved edits are backed up
   as drafts keyed by document ID and can be recovered after a reload.
 - Visible storage errors (for example a full quota): edits stay open, and the
   alert offers retry and a JSON backup export.
 - JSON export/import (import always creates a new ID, so it never overwrites).
-- Transparent PNG export at 1×, 2×, 4× or 8×, encoded from the document — never
-  from the editor viewport, cursor, view background, grid lines or zoom.
-- Gallery of 8 bundled, read-only examples (`src/domain/examples.ts`) with
-  thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
-  changes the example. The gallery appears in both the browser app and the canvas.
+- Transparent PNG export of the current frame at 1×, 2×, 4× or 8×, encoded from the
+  document — never from the editor viewport, cursor, view background, grid lines or zoom.
+- **Export GIF** in the Artwork panel encodes every frame with its own delay and the
+  artwork's play count, at the chosen export scale.
+- **Combine** tab: pick saved, same-size artworks (repeats allowed; each adds all
+  of its frames), reorder them, set one frame delay, scale and play count, watch the live preview and
+  download `<name>@<scale>x.gif`. The in-house encoder (`src/domain/gif.ts`) shares
+  one palette across frames, so an animation can use at most 255 colors; delays are
+  stored in 10 ms steps with a 20 ms minimum. Frames come from saved artwork, so save
+  edits before adding them.
+- **Examples** tab with 14 bundled, read-only examples (`src/domain/examples.ts`) with
+  thumbnails, including six looping JRPG sprite animations (`src/domain/sprites/`).
+  Opening one loads an unsaved copy with a new ID, so saving never
+  changes the example. The examples appear in both the browser app and the canvas.
+
+#### Example credits
+
+The animated sprites are CC0 (public domain); credit is appreciated, not required.
+
+- Knight and slime: [Cryptkin Free](https://opengameart.org/content/cryptkin-free-animated-16x16-knight-and-slime)
+  by [callmenath](https://callmenath.itch.io).
+- Elliot: [Elliot RPG](https://opengameart.org/content/elliot-rpg) by software_atelier.
 
 ### Keyboard
 
@@ -43,27 +74,40 @@ npm run dev:pixel-art          # http://localhost:3100
 | Ctrl+Z, Ctrl+Shift+Z or Y | Undo, redo                   |
 | Ctrl+S                    | Save                         |
 
-## `.pixel.json` format (version 1)
+## `.pixel.json` format (version 2)
 
 ```json
 {
   "format": "game-of-life.pixel-art",
-  "version": 1,
+  "version": 2,
   "id": "3f2b0c9e-1d6a-4c55-9a0e-6f1f6a2b7c10",
-  "name": "Hero",
+  "name": "Blink",
   "width": 3,
   "height": 2,
-  "pixels": ["#ff0000", null, "#00ff00", null, null, "#0000ff"]
+  "plays": 0,
+  "palette": ["#ff0000", "#00ff00"],
+  "frames": [
+    { "delayMs": 100, "rows": ["010002", "000000"] },
+    { "delayMs": 250, "rows": ["000000", "020001"] }
+  ]
 }
 ```
 
 - `id`: 8–64 lowercase letters, digits or hyphens; stable across saves.
 - `name`: 1–80 characters, single-spaced, no control characters.
 - `width`/`height`: integers 1–128.
-- `pixels`: exactly `width × height` entries, row-major from the top-left; each
-  entry is an opaque lowercase `#rrggbb` color or `null` (transparent).
+- `plays`: how many times the animation plays, 0–65,536; `0` loops forever.
+- `palette`: distinct opaque lowercase `#rrggbb` colors in first-use order.
+- `frames`: 1–64 frames, each with `delayMs` (integer 0–655,350) and `height` `rows`.
+  A row is a lowercase hex string with one code per pixel from the left: `0` is
+  transparent and `n` is `palette[n - 1]`. Codes are 2 hex digits, or 4 when the
+  palette has more than 255 colors.
+- Version 1 files (a single `pixels` array of `width × height` colors or `null`,
+  row-major from the top-left) still load as one frame with a 100 ms delay that
+  loops forever, and are saved as version 2. Editor and agent inputs may give each
+  version 2 frame a `pixels` array instead of `rows`.
 - Unknown fields, other versions, sparse arrays and alpha/uppercase colors are
-  rejected. Files are limited to 1,000,000 characters.
+  rejected. Files are limited to 2,000,000 characters.
 
 Validation lives in `src/domain/` and has no React, DOM or storage dependencies,
 so every store and transfer path uses the same strict rules.
@@ -105,6 +149,8 @@ extension starts a new one, and panels rehydrate.
 
 - Artwork: `pixel-art/<id>.pixel.json` at the worktree root (commit what you want
   to keep). Revisions are content hashes.
+- GIF exports from `export_gif`: `pixel-art/<name>@<scale>x.gif`. They never use the
+  `.pixel.json` suffix, so they are not listed as artwork.
 - Recoverable drafts: `pixel-art/.drafts/<id>.pixel.json` (git-ignored), written as
   `{ baseRevision, document }` while a panel has unsaved edits.
 - Writes go to a flushed temp file that is renamed (or hard-linked for create-only)
@@ -126,7 +172,7 @@ recover by hand, the `document` field of a draft file is a valid `.pixel.json`.
 - Loopback only. Each panel gets a random token in the URL fragment; every API call,
   including the event stream (read with `fetch`, not `EventSource`), sends that token
   and panel id as headers (never in a request URL), plus the expected `Host`, same
-  `Origin` and a JSON body of at most about 2 MB. `/` and `index.html` return 404 on
+  `Origin` and a JSON body of at most about 4 MB. `/` and `index.html` return 404 on
   the canvas origin,
   and Vite file serving is limited to this package, `ui-grid/src` and
   `node_modules`, so the rest of the worktree (including `pixel-art/`) is not
@@ -154,30 +200,42 @@ recover by hand, the `document` field of a draft file is a valid `.pixel.json`.
 
 **Agent actions.** Each takes JSON input validated against `extension.json`.
 
-| Action         | Input                                     | Result                                                              |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------- |
-| `list_assets`  | `{}`                                      | `{ entries: [{ id, name, width, height, revision }], invalidKeys }` |
-| `read_asset`   | `{ id }`                                  | `{ document, revision }`                                            |
-| `create_asset` | `{ name, id?, width?, height?, pixels? }` | `{ document, revision }` (create-only)                              |
-| `save_asset`   | `{ id, document, expectedRevision }`      | `{ document, revision }`                                            |
+| Action         | Input                                                      | Result                                                              |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| `list_assets`  | `{}`                                                       | `{ entries: [{ id, name, width, height, revision }], invalidKeys }` |
+| `read_asset`   | `{ id }`                                                   | `{ document, revision }`                                            |
+| `create_asset` | `{ name, id?, width?, height?, pixels?, frames?, plays? }` | `{ document, revision }` (create-only)                              |
+| `save_asset`   | `{ id, document, expectedRevision }`                       | `{ document, revision }`                                            |
+| `export_gif`   | `{ ids, name, delayMs?, scale?, plays?, overwrite? }`      | `{ path, name, width, height, frames, delayMs, plays, bytes }`      |
+
+Documents in `read_asset`, `save_asset` and results use colored `frames[].pixels`
+(not the stored `rows`). `create_asset` takes `pixels` for one frame or `frames`
+(`[{ pixels, delayMs? }]`, delay default 100), not both.
+
+`export_gif` reads the saved files (not unsaved panel edits) and adds every frame of each
+artwork in `ids` order (repeats allowed). Without `delayMs` each frame keeps its saved
+delay (the result reports `delayMs: null`); without `plays` a single artwork uses its own
+play count and a sequence loops forever. Scale defaults to 4×.
+It refuses to replace an existing GIF unless `overwrite` is `true`.
 
 Error codes include `conflict`, `invalid_artwork`, `invalid_id`, `not_found`,
-`panel_dirty`, `panel_stale` and `not_owner`.
+`panel_dirty`, `panel_stale`, `not_owner` and `unsupported_gif` (mismatched frame
+sizes, more than 256 frames or more than 255 colors).
 
 The canvas follows the host's light/dark mode (`data-color-mode`) for editor chrome
 only; artwork colors are document data and are never recolored.
 
 ## Architecture
 
-| Path                                 | Responsibility                                                   |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| `src/domain/`                        | Document model/validator, stroke history, PNG encoder (pure TS). |
-| `src/storage/`                       | `ArtworkStore` interface, browser store, file helpers.           |
-| `src/editor/`                        | React UI built with Wintermuted UI components and theme.         |
-| `src/main.tsx`                       | Browser entry: theme provider and browser store.                 |
-| `src/canvas/`                        | HTTP/SSE `ArtworkStore` used inside the Copilot canvas.          |
-| `src/canvas-main.tsx`, `canvas.html` | Canvas entry: panel credentials and host theme.                  |
-| `canvas-server/`                     | Node backend: contained atomic files, coordinator, HTTP API.     |
+| Path                                 | Responsibility                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `src/domain/`                        | Document model/validator, frame edits, stroke history, PNG and GIF encoders (pure TS). |
+| `src/storage/`                       | `ArtworkStore` interface, browser store, file helpers.                                 |
+| `src/editor/`                        | React UI built with Wintermuted UI components and theme.                               |
+| `src/main.tsx`                       | Browser entry: theme provider and browser store.                                       |
+| `src/canvas/`                        | HTTP/SSE `ArtworkStore` used inside the Copilot canvas.                                |
+| `src/canvas-main.tsx`, `canvas.html` | Canvas entry: panel credentials and host theme.                                        |
+| `canvas-server/`                     | Node backend: contained atomic files, coordinator, HTTP API.                           |
 
 Canvas geometry, hit-testing, colored-cell drawing and stroke line
 interpolation come from `@game-of-life/ui-grid/canvas` (aliased to
@@ -191,9 +249,11 @@ the simulator.
 cd packages/pixel-art-app && npx vitest run
 ```
 
-Tests cover strict validation, row-major coordinates, one-entry-per-stroke
-history, PNG output decoded with Node's zlib (dimensions, orientation, RGB and
-alpha on an asymmetric 3×2 fixture at every scale), storage conflicts and
+Tests cover strict validation, the version 2 palette/rows codec and version 1
+migration, row-major coordinates, frame operations, one-entry-per-stroke history, PNG output decoded with Node's zlib (dimensions, orientation, RGB and
+alpha on an asymmetric 3×2 fixture at every scale), GIF output decoded by an
+independent LZW decoder in the test (palette, delays, loop block, transparency,
+disposal, dictionary resets and error cases), the Frames and GIF panels, storage conflicts and
 quota recovery, and pointer/keyboard smoke tests. Canvas tests (`canvas-server/`,
 `src/canvas/`, `src/editor/sharedStore.spec.tsx`) cover path containment against
 links and junctions, atomic and create-only writes, leases, pause/ack against
@@ -202,6 +262,6 @@ and the extension's worktree lock. CI runs them when the extension changes.
 
 ## Out of scope
 
-Simulation/board import, layers, selection, animation, sprite sheets, PNG
-import, collaboration/accounts, multi-tab locking for the browser store, and
+Simulation/board import, layers, selection, per-frame dimensions, tweening, sprite
+sheets, animated GIF or PNG import, collaboration/accounts, multi-tab locking for the browser store, and
 deployment.
