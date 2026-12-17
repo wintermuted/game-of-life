@@ -216,6 +216,7 @@ describe('Pixel Art Builder', () => {
 
   test('gallery opens an example as an unsaved copy that never overwrites the example', async () => {
     const { store } = setup();
+    await userEvent.click(screen.getByRole('tab', { name: 'Examples' }));
     const examples = within(screen.getByRole('list', { name: 'Example artwork' }));
     expect(examples.getAllByRole('button')).toHaveLength(8);
 

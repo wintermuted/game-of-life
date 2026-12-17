@@ -46,14 +46,14 @@ async function setup() {
       <GifExportPanel store={store} entries={listing.value.entries} />
     </ThemeProvider>,
   );
-  return within(screen.getByRole('region', { name: 'Animated GIF' }));
+  return within(screen.getByRole('region', { name: 'Combine GIF' }));
 }
 
 async function addFrame(panel: ReturnType<typeof within>, name: string) {
-  const select = panel.getByLabelText('Frame artwork');
+  const select = panel.getByLabelText('Artwork');
   const option = within(select).getByRole('option', { name: new RegExp(`^${name} `) });
   await userEvent.selectOptions(select, option);
-  await userEvent.click(panel.getByRole('button', { name: 'Add frame' }));
+  await userEvent.click(panel.getByRole('button', { name: 'Add to GIF' }));
 }
 
 beforeEach(() => {
@@ -65,11 +65,11 @@ beforeEach(() => {
 describe('GIF export panel', () => {
   test('builds an ordered same-size sequence and downloads it as a GIF', async () => {
     const panel = await setup();
-    const exportButton = panel.getByRole('button', { name: 'Export GIF' });
+    const exportButton = panel.getByRole('button', { name: 'Export combined GIF' });
     expect(exportButton).toBeDisabled();
 
     await addFrame(panel, 'Walk 1');
-    const options = within(panel.getByLabelText('Frame artwork')).getAllByRole('option');
+    const options = within(panel.getByLabelText('Artwork')).getAllByRole('option');
     expect(options.map((option) => option.textContent)).toStrictEqual([
       'Walk 1 (2×2)',
       'Walk 2 (2×2)',
@@ -83,7 +83,7 @@ describe('GIF export panel', () => {
     await userEvent.clear(panel.getByLabelText('GIF name'));
     await userEvent.type(panel.getByLabelText('GIF name'), 'Walk Cycle');
     await userEvent.selectOptions(panel.getByLabelText('GIF scale'), '2');
-    await userEvent.click(panel.getByRole('button', { name: 'Export GIF' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Export combined GIF' }));
 
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
     const [blob, fileName] = vi.mocked(downloadBlob).mock.calls[0];
@@ -95,7 +95,7 @@ describe('GIF export panel', () => {
 
     await userEvent.click(panel.getByRole('button', { name: 'Clear frames' }));
     expect(panel.queryByRole('list', { name: 'GIF frames' })).toBeNull();
-    expect(panel.getByRole('button', { name: 'Export GIF' })).toBeDisabled();
+    expect(panel.getByRole('button', { name: 'Export combined GIF' })).toBeDisabled();
   });
 
   test('reports the colour limit and blocks export', async () => {
@@ -103,9 +103,9 @@ describe('GIF export panel', () => {
     await addFrame(panel, 'Rainbow A');
     await addFrame(panel, 'Rainbow B');
     expect(await panel.findByTestId('gif-error')).toHaveTextContent('at most 255 colors');
-    expect(panel.getByRole('button', { name: 'Export GIF' })).toBeDisabled();
+    expect(panel.getByRole('button', { name: 'Export combined GIF' })).toBeDisabled();
     await userEvent.click(panel.getByRole('button', { name: 'Remove frame 2' }));
     await waitFor(() => expect(panel.queryByTestId('gif-error')).toBeNull());
-    expect(panel.getByRole('button', { name: 'Export GIF' })).toBeEnabled();
+    expect(panel.getByRole('button', { name: 'Export combined GIF' })).toBeEnabled();
   });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, ThemeSelect, useTheme } from '@wintermuted/ui-react';
+import { Alert, Badge, Button, Tabs, ThemeSelect, useTheme } from '@wintermuted/ui-react';
 import { PixelDocument, createPixelDocument } from '../domain';
 import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
@@ -11,9 +11,11 @@ import GifExportPanel from './GifExportPanel';
 import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
+import KeyboardHelp from './KeyboardHelp';
 import Toolbar from './Toolbar';
 import useArtworkSession from './useArtworkSession';
 import usePixelEditor from './usePixelEditor';
+import usePlayback from './usePlayback';
 import { ViewSettings, loadViewSettings, saveViewSettings } from './view';
 import ViewPanel from './ViewPanel';
 
@@ -56,6 +58,7 @@ export default function PixelArtApp({
     setViewState(next);
     saveViewSettings(next);
   }, []);
+  const playback = usePlayback(editor.document, editor.frameIndex);
   const { resolvedTheme } = useTheme();
   const { undo, redo } = editor;
   const { save } = session;
@@ -93,7 +96,11 @@ export default function PixelArtApp({
       <header className="pixel-header">
         <h1 className="pixel-title">Pixel Art Builder</h1>
         <span className="pixel-hint">Saving to: {store.label}</span>
-        {showThemeSelect && <ThemeSelect label="Theme" className="pixel-theme-select" />}
+        {showThemeSelect && (
+          <div className="pixel-theme">
+            <ThemeSelect label="Theme" />
+          </div>
+        )}
       </header>
       <div className="pixel-messages" aria-live="polite">
         {error && (
@@ -154,23 +161,56 @@ export default function PixelArtApp({
             storeLabel={store.label}
             onNew={() => setNewOpen(true)}
           />
-          <LibraryPanel
-            session={session}
-            currentId={editor.document.id}
-            storeLabel={store.label}
-            confirmDelete={(name) => confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)}
+          <Tabs
+            className="pixel-panel pixel-side-tabs"
+            label="Artwork sources"
+            defaultValue="library"
+            items={[
+              {
+                id: 'library',
+                label: (
+                  <>
+                    Library{' '}
+                    {session.drafts.entries.length > 0 && (
+                      <Badge tone="warning" title="Recoverable drafts">
+                        {session.drafts.entries.length}
+                      </Badge>
+                    )}
+                  </>
+                ),
+                content: (
+                  <LibraryPanel
+                    session={session}
+                    currentId={editor.document.id}
+                    storeLabel={store.label}
+                    confirmDelete={(name) =>
+                      confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)
+                    }
+                  />
+                ),
+              },
+              {
+                id: 'examples',
+                label: 'Examples',
+                content: <GalleryPanel onOpen={session.openExample} />,
+              },
+              {
+                id: 'combine',
+                label: 'Combine',
+                content: <GifExportPanel store={store} entries={session.listing.entries} />,
+              },
+            ]}
           />
-          <GifExportPanel store={store} entries={session.listing.entries} />
-          <GalleryPanel onOpen={session.openExample} />
         </aside>
         <main className="pixel-main">
           <Toolbar editor={editor} />
-          <CanvasViewport editor={editor} isDark={resolvedTheme === 'dark'} view={view} />
-          <FramePanel editor={editor} />
-          <p id="keyboard-help" className="pixel-hint">
-            Keyboard: arrows move (Shift ×8), Space/Enter paints, B pencil, E eraser, +/− zoom,
-            Ctrl+Z undo, Ctrl+Shift+Z redo, Ctrl+S save. Coordinates start at 0,0 in the top-left.
-          </p>
+          <CanvasViewport
+            editor={editor}
+            isDark={resolvedTheme === 'dark'}
+            view={view}
+            playback={playback}
+          />
+          <FramePanel editor={editor} playback={playback} />
         </main>
         <aside className="pixel-sidebar pixel-sidebar-right">
           <section className="pixel-panel" aria-labelledby="palette-heading">
@@ -180,6 +220,7 @@ export default function PixelArtApp({
             <Palette color={editor.color} onChange={editor.setColor} />
           </section>
           <ViewPanel view={view} onChange={setView} />
+          <KeyboardHelp />
         </aside>
       </div>
       {newOpen && (

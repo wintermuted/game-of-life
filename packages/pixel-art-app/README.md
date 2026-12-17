@@ -21,9 +21,15 @@ npm run dev:pixel-art          # http://localhost:3100
 - Pointer capture with coalesced samples and line interpolation, so fast strokes
   stay continuous and are clipped at the canvas edge.
 - One undo/redo entry per stroke that actually changed pixels, and per frame edit.
+- Layout: the Artwork panel holds name, Save/New/Import and one Export row (scale plus
+  PNG, GIF and JSON). Library, Examples and Combine share one tabbed panel; the Library
+  tab shows a badge when recoverable drafts exist. Keyboard shortcuts sit in a collapsed
+  section under View.
 - **Frames** panel for animation: add a blank frame, duplicate, reorder or delete frames
   (at least one always remains), set each frame's delay and the play count, toggle onion
-  skin (the previous frame shows faintly behind transparent pixels) and preview playback.
+  skin (the previous frame shows faintly behind transparent pixels) and preview playback
+  in the main canvas (drawing or editing a frame stops it). With a single frame only Add
+  and Duplicate show; animation settings appear once there are two or more frames.
   Undo and redo jump to the frame they changed. A document holds 1–64 frames and at most
   262,144 pixels in total (16 full 128×128 frames).
 - Browser-local library: save, list, reopen, delete. Unsaved edits are backed up
@@ -35,15 +41,15 @@ npm run dev:pixel-art          # http://localhost:3100
   document — never from the editor viewport, cursor, view background, grid lines or zoom.
 - **Export GIF** in the Artwork panel encodes every frame with its own delay and the
   artwork's play count, at the chosen export scale.
-- **Animated GIF** panel: pick saved, same-size artworks (repeats allowed; each adds all
+- **Combine** tab: pick saved, same-size artworks (repeats allowed; each adds all
   of its frames), reorder them, set one frame delay, scale and play count, watch the live preview and
   download `<name>@<scale>x.gif`. The in-house encoder (`src/domain/gif.ts`) shares
   one palette across frames, so an animation can use at most 255 colors; delays are
   stored in 10 ms steps with a 20 ms minimum. Frames come from saved artwork, so save
   edits before adding them.
-- Gallery of 8 bundled, read-only examples (`src/domain/examples.ts`) with
+- **Examples** tab with 8 bundled, read-only examples (`src/domain/examples.ts`) with
   thumbnails. Opening one loads an unsaved copy with a new ID, so saving never
-  changes the example. The gallery appears in both the browser app and the canvas.
+  changes the example. The examples appear in both the browser app and the canvas.
 
 ### Keyboard
 

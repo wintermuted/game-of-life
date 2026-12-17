@@ -1,4 +1,4 @@
-import { Badge, Button } from '@wintermuted/ui-react';
+import { Button } from '@wintermuted/ui-react';
 import { FolderOpen, RotateCcw, Trash2 } from 'lucide-react';
 import { ArtworkSession } from './useArtworkSession';
 
@@ -17,12 +17,9 @@ export default function LibraryPanel({
 }: Props): React.JSX.Element {
   const { listing, drafts } = session;
   return (
-    <section className="pixel-panel" aria-labelledby="library-heading">
-      <h2 id="library-heading" className="pixel-panel-title">
-        Library <Badge tone="neutral">{storeLabel}</Badge>
-      </h2>
+    <section className="pixel-tab-section" aria-label="Library">
       {listing.entries.length === 0 ? (
-        <p className="pixel-hint">No saved artwork yet.</p>
+        <p className="pixel-hint">Nothing saved to {storeLabel.toLowerCase()} yet.</p>
       ) : (
         <ul className="pixel-list" aria-label="Saved artwork">
           {listing.entries.map((entry) => (

@@ -21,15 +21,13 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
   const [first] = frames;
 
   return (
-    <section className="pixel-panel" aria-labelledby="gif-heading">
-      <h2 id="gif-heading" className="pixel-panel-title">
-        Animated GIF
-      </h2>
+    <section className="pixel-tab-section" aria-label="Combine GIF">
+      <p className="pixel-hint">Join saved artworks, in order, into one GIF.</p>
       {entries.length === 0 ? (
-        <p className="pixel-hint">Save artwork to the library to use it as GIF frames.</p>
+        <p className="pixel-hint">Save some artwork first; saved pieces appear here.</p>
       ) : (
         <div className="pixel-export-row">
-          <FieldGroup label="Frame artwork" htmlFor="gif-frame-artwork">
+          <FieldGroup label="Artwork" htmlFor="gif-frame-artwork">
             <Select
               id="gif-frame-artwork"
               value={pick?.id ?? ''}
@@ -50,7 +48,7 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
             disabled={!pick}
             onClick={() => pick && gif.add(pick)}
           >
-            Add frame
+            Add to GIF
           </Button>
         </div>
       )}
@@ -154,7 +152,7 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
           disabled={frames.length === 0 || gif.busy || gif.error !== null}
           onClick={() => void gif.exportGif()}
         >
-          Export GIF
+          Export combined GIF
         </Button>
       </div>
       {gif.error && (

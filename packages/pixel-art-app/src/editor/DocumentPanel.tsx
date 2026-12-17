@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, FieldGroup, Input, Select } from '@wintermuted/ui-react';
-import { Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
+import { Braces, Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
 import { MAX_NAME_LENGTH, PNG_SCALES, PngScale } from '../domain';
 import { readTextFile } from '../storage/files';
 import { ArtworkSession } from './useArtworkSession';
@@ -20,6 +20,7 @@ export default function DocumentPanel({
   onNew,
 }: Props): React.JSX.Element {
   const { document } = editor;
+  const animated = document.frames.length > 1;
   const [name, setName] = useState(document.name);
   const [nameError, setNameError] = useState<string | undefined>();
   const [scale, setScale] = useState<PngScale>(4);
@@ -72,24 +73,14 @@ export default function DocumentPanel({
         <Button variant="secondary" size="sm" icon={<FilePlus size={16} />} onClick={onNew}>
           New
         </Button>
-      </div>
-      <h3 className="pixel-subtitle">Transfer</h3>
-      <div className="pixel-button-row">
         <Button
           variant="secondary"
           size="sm"
           icon={<FileUp size={16} />}
+          title="Open a .pixel.json file as a new artwork"
           onClick={() => fileInput.current?.click()}
         >
-          Import JSON
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Download size={16} />}
-          onClick={session.exportJson}
-        >
-          Export JSON
+          Import
         </Button>
         <input
           ref={fileInput}
@@ -112,37 +103,57 @@ export default function DocumentPanel({
           }}
         />
       </div>
-      <div className="pixel-export-row">
-        <FieldGroup label="Export scale" htmlFor="png-scale">
+      <div className="pixel-export" role="group" aria-labelledby="export-heading">
+        <div className="pixel-export-head">
+          <h3 id="export-heading" className="pixel-subtitle">
+            Export
+          </h3>
           <Select
             id="png-scale"
+            className="pixel-scale-select"
+            aria-label="Export scale"
             value={String(scale)}
             onChange={(event) => setScale(Number(event.target.value) as PngScale)}
           >
             {PNG_SCALES.map((option) => (
               <option key={option} value={option}>
-                {option}× ({document.width * option} × {document.height * option})
+                {option}× · {document.width * option}×{document.height * option}
               </option>
             ))}
           </Select>
-        </FieldGroup>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Download size={16} />}
-          title={document.frames.length > 1 ? `Exports frame ${editor.frameIndex + 1}` : undefined}
-          onClick={() => session.exportPng(scale, editor.frameIndex)}
-        >
-          Export PNG
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Film size={16} />}
-          onClick={() => session.exportGif(scale)}
-        >
-          Export GIF
-        </Button>
+        </div>
+        <div className="pixel-button-row">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Download size={16} />}
+            aria-label="Export PNG"
+            title={animated ? `PNG of frame ${editor.frameIndex + 1}` : 'Transparent PNG'}
+            onClick={() => session.exportPng(scale, editor.frameIndex)}
+          >
+            PNG
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Film size={16} />}
+            aria-label="Export GIF"
+            title={animated ? `Animated GIF of all ${document.frames.length} frames` : 'GIF'}
+            onClick={() => session.exportGif(scale)}
+          >
+            GIF
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Braces size={16} />}
+            aria-label="Export JSON"
+            title="Editable .pixel.json file"
+            onClick={session.exportJson}
+          >
+            JSON
+          </Button>
+        </div>
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@wintermuted/ui-react';
 import { createPixelDocument } from '../domain';
@@ -66,15 +66,16 @@ beforeEach(() => {
 describe('frame editing', () => {
   test('adds, duplicates, reorders, deletes and undoes frames, then saves them', async () => {
     const { store, frames } = setup();
-    expect(frames.getByRole('button', { name: 'Delete frame' })).toBeDisabled();
+    expect(frames.queryByRole('button', { name: 'Delete frame' })).toBeNull();
+    expect(frames.queryByLabelText('Frame delay (ms)')).toBeNull();
     await paintAt(0);
 
-    await userEvent.click(frames.getByRole('button', { name: 'Add' }));
+    await userEvent.click(frames.getByRole('button', { name: 'Add frame' }));
     expect(strip(frames)).toHaveLength(2);
     expect(selected(frames)).toBe(2);
     await paintAt(1);
 
-    await userEvent.click(frames.getByRole('button', { name: 'Duplicate' }));
+    await userEvent.click(frames.getByRole('button', { name: 'Duplicate frame' }));
     expect(selected(frames)).toBe(3);
     await paintAt(2);
     await userEvent.click(frames.getByRole('button', { name: 'Move frame earlier' }));
@@ -111,9 +112,8 @@ describe('frame editing', () => {
   test('previews playback, toggles onion skin and exports the animation as a GIF', async () => {
     const { frames } = setup();
     await paintAt(0);
-    const play = frames.getByRole('button', { name: 'Play' });
-    expect(play).toBeDisabled();
-    await userEvent.click(frames.getByRole('button', { name: 'Add' }));
+    expect(frames.queryByRole('button', { name: 'Play' })).toBeNull();
+    await userEvent.click(frames.getByRole('button', { name: 'Add frame' }));
     await paintAt(3);
     await userEvent.selectOptions(frames.getByLabelText('Plays'), '2');
 
@@ -122,9 +122,13 @@ describe('frame editing', () => {
     expect(onion).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(frames.getByRole('button', { name: 'Play' }));
-    expect(frames.getByTestId('playback-preview')).toHaveTextContent(/Frame \d of 2/);
+    expect(frames.getByTestId('playback-status')).toHaveTextContent(/Previewing frame \d of 2/);
+    // Drawing on the canvas ends the preview.
+    fireEvent.pointerDown(screen.getByTestId('pixel-viewport'));
+    expect(frames.queryByTestId('playback-status')).toBeNull();
+    await userEvent.click(frames.getByRole('button', { name: 'Play' }));
     await userEvent.click(frames.getByRole('button', { name: 'Pause' }));
-    expect(frames.queryByTestId('playback-preview')).toBeNull();
+    expect(frames.queryByTestId('playback-status')).toBeNull();
 
     const artwork = within(screen.getByRole('region', { name: 'Artwork' }));
     await act(async () => {

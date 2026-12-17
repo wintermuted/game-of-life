@@ -11,10 +11,7 @@ export default function GalleryPanel({
   examples = EXAMPLE_DOCUMENTS,
 }: Props): React.JSX.Element {
   return (
-    <section className="pixel-panel" aria-labelledby="gallery-heading">
-      <h2 id="gallery-heading" className="pixel-panel-title">
-        Gallery
-      </h2>
+    <section className="pixel-tab-section" aria-label="Examples">
       <p className="pixel-hint">Open an example as a new copy to edit and save.</p>
       <ul className="pixel-gallery" aria-label="Example artwork">
         {examples.map((example) => (

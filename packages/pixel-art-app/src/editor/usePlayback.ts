@@ -16,6 +16,7 @@ export default function usePlayback(document: PixelDocument, start: number): Pla
   const count = document.frames.length;
 
   useEffect(() => {
+    if (count < 2) setPlaying(false);
     if (!playing) setFrame(Math.min(start, count - 1));
   }, [playing, start, count]);
 
