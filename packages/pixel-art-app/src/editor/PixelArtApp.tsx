@@ -6,6 +6,7 @@ import { ArtworkStore } from '../storage/store';
 import CanvasViewport from './CanvasViewport';
 import DocumentPanel from './DocumentPanel';
 import GalleryPanel from './GalleryPanel';
+import GifExportPanel from './GifExportPanel';
 import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
@@ -158,6 +159,7 @@ export default function PixelArtApp({
             storeLabel={store.label}
             confirmDelete={(name) => confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)}
           />
+          <GifExportPanel store={store} entries={session.listing.entries} />
           <GalleryPanel onOpen={session.openExample} />
         </aside>
         <main className="pixel-main">

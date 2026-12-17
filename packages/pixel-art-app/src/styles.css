@@ -215,11 +215,19 @@ body {
 }
 
 /* Checkerboard marks transparency; it is not part of the artwork. */
-.pixel-thumbnail {
+.pixel-thumbnail,
+.pixel-gif-preview {
   image-rendering: pixelated;
   background-color: #ffffff;
   background-image: conic-gradient(#d0d7de 25%, transparent 0 50%, #d0d7de 0 75%, transparent 0);
   background-size: 8px 8px;
+}
+
+.pixel-gif-preview {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: var(--wm-space-2);
 }
 
 .pixel-gallery-name {
