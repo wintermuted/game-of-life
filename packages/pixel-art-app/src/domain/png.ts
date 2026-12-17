@@ -1,4 +1,4 @@
-import { PixelDocument, assertPixelDocument } from './document';
+import { PixelDocument, PixelImage, assertPixelDocument, frameImage } from './document';
 
 export const PNG_SCALES = [1, 2, 4, 8] as const;
 export type PngScale = (typeof PNG_SCALES)[number];
@@ -72,14 +72,14 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return output;
 }
 
-export function rasterizeRgba(document: PixelDocument, scale: PngScale): Uint8Array {
-  const width = document.width * scale;
-  const height = document.height * scale;
+export function rasterizeRgba(image: PixelImage, scale: PngScale): Uint8Array {
+  const width = image.width * scale;
+  const height = image.height * scale;
   const rgba = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
-    const sourceRow = Math.floor(y / scale) * document.width;
+    const sourceRow = Math.floor(y / scale) * image.width;
     for (let x = 0; x < width; x++) {
-      const color = document.pixels[sourceRow + Math.floor(x / scale)];
+      const color = image.pixels[sourceRow + Math.floor(x / scale)];
       if (!color) continue;
       const offset = (y * width + x) * 4;
       rgba[offset] = parseInt(color.slice(1, 3), 16);
@@ -91,12 +91,13 @@ export function rasterizeRgba(document: PixelDocument, scale: PngScale): Uint8Ar
   return rgba;
 }
 
-export function encodePng(input: PixelDocument, scale: PngScale = 1): Uint8Array {
+// Encodes one frame (the first by default) of an artwork.
+export function encodePng(input: PixelDocument, scale: PngScale = 1, frameIndex = 0): Uint8Array {
   if (!isPngScale(scale)) throw new Error(`PNG scale must be one of ${PNG_SCALES.join(', ')}`);
   const document = assertPixelDocument(input);
   const width = document.width * scale;
   const height = document.height * scale;
-  const rgba = rasterizeRgba(document, scale);
+  const rgba = rasterizeRgba(frameImage(document, frameIndex), scale);
   const stride = width * 4;
   const filtered = new Uint8Array((stride + 1) * height);
   for (let y = 0; y < height; y++)
@@ -117,7 +118,7 @@ export function encodePng(input: PixelDocument, scale: PngScale = 1): Uint8Array
   return output;
 }
 
-export function pngFileName(document: PixelDocument, scale: PngScale): string {
+export function pngFileName(document: Pick<PixelDocument, 'name'>, scale: PngScale): string {
   const base = document.name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

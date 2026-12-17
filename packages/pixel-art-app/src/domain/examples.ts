@@ -1,6 +1,6 @@
 import {
   PIXEL_DOCUMENT_FORMAT,
-  PIXEL_DOCUMENT_VERSION,
+  LEGACY_PIXEL_DOCUMENT_VERSION,
   Pixel,
   PixelDocument,
   assertPixelDocument,
@@ -25,7 +25,8 @@ function fromRows(
   });
   return assertPixelDocument({
     format: PIXEL_DOCUMENT_FORMAT,
-    version: PIXEL_DOCUMENT_VERSION,
+    // Examples are authored as single images and load as one-frame artwork.
+    version: LEGACY_PIXEL_DOCUMENT_VERSION,
     id,
     name,
     width,

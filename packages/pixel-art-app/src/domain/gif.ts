@@ -1,4 +1,4 @@
-import { PixelDocument, assertPixelDocument } from './document';
+import { PixelDocument, PixelImage, frameImage, isPixelColor, isValidDimension } from './document';
 import { PngScale, isPngScale, PNG_SCALES } from './png';
 
 // Palette index 0 is reserved for transparency, leaving 255 slots for opaque colors.
@@ -15,7 +15,7 @@ const MAX_SUB_BLOCK = 255;
 const DISPOSE_TO_BACKGROUND = 2;
 
 export interface GifFrame {
-  document: PixelDocument;
+  image: PixelImage;
   delayMs: number;
 }
 
@@ -65,10 +65,10 @@ class ByteWriter {
   }
 }
 
-function buildPalette(documents: readonly PixelDocument[]): Map<string, number> {
+function buildPalette(images: readonly PixelImage[]): Map<string, number> {
   const palette = new Map<string, number>();
-  for (const document of documents)
-    for (const pixel of document.pixels)
+  for (const image of images)
+    for (const pixel of image.pixels)
       if (pixel && !palette.has(pixel)) {
         if (palette.size === MAX_GIF_COLORS)
           throw new GifEncodeError(
@@ -85,18 +85,14 @@ function tableBits(colorCount: number): number {
   return bits;
 }
 
-function indexFrame(
-  document: PixelDocument,
-  palette: Map<string, number>,
-  scale: number,
-): Uint8Array {
-  const width = document.width * scale;
-  const height = document.height * scale;
+function indexFrame(image: PixelImage, palette: Map<string, number>, scale: number): Uint8Array {
+  const width = image.width * scale;
+  const height = image.height * scale;
   const indices = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
-    const sourceRow = Math.floor(y / scale) * document.width;
+    const sourceRow = Math.floor(y / scale) * image.width;
     for (let x = 0; x < width; x++) {
-      const pixel = document.pixels[sourceRow + Math.floor(x / scale)];
+      const pixel = image.pixels[sourceRow + Math.floor(x / scale)];
       indices[y * width + x] = pixel
         ? (palette.get(pixel) ?? TRANSPARENT_INDEX)
         : TRANSPARENT_INDEX;
@@ -160,15 +156,44 @@ function writeSubBlocks(writer: ByteWriter, data: Uint8Array): void {
   writer.byte(0);
 }
 
-function validateFrames(frames: readonly GifFrame[]): PixelDocument[] {
+function validImage(image: PixelImage): boolean {
+  return (
+    isValidDimension(image.width) &&
+    isValidDimension(image.height) &&
+    image.pixels.length === image.width * image.height &&
+    image.pixels.every((pixel) => pixel === null || isPixelColor(pixel))
+  );
+}
+
+function validateFrames(frames: readonly GifFrame[]): PixelImage[] {
   if (frames.length === 0) throw new GifEncodeError('A GIF needs at least one frame.');
   if (frames.length > MAX_GIF_FRAMES)
     throw new GifEncodeError(`A GIF supports at most ${MAX_GIF_FRAMES} frames.`);
-  const documents = frames.map((frame) => assertPixelDocument(frame.document));
-  const [{ width, height }] = documents;
-  if (documents.some((document) => document.width !== width || document.height !== height))
+  const images = frames.map((frame) => frame.image);
+  if (!images.every(validImage))
+    throw new GifEncodeError('Every GIF frame must be a valid pixel image.');
+  const [{ width, height }] = images;
+  if (images.some((image) => image.width !== width || image.height !== height))
     throw new GifEncodeError('Every GIF frame must have the same width and height.');
-  return documents;
+  return images;
+}
+
+// Every frame of one artwork, with its own delays.
+export function documentGifFrames(document: PixelDocument): GifFrame[] {
+  return document.frames.map((frame, index) => ({
+    image: frameImage(document, index),
+    delayMs: frame.delayMs,
+  }));
+}
+
+// Every frame of several artworks in order, all with one shared delay.
+export function sequenceGifFrames(
+  documents: readonly PixelDocument[],
+  delayMs: number,
+): GifFrame[] {
+  return documents.flatMap((document) =>
+    documentGifFrames(document).map((frame) => ({ ...frame, delayMs })),
+  );
 }
 
 export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {}): Uint8Array {
@@ -177,13 +202,13 @@ export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {})
     throw new GifEncodeError(`GIF scale must be one of ${PNG_SCALES.join(', ')}`);
   if (!Number.isInteger(plays) || plays < 0 || plays > 65_536)
     throw new GifEncodeError('Plays must be 0 (forever) or a whole number up to 65536.');
-  const documents = validateFrames(frames);
+  const images = validateFrames(frames);
   const delays = frames.map((frame) => gifDelayUnits(frame.delayMs));
-  const palette = buildPalette(documents);
+  const palette = buildPalette(images);
   const bits = tableBits(palette.size + 1);
   const minCodeSize = Math.max(2, bits);
-  const width = documents[0].width * scale;
-  const height = documents[0].height * scale;
+  const width = images[0].width * scale;
+  const height = images[0].height * scale;
   const writer = new ByteWriter();
 
   writer.ascii('GIF89a');
@@ -209,7 +234,7 @@ export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {})
     writer.byte(0);
   }
 
-  documents.forEach((document, frameIndex) => {
+  images.forEach((image, frameIndex) => {
     writer.append([0x21, 0xf9, 0x04, (DISPOSE_TO_BACKGROUND << 2) | 0x01]);
     writer.uint16(delays[frameIndex]);
     writer.byte(TRANSPARENT_INDEX);
@@ -221,7 +246,7 @@ export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {})
     writer.uint16(height);
     writer.byte(0);
     writer.byte(minCodeSize);
-    writeSubBlocks(writer, lzwCompress(indexFrame(document, palette, scale), minCodeSize));
+    writeSubBlocks(writer, lzwCompress(indexFrame(image, palette, scale), minCodeSize));
   });
 
   writer.byte(0x3b);

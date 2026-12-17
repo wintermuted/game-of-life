@@ -1,5 +1,14 @@
-import { PixelDocument, parsePixelDocument } from './document';
-import { encodeGif, gifDelayUnits, gifFileName, GifEncodeError } from './gif';
+import { PixelImage, createPixelDocument } from './document';
+import { insertBlankFrame, setFrameDelay, setPlays } from './frames';
+import { applyPixels } from './history';
+import {
+  documentGifFrames,
+  encodeGif,
+  gifDelayUnits,
+  gifFileName,
+  GifEncodeError,
+  sequenceGifFrames,
+} from './gif';
 
 interface DecodedFrame {
   delayUnits: number;
@@ -114,22 +123,12 @@ function decodeGif(bytes: Uint8Array): DecodedGif {
 }
 
 function artwork(
-  id: string,
+  _id: string,
   width: number,
   height: number,
   pixels: (string | null)[],
-): PixelDocument {
-  return parsePixelDocument(
-    JSON.stringify({
-      format: 'game-of-life.pixel-art',
-      version: 1,
-      id,
-      name: id,
-      width,
-      height,
-      pixels,
-    }),
-  );
+): PixelImage {
+  return { width, height, pixels };
 }
 
 function colorsOf(gif: DecodedGif, frame: number): (string | null)[] {
@@ -151,8 +150,8 @@ describe('GIF export', () => {
   test('encodes a looping animation with shared palette, delays and transparency', () => {
     const gif = decodeGif(
       encodeGif([
-        { document: first, delayMs: 100 },
-        { document: second, delayMs: 250 },
+        { image: first, delayMs: 100 },
+        { image: second, delayMs: 250 },
       ]),
     );
     expect([gif.width, gif.height]).toStrictEqual([3, 2]);
@@ -167,7 +166,7 @@ describe('GIF export', () => {
   });
 
   test.each([2, 8] as const)('scales every frame by %ix with nearest-neighbour pixels', (scale) => {
-    const gif = decodeGif(encodeGif([{ document: first, delayMs: 100 }], { scale }));
+    const gif = decodeGif(encodeGif([{ image: first, delayMs: 100 }], { scale }));
     expect([gif.width, gif.height]).toStrictEqual([3 * scale, 2 * scale]);
     const colors = colorsOf(gif, 0);
     const at = (x: number, y: number): string | null => colors[y * 3 * scale + x];
@@ -179,11 +178,9 @@ describe('GIF export', () => {
 
   test('omits the loop block when playing once and stores extra repeats otherwise', () => {
     expect(
-      decodeGif(encodeGif([{ document: first, delayMs: 100 }], { plays: 1 })).loopCount,
+      decodeGif(encodeGif([{ image: first, delayMs: 100 }], { plays: 1 })).loopCount,
     ).toBeNull();
-    expect(decodeGif(encodeGif([{ document: first, delayMs: 100 }], { plays: 3 })).loopCount).toBe(
-      2,
-    );
+    expect(decodeGif(encodeGif([{ image: first, delayMs: 100 }], { plays: 3 })).loopCount).toBe(2);
   });
 
   test('round-trips large noisy frames through dictionary resets', () => {
@@ -198,7 +195,7 @@ describe('GIF export', () => {
       return pick < 200 ? colors[pick] : null;
     });
     const noisy = artwork('noisy-0001', 128, 128, pixels);
-    const gif = decodeGif(encodeGif([{ document: noisy, delayMs: 50 }], { scale: 2 }));
+    const gif = decodeGif(encodeGif([{ image: noisy, delayMs: 50 }], { scale: 2 }));
     const decoded = colorsOf(gif, 0);
     expect(decoded[0]).toBe(pixels[0]);
     expect(decoded[256 * 255 + 255]).toBe(pixels[128 * 128 - 1]);
@@ -219,8 +216,8 @@ describe('GIF export', () => {
     expect(() => encodeGif([])).toThrow(/at least one frame/);
     expect(() =>
       encodeGif([
-        { document: first, delayMs: 100 },
-        { document: tall, delayMs: 100 },
+        { image: first, delayMs: 100 },
+        { image: tall, delayMs: 100 },
       ]),
     ).toThrow(/same width and height/);
     const rainbow = artwork(
@@ -229,11 +226,28 @@ describe('GIF export', () => {
       16,
       Array.from({ length: 256 }, (_, index) => `#0000${index.toString(16).padStart(2, '0')}`),
     );
-    expect(() => encodeGif([{ document: rainbow, delayMs: 100 }])).toThrow(/at most 255 colors/);
-    expect(() => encodeGif([{ document: first, delayMs: 100 }], { scale: 3 as never })).toThrow(
+    expect(() => encodeGif([{ image: rainbow, delayMs: 100 }])).toThrow(/at most 255 colors/);
+    expect(() => encodeGif([{ image: first, delayMs: 100 }], { scale: 3 as never })).toThrow(
       /scale/,
     );
-    expect(() => encodeGif([{ document: first, delayMs: 100 }], { plays: -1 })).toThrow(/Plays/);
+    expect(() => encodeGif([{ image: first, delayMs: 100 }], { plays: -1 })).toThrow(/Plays/);
+  });
+
+  test('exports every frame of an artwork with its own delay, and sequences with one delay', () => {
+    const base = createPixelDocument({ id: 'blink-0001', name: 'Blink', width: 3, height: 2 });
+    let document = applyPixels(base, 0, [{ x: 0, y: 0, color: '#ff0000' }]);
+    document = setFrameDelay(insertBlankFrame(document, 0), 1, 300);
+    document = setPlays(applyPixels(document, 1, [{ x: 2, y: 1, color: '#00ff00' }]), 2);
+    const frames = documentGifFrames(document);
+    expect(frames.map((frame) => frame.delayMs)).toStrictEqual([100, 300]);
+    const gif = decodeGif(encodeGif(frames, { plays: document.plays }));
+    expect(gif.loopCount).toBe(1);
+    expect(gif.frames.map((frame) => frame.delayUnits)).toStrictEqual([10, 30]);
+    expect(colorsOf(gif, 0)).toStrictEqual(document.frames[0].pixels);
+    expect(colorsOf(gif, 1)).toStrictEqual(document.frames[1].pixels);
+    const sequence = sequenceGifFrames([document, base], 40);
+    expect(sequence.map((frame) => frame.delayMs)).toStrictEqual([40, 40, 40]);
+    expect(sequence[2].image.pixels).toStrictEqual(base.frames[0].pixels);
   });
 
   test('names files safely', () => {

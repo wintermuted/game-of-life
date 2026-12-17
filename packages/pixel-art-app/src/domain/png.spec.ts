@@ -1,5 +1,7 @@
 import { inflateSync } from 'node:zlib';
 import { parsePixelDocument } from './document';
+import { insertBlankFrame } from './frames';
+import { applyPixels } from './history';
 import { encodePng, pngFileName } from './png';
 
 interface DecodedPng {
@@ -82,7 +84,10 @@ describe('PNG export', () => {
   test('splits large images into valid stored deflate blocks', () => {
     const big = parsePixelDocument(
       JSON.stringify({
-        ...JSON.parse(JSON.stringify(fixture)),
+        format: 'game-of-life.pixel-art',
+        version: 1,
+        id: 'fixture-0002',
+        name: 'Big',
         width: 128,
         height: 128,
         pixels: Array.from({ length: 128 * 128 }, (_, index) => (index % 2 ? '#abcdef' : null)),
@@ -93,6 +98,17 @@ describe('PNG export', () => {
     expect(pixelAt(png, 8, 0)).toStrictEqual([0xab, 0xcd, 0xef, 255]);
     expect(pixelAt(png, 1023, 1023)).toStrictEqual([0xab, 0xcd, 0xef, 255]);
     expect(pixelAt(png, 0, 1023)).toStrictEqual([0, 0, 0, 0]);
+  });
+
+  test('encodes the chosen frame of an animation', () => {
+    const animated = applyPixels(insertBlankFrame(fixture, 0), 1, [
+      { x: 1, y: 1, color: '#ffffff' },
+    ]);
+    expect(pixelAt(decodePng(encodePng(animated, 1, 0)), 1, 1)).toStrictEqual([0, 0, 0, 0]);
+    const second = decodePng(encodePng(animated, 1, 1));
+    expect(pixelAt(second, 1, 1)).toStrictEqual([255, 255, 255, 255]);
+    expect(pixelAt(second, 0, 0)).toStrictEqual([0, 0, 0, 0]);
+    expect(() => encodePng(animated, 1, 2)).toThrow(RangeError);
   });
 
   test('rejects unsupported scales and names files safely', () => {
