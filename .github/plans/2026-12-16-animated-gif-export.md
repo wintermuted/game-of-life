@@ -4,7 +4,7 @@
 
 Let the Pixel Art Builder produce animated GIFs. Phase 1 adds a dependency-free GIF encoder and builds animations from several saved, same-size artworks, both in the editor and through a Copilot canvas action. Phase 2 adds real frames to the artwork format with a frame editor, playback preview, and GIF export of a single animated artwork.
 
-Tracked in GitHub as one parent issue plus one sub-issue per work item below.
+Tracked in [#166](https://github.com/wintermuted/game-of-life/issues/166), with one sub-issue per work item: 1 → #167, 2 → #168, 3 → #169, 4 → #170, 5 → #171, 6 → #172, 7 → #173, 8 → #174, 9 → #175.
 
 ## Phases
 
