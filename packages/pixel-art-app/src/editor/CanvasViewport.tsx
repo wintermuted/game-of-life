@@ -69,7 +69,8 @@ export default function CanvasViewport({ editor, isDark, view }: Props): React.J
       data-testid="pixel-viewport"
     >
       <PixelCanvas
-        document={editor.document}
+        image={editor.image}
+        onion={editor.onionImage}
         zoom={zoom}
         cursor={cursor}
         isDark={isDark}

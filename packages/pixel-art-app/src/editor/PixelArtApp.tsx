@@ -5,6 +5,7 @@ import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
 import CanvasViewport from './CanvasViewport';
 import DocumentPanel from './DocumentPanel';
+import FramePanel from './FramePanel';
 import GalleryPanel from './GalleryPanel';
 import GifExportPanel from './GifExportPanel';
 import LibraryPanel from './LibraryPanel';
@@ -165,6 +166,7 @@ export default function PixelArtApp({
         <main className="pixel-main">
           <Toolbar editor={editor} />
           <CanvasViewport editor={editor} isDark={resolvedTheme === 'dark'} view={view} />
+          <FramePanel editor={editor} />
           <p id="keyboard-help" className="pixel-hint">
             Keyboard: arrows move (Shift ×8), Space/Enter paints, B pencil, E eraser, +/− zoom,
             Ctrl+Z undo, Ctrl+Shift+Z redo, Ctrl+S save. Coordinates start at 0,0 in the top-left.

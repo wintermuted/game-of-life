@@ -15,7 +15,8 @@ vi.mock('../storage/files', async (importOriginal) => ({
 
 function artwork(id: string, name: string, size: number, color: (index: number) => string | null) {
   const blank = createPixelDocument({ id, name, width: size, height: size });
-  return { ...blank, pixels: blank.pixels.map((_, index) => color(index)) };
+  const pixels = blank.frames[0].pixels.map((_, index) => color(index));
+  return { ...blank, frames: [{ ...blank.frames[0], pixels }] };
 }
 
 async function setup() {

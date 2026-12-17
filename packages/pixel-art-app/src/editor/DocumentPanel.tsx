@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, FieldGroup, Input, Select } from '@wintermuted/ui-react';
-import { Download, FilePlus, FileUp, Save } from 'lucide-react';
+import { Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
 import { MAX_NAME_LENGTH, PNG_SCALES, PngScale } from '../domain';
 import { readTextFile } from '../storage/files';
 import { ArtworkSession } from './useArtworkSession';
@@ -113,7 +113,7 @@ export default function DocumentPanel({
         />
       </div>
       <div className="pixel-export-row">
-        <FieldGroup label="PNG scale" htmlFor="png-scale">
+        <FieldGroup label="Export scale" htmlFor="png-scale">
           <Select
             id="png-scale"
             value={String(scale)}
@@ -130,9 +130,18 @@ export default function DocumentPanel({
           variant="secondary"
           size="sm"
           icon={<Download size={16} />}
-          onClick={() => session.exportPng(scale)}
+          title={document.frames.length > 1 ? `Exports frame ${editor.frameIndex + 1}` : undefined}
+          onClick={() => session.exportPng(scale, editor.frameIndex)}
         >
           Export PNG
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Film size={16} />}
+          onClick={() => session.exportGif(scale)}
+        >
+          Export GIF
         </Button>
       </div>
     </section>

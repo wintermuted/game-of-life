@@ -1,4 +1,4 @@
-import { EXAMPLE_DOCUMENTS, PixelDocument } from '../domain';
+import { EXAMPLE_DOCUMENTS, PixelDocument, frameImage } from '../domain';
 import PixelThumbnail from './PixelThumbnail';
 
 interface Props {
@@ -27,7 +27,7 @@ export default function GalleryPanel({
               onClick={() => onOpen(example)}
             >
               <span className="pixel-gallery-preview">
-                <PixelThumbnail document={example} />
+                <PixelThumbnail image={frameImage(example)} />
               </span>
               <span className="pixel-gallery-name">{example.name}</span>
             </button>

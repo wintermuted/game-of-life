@@ -6,7 +6,7 @@ import {
   getCellsAlongLine,
   hitTestCell,
 } from '@game-of-life/ui-grid/canvas';
-import { PixelDocument } from '../domain';
+import { PixelImage } from '../domain';
 import { ViewSettings, backdropColor, getPixelLayout } from './view';
 
 export interface PixelPoint {
@@ -15,7 +15,9 @@ export interface PixelPoint {
 }
 
 interface Props {
-  document: PixelDocument;
+  image: PixelImage;
+  // Drawn faintly behind transparent pixels (onion skin); never part of the artwork.
+  onion?: PixelImage | null;
   zoom: number;
   cursor: PixelPoint;
   isDark: boolean;
@@ -26,12 +28,15 @@ interface Props {
   onCursorChange: (point: PixelPoint) => void;
 }
 
+const ONION_ALPHA = 0.3;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
 export default function PixelCanvas({
-  document,
+  image,
+  onion = null,
   zoom,
   cursor,
   isDark,
@@ -43,8 +48,8 @@ export default function PixelCanvas({
 }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lastCellRef = useRef<CellIndex | null>(null);
-  const width = document.width * zoom;
-  const height = document.height * zoom;
+  const width = image.width * zoom;
+  const height = image.height * zoom;
   const layout = useMemo(() => getPixelLayout(zoom, view.gridLines), [zoom, view.gridLines]);
 
   useEffect(() => {
@@ -55,20 +60,27 @@ export default function PixelCanvas({
       ctx.fillStyle = isDark ? '#161b22' : '#c4c9d0';
       ctx.fillRect(0, 0, width, height);
     }
-    for (let y = 0; y < document.height; y++) {
-      for (let x = 0; x < document.width; x++) {
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const own = image.pixels[y * image.width + x];
         // The backdrop behind transparent pixels is never part of the artwork.
-        const color = document.pixels[y * document.width + x] ?? backdropColor(view, isDark, x, y);
+        const color = own ?? backdropColor(view, isDark, x, y);
         if (color) fillCell(ctx, x, y, color, layout);
         else if (layout.gap > 0)
           ctx.clearRect(x * zoom, y * zoom, layout.cellSize, layout.cellSize);
+        const ghost = own ? null : onion?.pixels[y * image.width + x];
+        if (ghost) {
+          ctx.globalAlpha = ONION_ALPHA;
+          fillCell(ctx, x, y, ghost, layout);
+          ctx.globalAlpha = 1;
+        }
       }
     }
     ctx.strokeStyle = isDark ? '#ffd76e' : '#0b57d0';
     ctx.lineWidth = 2;
     const outline = Math.max(1, zoom - 2);
     ctx.strokeRect(cursor.x * zoom + 1, cursor.y * zoom + 1, outline, outline);
-  }, [document, zoom, cursor, isDark, view, layout, width, height]);
+  }, [image, onion, zoom, cursor, isDark, view, layout, width, height]);
 
   function toCanvasPoint(event: { clientX: number; clientY: number }): PixelPoint {
     const canvas = canvasRef.current as HTMLCanvasElement;
@@ -80,7 +92,7 @@ export default function PixelCanvas({
 
   function hoveredPixel(event: { clientX: number; clientY: number }): PixelPoint | null {
     const point = toCanvasPoint(event);
-    const hit = hitTestCell(point.x, point.y, document.width, document.height, layout);
+    const hit = hitTestCell(point.x, point.y, image.width, image.height, layout);
     return hit ? { x: hit.column, y: hit.row } : null;
   }
 
@@ -89,8 +101,8 @@ export default function PixelCanvas({
     const stride = getCellStride(layout);
     // Captured pointers can leave the canvas; clamp just outside so lines stay short.
     return {
-      column: clamp(Math.floor(point.x / stride), -1, document.width),
-      row: clamp(Math.floor(point.y / stride), -1, document.height),
+      column: clamp(Math.floor(point.x / stride), -1, image.width),
+      row: clamp(Math.floor(point.y / stride), -1, image.height),
     };
   }
 
@@ -101,7 +113,7 @@ export default function PixelCanvas({
       getCellsAlongLine(from, cell)
         .filter(
           ({ column, row }) =>
-            column >= 0 && row >= 0 && column < document.width && row < document.height,
+            column >= 0 && row >= 0 && column < image.width && row < image.height,
         )
         .map(({ column, row }) => ({ x: column, y: row })),
     );

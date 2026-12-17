@@ -230,6 +230,28 @@ body {
   margin-top: var(--wm-space-2);
 }
 
+.pixel-frame-strip {
+  display: flex;
+  gap: var(--wm-space-1);
+  margin: 0 0 var(--wm-space-2);
+  padding: 0 0 var(--wm-space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.pixel-frame {
+  flex-direction: column;
+  height: auto;
+  padding: var(--wm-space-1);
+}
+
+.pixel-playback {
+  display: grid;
+  justify-items: start;
+  gap: var(--wm-space-1);
+  margin: var(--wm-space-2) 0 0;
+}
+
 .pixel-gallery-name {
   font-size: 0.75rem;
   text-align: center;

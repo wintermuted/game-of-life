@@ -28,7 +28,7 @@ async function savedPixels(store: BrowserArtworkStore, id = initial.id) {
   await waitFor(() => expect(screen.getByTestId('document-meta')).toHaveTextContent('Saved'));
   const loaded = await store.load(id);
   if (!loaded.ok) throw new Error(loaded.error);
-  return loaded.value.document.pixels;
+  return loaded.value.document.frames[0].pixels;
 }
 
 const at = (x: number, y: number) => ({ clientX: x * ZOOM + 2, clientY: y * ZOOM + 2 });
@@ -122,7 +122,7 @@ describe('Pixel Art Builder', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry save' }));
     await waitFor(() => expect(screen.queryByTestId('storage-error')).not.toBeInTheDocument());
     const loaded = await store.load(initial.id);
-    expect(loaded.ok && loaded.value.document.pixels[33]).toBe('#1f6feb');
+    expect(loaded.ok && loaded.value.document.frames[0].pixels[33]).toBe('#1f6feb');
   });
 
   test('a recovered stale draft cannot overwrite newer work and can be saved as a copy', async () => {
@@ -132,12 +132,22 @@ describe('Pixel Art Builder', () => {
     if (!savedA.ok) throw new Error(savedA.error);
     const draft = {
       ...initial,
-      pixels: initial.pixels.map((_, i) => (i === 0 ? '#aa00ff' : null)),
+      frames: [
+        {
+          ...initial.frames[0],
+          pixels: initial.frames[0].pixels.map((_, i) => (i === 0 ? '#aa00ff' : null)),
+        },
+      ],
     };
     await store.saveDraft(draft, savedA.value.revision);
     const newerB = {
       ...initial,
-      pixels: initial.pixels.map((_, i) => (i === 1 ? '#bbbbbb' : null)),
+      frames: [
+        {
+          ...initial.frames[0],
+          pixels: initial.frames[0].pixels.map((_, i) => (i === 1 ? '#bbbbbb' : null)),
+        },
+      ],
     };
     const savedB = await store.save(newerB, { expectedRevision: savedA.value.revision });
     if (!savedB.ok) throw new Error(savedB.error);

@@ -4,20 +4,13 @@ import { ArrowDown, ArrowUp, Download, Plus, Trash2, X } from 'lucide-react';
 import { MAX_NAME_LENGTH, MIN_GIF_DELAY_MS, PNG_SCALES, PngScale } from '../domain';
 import { LibraryEntry } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
+import { PLAY_OPTIONS } from './playOptions';
 import useGifSequence from './useGifSequence';
 
 interface Props {
   store: ArtworkStore;
   entries: LibraryEntry[];
 }
-
-const PLAY_OPTIONS = [
-  { value: 0, label: 'Forever' },
-  { value: 1, label: 'Once' },
-  { value: 2, label: '2 times' },
-  { value: 3, label: '3 times' },
-  { value: 5, label: '5 times' },
-];
 
 export default function GifExportPanel({ store, entries }: Props): React.JSX.Element {
   const gif = useGifSequence(store, entries);

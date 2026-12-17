@@ -6,6 +6,7 @@ import {
   PngScale,
   encodeGif,
   gifFileName,
+  sequenceGifFrames,
 } from '../domain';
 import { downloadBlob } from '../storage/files';
 import { LibraryEntry } from '../storage/localLibrary';
@@ -67,10 +68,10 @@ export async function buildGif(
   settings: GifSettings,
 ): Promise<Uint8Array> {
   const documents = await loadFrames(store, frames);
-  return encodeGif(
-    documents.map((document) => ({ document, delayMs: settings.delayMs })),
-    { scale: settings.scale, plays: settings.plays },
-  );
+  return encodeGif(sequenceGifFrames(documents, settings.delayMs), {
+    scale: settings.scale,
+    plays: settings.plays,
+  });
 }
 
 function gifBlob(bytes: Uint8Array): Blob {
