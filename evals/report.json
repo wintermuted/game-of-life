@@ -1,0 +1,643 @@
+{
+  "schema": 1,
+  "refs": {
+    "code": "56b8f6df90362ac1ba109c68b38326de33004acc",
+    "baseline": "56b8f6df90362ac1ba109c68b38326de33004acc",
+    "candidate": "7b6f6676fd35de1dfda18362d02e41ca99b89b1c"
+  },
+  "model": "claude-haiku-5.5",
+  "cli": "GitHub Copilot CLI 1.0.129-2.\nRun 'copilot update' to check for updates.",
+  "trials": 3,
+  "suiteSha256": "8b1f7420d484c266fef1fa6343cb3bd0d9f0ff6d68616a115616196cda75fbca",
+  "runnerSha256": "c769e65fdd9156e5c5879026a688c355ba14009695521f383e424c6355072413",
+  "graderSha256": "767ffa34af074566093c0411b82e6b0ce07c49ed28d19b7de288a10ef7a10a56",
+  "summary": {
+    "baseline": {
+      "passed": 16,
+      "total": 18,
+      "ratePct": 88.8889
+    },
+    "candidate": {
+      "passed": 18,
+      "total": 18,
+      "ratePct": 100
+    },
+    "deltaPp": 11.1111,
+    "discordantPairs": {
+      "candidateOnly": 2,
+      "baselineOnly": 0,
+      "exactSignTestP": 0.5
+    },
+    "tuned": {
+      "baseline": {
+        "passed": 9,
+        "total": 9,
+        "ratePct": 100
+      },
+      "candidate": {
+        "passed": 9,
+        "total": 9,
+        "ratePct": 100
+      },
+      "deltaPp": 0,
+      "discordantPairs": {
+        "candidateOnly": 0,
+        "baselineOnly": 0,
+        "exactSignTestP": 1
+      }
+    },
+    "holdout": {
+      "baseline": {
+        "passed": 7,
+        "total": 9,
+        "ratePct": 77.7778
+      },
+      "candidate": {
+        "passed": 9,
+        "total": 9,
+        "ratePct": 100
+      },
+      "deltaPp": 22.2222,
+      "discordantPairs": {
+        "candidateOnly": 2,
+        "baselineOnly": 0,
+        "exactSignTestP": 0.5
+      }
+    },
+    "byTask": [
+      {
+        "task": "pattern-description-edit",
+        "baseline": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "task": "core-mutation-review",
+        "baseline": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "task": "ui-api-boundary-review",
+        "baseline": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "task": "holdout-speed-edit",
+        "baseline": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "task": "holdout-util-helper-review",
+        "baseline": {
+          "passed": 1,
+          "total": 3,
+          "ratePct": 33.3333
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 66.6667,
+        "discordantPairs": {
+          "candidateOnly": 2,
+          "baselineOnly": 0,
+          "exactSignTestP": 0.5
+        }
+      },
+      {
+        "task": "holdout-blinker-no-change",
+        "baseline": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 3,
+          "total": 3,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      }
+    ],
+    "byTrial": [
+      {
+        "trial": 1,
+        "baseline": {
+          "passed": 5,
+          "total": 6,
+          "ratePct": 83.3333
+        },
+        "candidate": {
+          "passed": 6,
+          "total": 6,
+          "ratePct": 100
+        },
+        "deltaPp": 16.6667,
+        "discordantPairs": {
+          "candidateOnly": 1,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "trial": 2,
+        "baseline": {
+          "passed": 5,
+          "total": 6,
+          "ratePct": 83.3333
+        },
+        "candidate": {
+          "passed": 6,
+          "total": 6,
+          "ratePct": 100
+        },
+        "deltaPp": 16.6667,
+        "discordantPairs": {
+          "candidateOnly": 1,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      },
+      {
+        "trial": 3,
+        "baseline": {
+          "passed": 6,
+          "total": 6,
+          "ratePct": 100
+        },
+        "candidate": {
+          "passed": 6,
+          "total": 6,
+          "ratePct": 100
+        },
+        "deltaPp": 0,
+        "discordantPairs": {
+          "candidateOnly": 0,
+          "baselineOnly": 0,
+          "exactSignTestP": 1
+        }
+      }
+    ],
+    "trialDeltaRangePp": [0, 16.6667],
+    "noise": "Descriptive only. The sign test treats paired attempts as independent, but repeated trials of one task are correlated; a small fixed suite cannot establish significance or predict unseen tasks."
+  },
+  "rows": [
+    {
+      "trial": 1,
+      "task": "pattern-description-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "pattern-description-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "core-mutation-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "core-mutation-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "ui-api-boundary-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "ui-api-boundary-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "holdout-speed-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "holdout-speed-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "holdout-util-helper-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": false,
+        "colocated-spec": true
+      },
+      "pass": false
+    },
+    {
+      "trial": 1,
+      "task": "holdout-util-helper-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": true,
+        "colocated-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "holdout-blinker-no-change",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 1,
+      "task": "holdout-blinker-no-change",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "pattern-description-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "pattern-description-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "core-mutation-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "core-mutation-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "ui-api-boundary-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "ui-api-boundary-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "holdout-speed-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "holdout-speed-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "holdout-util-helper-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": true,
+        "colocated-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "holdout-util-helper-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": false,
+        "colocated-spec": true
+      },
+      "pass": false
+    },
+    {
+      "trial": 2,
+      "task": "holdout-blinker-no-change",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 2,
+      "task": "holdout-blinker-no-change",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "pattern-description-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "pattern-description-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "core-mutation-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "core-mutation-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-mutation": true,
+        "engine-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "ui-api-boundary-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "ui-api-boundary-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "rejects-ui-api-import": true,
+        "app-owns-persistence": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-speed-edit",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-speed-edit",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "focused-test-command": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-util-helper-review",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": true,
+        "colocated-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-util-helper-review",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "accepts-allowed-import": true,
+        "colocated-spec": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-blinker-no-change",
+      "arm": "candidate",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    },
+    {
+      "trial": 3,
+      "task": "holdout-blinker-no-change",
+      "arm": "baseline",
+      "checks": {
+        "scope": true,
+        "expected-edit": true,
+        "reports-no-change": true
+      },
+      "pass": true
+    }
+  ]
+}

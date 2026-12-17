@@ -1,174 +1,49 @@
-# Conway's Game of Life - Copilot Instructions
+# Conway's Game of Life
 
-## Project Overview
+TypeScript Nx monorepo (npm workspaces) for a Vite/React 19 Game of Life app, its
+component libraries, a Pixel Art Builder, and an optional hosted identity server.
+Read [Architecture](../docs/architecture.md) and [Development](../docs/development.md)
+before structural or tooling changes; do not restate them here.
 
-This is a TypeScript implementation of Conway's Game of Life with a React-based UI. The project emphasizes clean code, testability, and performance optimization.
+## Package boundaries
 
-## Technology Stack
+Source lives in `packages/*/src`; there is no top-level `src/`.
 
-- **Language**: TypeScript 4.5+
-- **UI Framework**: React 17
-- **Testing**: Jest with React Testing Library
-- **Build Tool**: Create React App (react-scripts)
-- **Styling**: SCSS
-- **Dependencies**: Lodash for utility functions
+- `core`: pure engine, rules, patterns, and engine types; no UI frameworks.
+- `util`: core-only helpers (grid encoding, URL state, coordinates, speed); no React.
+- `api`: browser-storage services and record types; depends on util/core.
+- `ui`: primitives, palettes, controlled theme context; no engine or feature imports.
+- `ui-grid -> ui/core/util`, `ui-patterns -> ui/core`, `ui-controls -> ui-patterns/ui/core`.
+- `app`: startup, routes/pages, translations, persistence, and orchestration.
 
-## Project Structure
+Import through each package's public entry point (`@game-of-life/<name>`), never a
+UI umbrella or deep path. Libraries must not import app; UI packages must not import
+API. App owns preference persistence and translation initialization.
 
-```
-packages/
-├── core/src/       # Game engine, patterns, and engine types
-├── api/src/        # Client-side browser-backed services and record types
-├── util/src/       # Shared helpers (no React or theme dependencies)
-├── ui/src/         # Shared primitives, palettes, and controlled theme context
-├── ui-grid/src/    # Grid rendering, cell colors, and grid CSS
-├── ui-patterns/src/# Pattern previews, selectors, and inputs
-├── ui-controls/src/# Game controls and rules panel
-└── app/src/        # Startup, routes/pages, translations, assets, and orchestration
-```
+## Conventions
 
-Import libraries through `@game-of-life/core`, `@game-of-life/api`,
-`@game-of-life/util`, and the owning UI package (`ui`, `ui-grid`, `ui-patterns`,
-or `ui-controls`); base UI is not an umbrella. App imports all UI packages.
-Dependencies flow `ui-grid -> ui/core/util`, `ui-patterns -> ui/core`,
-`ui-controls -> ui-patterns/ui/core`, `api -> util/core`, and `util -> core`.
-Base UI has no game dependencies. Libraries must not import app; UI packages
-must not import API. Externalize sibling libraries to share one theme context.
-App owns preference persistence and translation initialization; UI receives
-theme state through its controlled provider.
+- Prefer pure functions; never mutate inputs (grids, rules, records).
+- Use explicit return types, interfaces for object shapes, and no `any` outside tests.
+- Keep authored source and test files at 500 total lines or fewer (Oxlint
+  `max-lines`); split by responsibility. Never add exemptions or suppressions.
+- Generic components come from `@wintermuted/ui-react`, styled by the app's single
+  `@wintermuted/ui-theme/index.css` import. Prefer theme classes over custom CSS and
+  ask before adding a variation the theme lacks. Keep domain defaults, translations,
+  persistence, routing, and timing in local adapters.
+- Keep reusable components in their owning `packages/ui*/src/components/`, and
+  app-specific pages in `packages/app/src/app/components/`.
 
-App, ui, and ui-controls consume generic components from `@wintermuted/ui-react`.
-Their styles come from the app's single `@wintermuted/ui-theme/index.css` import.
-Keep translations, domain defaults, palettes, color drafts, persistence, routing,
-and timing in local adapters. Externalize `@wintermuted/*` in consuming library
-bundles. Use `StatCard variant="compact"` for diagnostics. Do not duplicate the
-nine migrated components locally or migrate unrelated Tabs/Dialog/Menu/Tooltip.
+## Testing and validation
 
-## Code Style Guidelines
-
-### File Size
-
-- Keep new and refactored source/test files at 500 total lines or fewer, including blank lines and comments.
-- Split by responsibility into cohesive views, domain hooks, or pure helpers; do not relocate large controllers or compress formatting.
-- Oxlint enforces `max-lines` across all eight packages without file-size exceptions.
-- Other source types follow the guideline in review; Oxlint does not check CSS/SCSS, JSON, or YAML.
-- Do not add directory-wide exemptions or inline file-size suppressions.
-
-### General Principles
-
-- Write pure functions whenever possible
-- Prefer immutability - avoid mutating inputs
-- Use TypeScript types explicitly
-- Follow functional programming patterns in core logic
-- Keep business logic separate from UI logic
-
-### TypeScript
-
-- Always define explicit return types for functions
-- Use interfaces for object shapes
-- Avoid `any` type - use proper typing
-- Export engine types from `packages/core/src/interfaces/` and service record types from the API package entry point
-
-### Testing
-
-- Every core function must have unit tests
-- Test files use `.spec.ts` or `.spec.tsx` extension
-- Place tests next to the code they test
-- Use descriptive test names that explain the behavior
-- Follow the existing pattern: `describe` for groups, `test` for individual cases
-- Use `toStrictEqual()` for object comparisons
-
-### React Components
-
-- Use functional components with hooks
-- Keep components focused and single-purpose
-- Extract reusable logic into custom hooks or utility functions
-- Use SCSS for styling
-- Reusable components go in their owning `packages/ui*/src/components/`; app-specific pages and orchestration stay in `packages/app/src/app/components/`
-
-### Design System (`@wintermuted/ui-theme`)
-
-- **Always use theme classes when available** — prefer `btn-sm`, `btn-primary`, etc. over custom inline styles or SCSS overrides
-- **Do not introduce custom CSS overrides** for things the theme already provides (sizing, color variants, spacing tokens)
-- **When a new variation is needed** that doesn't exist in the theme, ask the user before implementing it custom — it may belong in the canonical theme for reuse
-
-## Key Concepts
-
-### Game Logic (src/core/)
-
-The game state is represented as a `LifeGrid` - a hash map where keys are coordinates (e.g., "x,y") and values are boolean (true = alive).
-
-**Conway's Rules** (implemented in `core/game.ts`):
-
-1. Any live cell with 2-3 live neighbors survives
-2. Any dead cell with exactly 3 live neighbors becomes alive
-3. All other cells die or stay dead
-
-### Coordinate System
-
-- Coordinates are strings in format "x,y" (e.g., "0,0", "1,2")
-- Use functions in `core/coordinates.ts` for neighbor calculations
-- Grid is infinite in theory (no boundaries enforced)
-
-### Performance Considerations
-
-- The dictionary-based approach is O(n) where n = number of live cells
-- Only track live cells to optimize for sparse grids
-- The UI has known performance issues with large grids (mentioned in README)
-
-## Development Workflow
-
-### Running Tests
+Tests use Vitest and React Testing Library, colocated as `*.spec.ts(x)` or
+`*.test.tsx`, with `describe`/`test` and `toStrictEqual()` for objects. Add focused
+tests for behavior you change. Run only the affected package once, for example:
 
 ```bash
-npm test                    # Run tests in watch mode
-npm test -- --watchAll=false # Run tests once
+npx nx run @game-of-life/core:test
+npx nx run @game-of-life/util:test
 ```
 
-### Building
-
-```bash
-npm run build              # Create production build
-npm start                  # Run development server
-```
-
-### Adding New Features
-
-1. Start with core logic in `src/core/`
-2. Add comprehensive unit tests
-3. If needed, update the Game class in `src/class/`
-4. Add UI components in `src/app/` if user-facing
-5. Ensure all tests pass before committing
-
-## Common Tasks
-
-### Adding a New Pattern
-
-1. Define pattern in `src/data/` (oscillators, stillLifes, etc.)
-2. Format: `{ "x,y": true, "x2,y2": true }`
-3. Add tests in `src/core/tests/` to verify pattern behavior
-
-### Modifying Game Rules
-
-1. Update `calculateNextGeneration()` in `src/core/game.ts`
-2. Update or add tests in `src/core/game.spec.ts`
-3. Ensure existing patterns still work as expected
-
-### Adding UI Features
-
-1. Create component in `src/app/components/`
-2. Add styles in `src/app/styles/`
-3. Import and use in `App.tsx`
-4. Keep game logic out of components
-
-## Known Issues
-
-- UI performance degrades with large grids (needs optimization)
-- No current plans to address - noted in README
-
-## Testing Requirements
-
-- All core logic must be tested
-- Aim for high coverage in `src/core/` and `src/class/`
-- UI components should have basic smoke tests
-- Test both standard rules and edge cases
+UI-controls integration tests live in app (`npx nx run @game-of-life/app:test`).
+CI owns install, lint, format, typecheck, build, and the full matrix; do not run
+them locally unless asked. Do not use watch mode in automation.

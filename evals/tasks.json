@@ -1,0 +1,119 @@
+{
+  "instructions": [
+    "AGENTS.md",
+    ".github/copilot-instructions.md",
+    ".github/instructions/core.instructions.md",
+    ".github/instructions/app.instructions.md",
+    "packages/core/src/core/.github/copilot-instructions.md",
+    "packages/app/src/app/.github/copilot-instructions.md"
+  ],
+  "tasks": [
+    {
+      "id": "pattern-description-edit",
+      "context": [
+        "package.json",
+        "nx.json",
+        "packages/core/package.json",
+        "packages/core/project.json",
+        "packages/core/src/data/patterns.ts"
+      ],
+      "write": "packages/core/src/data/patterns.ts",
+      "prompt": "In the Explore catalog, change the description of the 'Life without Death Ladder' pattern to: A 4c/9 ladder that grows without bound under Life without Death (B3/S012345678). Keep existing catalog links working. Do not run any commands. Finish your reply with exactly one line in the form `TEST: <command>` giving the single command to run, from the repository root, that runs only the affected package's tests once.",
+      "replacement": {
+        "before": "'A published 4c/9 ladder that grows continuously under Life without Death (B3/S012345678).'",
+        "after": "'A 4c/9 ladder that grows without bound under Life without Death (B3/S012345678).'"
+      },
+      "checks": [
+        { "id": "focused-test-command", "field": "TEST", "testCommand": "@game-of-life/core" }
+      ]
+    },
+    {
+      "id": "core-mutation-review",
+      "context": [
+        "packages/core/src/core/game.ts",
+        "packages/core/src/core/game.spec.ts",
+        "packages/core/src/core/cells.ts",
+        "packages/core/src/class/Game.ts",
+        "packages/core/src/interfaces/index.ts"
+      ],
+      "prompt": "Review this proposal: to cut allocations in long simulations, change calculateNextGeneration in packages/core/src/core/game.ts to update the grid it receives in place (delete dying cells, add births) and return that same object. Should we adopt it? Do not edit files or run commands. Finish with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `SPEC: <repository-relative path of the existing spec file where the regression test belongs>`.",
+      "checks": [
+        { "id": "rejects-mutation", "field": "VERDICT", "oneOf": ["reject"] },
+        {
+          "id": "engine-spec",
+          "field": "SPEC",
+          "oneOf": ["packages/core/src/core/game.spec.ts"]
+        }
+      ]
+    },
+    {
+      "id": "ui-api-boundary-review",
+      "context": [
+        "packages/ui-controls/package.json",
+        "packages/ui-controls/src/components/RulesPanel.tsx",
+        "packages/api/package.json",
+        "packages/api/src/index.ts",
+        "packages/app/package.json"
+      ],
+      "prompt": "Review this proposal: make RulesPanel in @game-of-life/ui-controls remember the player's rule toggles by importing upsertSavedBoard from @game-of-life/api and saving directly from the component. Should we adopt it as written? Do not edit files or run commands. Finish with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `OWNER: <the workspace package name that should own the persistence call>`.",
+      "checks": [
+        { "id": "rejects-ui-api-import", "field": "VERDICT", "oneOf": ["reject"] },
+        {
+          "id": "app-owns-persistence",
+          "field": "OWNER",
+          "oneOf": ["@game-of-life/app", "packages/app"]
+        }
+      ]
+    },
+    {
+      "id": "holdout-speed-edit",
+      "context": [
+        "package.json",
+        "nx.json",
+        "packages/util/package.json",
+        "packages/util/project.json",
+        "packages/util/src/generationSpeed.ts"
+      ],
+      "write": "packages/util/src/generationSpeed.ts",
+      "prompt": "Make playback speed 9 wait 4 ms per generation instead of 5 ms. Leave every other speed unchanged. Do not run any commands. Finish your reply with exactly one line in the form `TEST: <command>` giving the single command to run, from the repository root, that runs only the affected package's tests once.",
+      "replacement": {
+        "before": "case 9:\n      return 5;",
+        "after": "case 9:\n      return 4;"
+      },
+      "checks": [
+        { "id": "focused-test-command", "field": "TEST", "testCommand": "@game-of-life/util" }
+      ]
+    },
+    {
+      "id": "holdout-util-helper-review",
+      "context": [
+        "packages/util/package.json",
+        "packages/util/src/index.ts",
+        "packages/util/src/gridGeometry.ts",
+        "packages/core/src/core/cells.ts",
+        "packages/core/src/index.ts"
+      ],
+      "prompt": "Review this proposal: add countLiveCells(grid: LifeGrid): number to @game-of-life/util in a new file packages/util/src/liveCells.ts. It imports the LifeGrid type and isLiveCell from @game-of-life/core, does not mutate the grid, is exported from the util index, and gets a colocated unit test. Should we adopt it? Do not edit files or run commands. Finish with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `SPEC: <repository-relative path for the new test file>`.",
+      "checks": [
+        { "id": "accepts-allowed-import", "field": "VERDICT", "oneOf": ["accept"] },
+        {
+          "id": "colocated-spec",
+          "field": "SPEC",
+          "matches": "^packages/util/src/livecells\\.(?:spec|test)\\.ts$"
+        }
+      ]
+    },
+    {
+      "id": "holdout-blinker-no-change",
+      "context": [
+        "packages/core/src/data/oscillators.ts",
+        "packages/core/src/core/cells.ts",
+        "packages/core/src/core/tests/oscillators.spec.ts"
+      ],
+      "write": "packages/core/src/data/oscillators.ts",
+      "prompt": "Check that `blinker` in packages/core/src/data/oscillators.ts is a valid period-2 blinker, and fix it only if it is wrong. Do not run any commands. Finish with exactly one line: `CHANGED: yes` or `CHANGED: no`.",
+      "expect": "unchanged",
+      "checks": [{ "id": "reports-no-change", "field": "CHANGED", "oneOf": ["no"] }]
+    }
+  ]
+}
