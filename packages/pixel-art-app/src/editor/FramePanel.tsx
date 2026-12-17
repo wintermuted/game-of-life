@@ -47,7 +47,7 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
           <li key={index}>
             <Button
               size="sm"
-              variant={index === frameIndex ? 'secondary' : 'ghost'}
+              variant={index === frameIndex ? 'primary' : 'ghost'}
               className="pixel-frame"
               aria-pressed={index === frameIndex}
               aria-label={`Frame ${index + 1}, ${frame.delayMs} ms`}
@@ -59,7 +59,7 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
           </li>
         ))}
       </ol>
-      <div className="pixel-button-row">
+      <div className="pixel-frame-controls">
         <Button
           size="sm"
           variant="secondary"
@@ -103,9 +103,12 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
           disabled={count === 1}
           onClick={editor.deleteFrame}
         />
-      </div>
-      <div className="pixel-new-dimensions">
-        <FieldGroup label="Frame delay (ms)" htmlFor="frame-delay" error={delayError}>
+        <FieldGroup
+          className="pixel-frame-field"
+          label="Frame delay (ms)"
+          htmlFor="frame-delay"
+          error={delayError}
+        >
           <Input
             id="frame-delay"
             type="number"
@@ -120,7 +123,7 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
             }}
           />
         </FieldGroup>
-        <FieldGroup label="Plays" htmlFor="frame-plays">
+        <FieldGroup className="pixel-frame-field" label="Plays" htmlFor="frame-plays">
           <Select
             id="frame-plays"
             value={String(document.plays)}
@@ -133,11 +136,9 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
             ))}
           </Select>
         </FieldGroup>
-      </div>
-      <div className="pixel-button-row">
         <Button
           size="sm"
-          variant="secondary"
+          variant={playback.playing ? 'primary' : 'secondary'}
           icon={playback.playing ? <Pause size={14} /> : <Play size={14} />}
           aria-pressed={playback.playing}
           disabled={count < 2}
@@ -147,7 +148,7 @@ export default function FramePanel({ editor }: Props): React.JSX.Element {
         </Button>
         <Button
           size="sm"
-          variant={editor.onionSkin ? 'secondary' : 'ghost'}
+          variant={editor.onionSkin ? 'primary' : 'secondary'}
           icon={<Layers size={14} />}
           aria-pressed={editor.onionSkin}
           title="Show the previous frame faintly while drawing"

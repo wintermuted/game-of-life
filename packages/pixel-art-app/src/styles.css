@@ -133,8 +133,13 @@ body {
 
 .pixel-export-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--wm-space-2);
+}
+
+.pixel-export-row > :first-child {
+  flex: 1 0 100%;
 }
 
 .pixel-new-form {
@@ -245,6 +250,17 @@ body {
   padding: var(--wm-space-1);
 }
 
+.pixel-frame-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wm-space-2);
+}
+
+.pixel-frame-field {
+  width: 9rem;
+}
+
 .pixel-playback {
   display: grid;
   justify-items: start;
@@ -264,6 +280,7 @@ body {
   gap: var(--wm-space-2);
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .pixel-toolbar {
@@ -281,7 +298,7 @@ body {
 
 .pixel-viewport {
   flex: 1;
-  min-height: 0;
+  min-height: 16rem;
   overflow: auto;
   padding: var(--wm-space-2);
   border: 1px solid var(--wm-color-border);
