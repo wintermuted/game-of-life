@@ -346,6 +346,8 @@ export default function useArtworkSession(
     }
   }, []);
 
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
   return {
     revision,
     conflict,
@@ -362,7 +364,7 @@ export default function useArtworkSession(
       setConflict(false);
     },
     reportError: setError,
-    dismissNotice: () => setNotice(null),
+    dismissNotice,
     refresh,
     save,
     saveAsCopy,

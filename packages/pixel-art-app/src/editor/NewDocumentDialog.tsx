@@ -36,7 +36,7 @@ export default function NewDocumentDialog({ open, onClose, onCreate }: Props): R
   return (
     <Dialog open={open} onClose={onClose} title="New pixel art">
       <form
-        className="pixel-new-form"
+        className="pixel-stack"
         onSubmit={(event) => {
           event.preventDefault();
           if (invalid) return;
@@ -47,7 +47,7 @@ export default function NewDocumentDialog({ open, onClose, onCreate }: Props): R
         <FieldGroup label="Name" htmlFor="new-name" error={nameError}>
           <Input id="new-name" value={name} onChange={(event) => setName(event.target.value)} />
         </FieldGroup>
-        <div className="pixel-new-dimensions">
+        <div className="pixel-fields">
           <FieldGroup label="Width (pixels)" htmlFor="new-width" error={widthError}>
             <Input
               id="new-width"
@@ -76,7 +76,7 @@ export default function NewDocumentDialog({ open, onClose, onCreate }: Props): R
         <p className="pixel-hint">
           Dimensions are fixed after creation. New artwork starts fully transparent.
         </p>
-        <div className="pixel-dialog-actions">
+        <div className="pixel-actions pixel-actions-end">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

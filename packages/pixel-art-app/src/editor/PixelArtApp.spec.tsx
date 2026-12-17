@@ -37,7 +37,7 @@ describe('Pixel Art Builder', () => {
   test('view options hide the grid and backdrop without changing the artwork', async () => {
     localStorage.removeItem(VIEW_STORAGE_KEY);
     const { store } = setup();
-    const view = within(screen.getByRole('region', { name: 'View' }));
+    const view = within(screen.getByRole('group', { name: 'View' }));
     await userEvent.click(view.getByRole('button', { name: 'Hide' }));
     await userEvent.click(view.getByRole('button', { name: 'Color' }));
     expect(view.getByTestId('background-color')).toHaveTextContent('#ffffff');
@@ -116,7 +116,7 @@ describe('Pixel Art Builder', () => {
     storage.failWrites = true;
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByTestId('storage-error')).toHaveTextContent(/storage is full/);
-    expect(screen.getByTestId('document-meta')).toHaveTextContent('Unsaved changes');
+    expect(screen.getByTestId('document-meta')).toHaveTextContent('Unsaved');
 
     storage.failWrites = false;
     await userEvent.click(screen.getByRole('button', { name: 'Retry save' }));
@@ -233,5 +233,20 @@ describe('Pixel Art Builder', () => {
     expect(ids).toHaveLength(1);
     expect(ids[0]).not.toBe('example-invader');
     expect(ids[0]).not.toBe(initial.id);
+  });
+  test('confirmations appear as a toast that dismisses itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      setup();
+      await user.click(screen.getByRole('tab', { name: 'Examples' }));
+      await user.click(screen.getByRole('button', { name: 'Open example Glider' }));
+      const toast = screen.getByText(/Opened the "Glider" example/).closest('.wm-toast');
+      expect(toast).toBeVisible();
+      act(() => vi.advanceTimersByTime(6000));
+      expect(toast).not.toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

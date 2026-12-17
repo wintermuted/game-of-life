@@ -21,10 +21,13 @@ npm run dev:pixel-art          # http://localhost:3100
 - Pointer capture with coalesced samples and line interpolation, so fast strokes
   stay continuous and are clipped at the canvas edge.
 - One undo/redo entry per stroke that actually changed pixels, and per frame edit.
-- Layout: the Artwork panel holds name, Save/New/Import and one Export row (scale plus
-  PNG, GIF and JSON). Library, Examples and Combine share one tabbed panel; the Library
-  tab shows a badge when recoverable drafts exist. Keyboard shortcuts sit in a collapsed
-  section under View.
+- Layout uses Wintermuted UI components without restyling them: Artwork, artwork-source
+  tabs and Frames are cards; Color, View (with the theme picker) and Keyboard shortcuts
+  are collapsible sections in the right rail. The Artwork card holds name, Save/New/Import
+  and one Export row (size plus PNG, GIF and JSON). Library, Examples and Combine share one
+  tabbed card; the Library tab shows a count when recoverable drafts exist. Icon buttons
+  have tooltips, and confirmations appear as a toast that hides after 6 seconds; errors
+  and warnings stay as alerts until dismissed.
 - **Frames** panel for animation: add a blank frame, duplicate, reorder or delete frames
   (at least one always remains), set each frame's delay and the play count, toggle onion
   skin (the previous frame shows faintly behind transparent pixels) and preview playback

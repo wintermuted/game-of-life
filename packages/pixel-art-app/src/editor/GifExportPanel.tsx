@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Alert, Button, FieldGroup, Input, Select } from '@wintermuted/ui-react';
+import {
+  Alert,
+  Button,
+  FieldGroup,
+  Input,
+  ListGroup,
+  ListItem,
+  Select,
+  Tooltip,
+} from '@wintermuted/ui-react';
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, X } from 'lucide-react';
 import { MAX_NAME_LENGTH, MIN_GIF_DELAY_MS, PNG_SCALES, PngScale } from '../domain';
 import { LibraryEntry } from '../storage/localLibrary';
@@ -21,12 +30,14 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
   const [first] = frames;
 
   return (
-    <section className="pixel-tab-section" aria-label="Combine GIF">
+    <section className="pixel-stack" aria-label="Combine GIF">
       <p className="pixel-hint">Join saved artworks, in order, into one GIF.</p>
       {entries.length === 0 ? (
-        <p className="pixel-hint">Save some artwork first; saved pieces appear here.</p>
+        <div className="wm-empty-state">
+          <p>Save some artwork first; saved pieces appear here.</p>
+        </div>
       ) : (
-        <div className="pixel-export-row">
+        <>
           <FieldGroup label="Artwork" htmlFor="gif-frame-artwork">
             <Select
               id="gif-frame-artwork"
@@ -41,16 +52,18 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
               ))}
             </Select>
           </FieldGroup>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Plus size={14} />}
-            disabled={!pick}
-            onClick={() => pick && gif.add(pick)}
-          >
-            Add to GIF
-          </Button>
-        </div>
+          <div className="pixel-actions">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Plus size={14} />}
+              disabled={!pick}
+              onClick={() => pick && gif.add(pick)}
+            >
+              Add to GIF
+            </Button>
+          </div>
+        </>
       )}
       {first && (
         <p className="pixel-hint">
@@ -59,41 +72,49 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
       )}
       {frames.length > 0 && (
         <>
-          <ol className="pixel-list" aria-label="GIF frames">
+          <ListGroup as="ol" aria-label="GIF frames">
             {frames.map((frame, index) => (
-              <li key={`${frame.id}-${index}`}>
+              <ListItem key={`${frame.id}-${index}`} className="pixel-list-row">
                 <span className="pixel-list-name">
                   {index + 1}. {frame.name}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<ArrowUp size={14} />}
-                  aria-label={`Move frame ${index + 1} up`}
-                  disabled={index === 0}
-                  onClick={() => gif.move(index, -1)}
-                />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<ArrowDown size={14} />}
-                  aria-label={`Move frame ${index + 1} down`}
-                  disabled={index === frames.length - 1}
-                  onClick={() => gif.move(index, 1)}
-                />
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<X size={14} />}
-                  aria-label={`Remove frame ${index + 1}`}
-                  onClick={() => gif.remove(index)}
-                />
-              </li>
+                <Tooltip text="Move up">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<ArrowUp size={14} />}
+                    aria-label={`Move frame ${index + 1} up`}
+                    disabled={index === 0}
+                    onClick={() => gif.move(index, -1)}
+                  />
+                </Tooltip>
+                <Tooltip text="Move down">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<ArrowDown size={14} />}
+                    aria-label={`Move frame ${index + 1} down`}
+                    disabled={index === frames.length - 1}
+                    onClick={() => gif.move(index, 1)}
+                  />
+                </Tooltip>
+                <Tooltip text="Remove">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={<X size={14} />}
+                    aria-label={`Remove frame ${index + 1}`}
+                    onClick={() => gif.remove(index)}
+                  />
+                </Tooltip>
+              </ListItem>
             ))}
-          </ol>
-          <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={gif.clear}>
-            Clear frames
-          </Button>
+          </ListGroup>
+          <div className="pixel-actions">
+            <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={gif.clear}>
+              Clear frames
+            </Button>
+          </div>
         </>
       )}
       <FieldGroup label="GIF name" htmlFor="gif-name">
@@ -104,7 +125,7 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
           onChange={(event) => setSettings({ ...settings, name: event.target.value })}
         />
       </FieldGroup>
-      <div className="pixel-new-dimensions">
+      <div className="pixel-fields">
         <FieldGroup label="Frame delay (ms)" htmlFor="gif-delay">
           <Input
             id="gif-delay"
@@ -129,22 +150,22 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
           </Select>
         </FieldGroup>
       </div>
-      <div className="pixel-export-row">
-        <FieldGroup label="GIF scale" htmlFor="gif-scale">
-          <Select
-            id="gif-scale"
-            value={String(settings.scale)}
-            onChange={(event) =>
-              setSettings({ ...settings, scale: Number(event.target.value) as PngScale })
-            }
-          >
-            {PNG_SCALES.map((option) => (
-              <option key={option} value={option}>
-                {option}×{first ? ` (${first.width * option} × ${first.height * option})` : ''}
-              </option>
-            ))}
-          </Select>
-        </FieldGroup>
+      <FieldGroup label="GIF scale" htmlFor="gif-scale">
+        <Select
+          id="gif-scale"
+          value={String(settings.scale)}
+          onChange={(event) =>
+            setSettings({ ...settings, scale: Number(event.target.value) as PngScale })
+          }
+        >
+          {PNG_SCALES.map((option) => (
+            <option key={option} value={option}>
+              {option}×{first ? ` (${first.width * option} × ${first.height * option})` : ''}
+            </option>
+          ))}
+        </Select>
+      </FieldGroup>
+      <div className="pixel-actions">
         <Button
           variant="secondary"
           size="sm"

@@ -28,7 +28,7 @@ interface Props {
 export default function Palette({ color, onChange }: Props): React.JSX.Element {
   const inPalette = DEFAULT_PALETTE.some((choice) => choice.value === color);
   return (
-    <div className="pixel-palette">
+    <div className="pixel-stack">
       <ToggleGroup
         label="Palette"
         appearance="swatches"
