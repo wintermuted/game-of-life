@@ -136,3 +136,12 @@ published theme package.
 
 **Run** starts Vite with `npm run dev`. The app detects Vite's local URL,
 including the `/game-of-life/` base path, and opens it in the integrated browser.
+
+## Copilot instructions and evals
+
+Repository-wide agent guidance lives in `.github/copilot-instructions.md`;
+package-specific rules live in `.github/instructions/*.instructions.md` with an
+`applyTo` glob. Do not add `.github/copilot-instructions.md` files inside
+packages: only Copilot CLI discovers nested copies. Cloud agent setup runs
+`.github/workflows/copilot-setup-steps.yml`. Measure instruction changes with the
+paired harness in [`evals/`](../evals/README.md).
