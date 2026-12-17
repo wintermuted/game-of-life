@@ -48,21 +48,21 @@ Tracked in [#166](https://github.com/wintermuted/game-of-life/issues/166), with 
 
 ## Relevant Files
 
-| File                                                          | Purpose                                       |
-| ------------------------------------------------------------- | --------------------------------------------- |
-| `packages/pixel-art-app/src/domain/png.ts`                    | Existing encoder and rasterizer to reuse      |
-| `packages/pixel-art-app/src/domain/gif.ts`                    | New GIF encoder                               |
-| `packages/pixel-art-app/src/domain/document.ts`               | Artwork format, validation, migration         |
-| `packages/pixel-art-app/src/domain/history.ts`                | Undo/redo                                     |
-| `packages/pixel-art-app/src/editor/LibraryPanel.tsx`          | Sequence export entry point                   |
-| `packages/pixel-art-app/src/editor/DocumentPanel.tsx`         | Single-artwork export                         |
-| `packages/pixel-art-app/src/editor/usePixelEditor.ts`         | Editor state and frame operations             |
-| `packages/pixel-art-app/src/editor/useArtworkSession.ts`      | Save, import, and export orchestration        |
-| `packages/pixel-art-app/src/storage/localLibrary.ts`          | Browser library storage                       |
-| `packages/pixel-art-app/src/canvas/canvasStore.ts`            | Copilot canvas store                          |
-| `.github/extensions/pixel-art-builder/extension.json`         | Canvas action schemas                         |
-| `.github/extensions/pixel-art-builder/provider.mjs`           | Canvas action handlers                        |
-| `.github/extensions/pixel-art-builder/server.mjs`             | Canvas server backend                         |
+| File                                                     | Purpose                                  |
+| -------------------------------------------------------- | ---------------------------------------- |
+| `packages/pixel-art-app/src/domain/png.ts`               | Existing encoder and rasterizer to reuse |
+| `packages/pixel-art-app/src/domain/gif.ts`               | New GIF encoder                          |
+| `packages/pixel-art-app/src/domain/document.ts`          | Artwork format, validation, migration    |
+| `packages/pixel-art-app/src/domain/history.ts`           | Undo/redo                                |
+| `packages/pixel-art-app/src/editor/LibraryPanel.tsx`     | Sequence export entry point              |
+| `packages/pixel-art-app/src/editor/DocumentPanel.tsx`    | Single-artwork export                    |
+| `packages/pixel-art-app/src/editor/usePixelEditor.ts`    | Editor state and frame operations        |
+| `packages/pixel-art-app/src/editor/useArtworkSession.ts` | Save, import, and export orchestration   |
+| `packages/pixel-art-app/src/storage/localLibrary.ts`     | Browser library storage                  |
+| `packages/pixel-art-app/src/canvas/canvasStore.ts`       | Copilot canvas store                     |
+| `.github/extensions/pixel-art-builder/extension.json`    | Canvas action schemas                    |
+| `.github/extensions/pixel-art-builder/provider.mjs`      | Canvas action handlers                   |
+| `.github/extensions/pixel-art-builder/server.mjs`        | Canvas server backend                    |
 
 ## Verification
 
