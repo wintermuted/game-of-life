@@ -153,6 +153,14 @@ body {
   padding: var(--wm-space-1);
 }
 
+.pixel-gallery li {
+  display: grid;
+  justify-items: center;
+  gap: var(--wm-space-1);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .pixel-gallery-item {
   width: 100%;
   padding-block: var(--wm-space-2);

@@ -26,8 +26,10 @@ export default function GalleryPanel({
               <span className="pixel-gallery-preview">
                 <PixelThumbnail image={frameImage(example)} />
               </span>
-              <span className="pixel-hint">{example.name}</span>
             </Button>
+            <span className="pixel-hint" aria-hidden="true">
+              {example.name}
+            </span>
           </li>
         ))}
       </ul>
