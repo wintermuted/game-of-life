@@ -33,15 +33,21 @@ if ($global:lifeFixture.mode -eq 'provision') { throw 'Injected provisioning fai
 }
 function docker {
     $global:lifeFixture.dockerCalls += ,@($args)
+    if ($args -contains 'info') {
+        $global:LASTEXITCODE = 0
+        if ($global:lifeFixture.desktop) { return 'Docker Desktop' }
+        return 'Ubuntu 24.04 LTS'
+    }
     if ($args -contains 'compose') {
         if ($global:lifeFixture.expectedPatch) {
             Assert ([System.IO.File]::Exists((Join-Path $env:LIFE_STATE 'provider\paired.txt'))) 'Paired patch must actually modify the downloaded provider before startup.'
             $global:lifeFixture.patchObserved = $true
         }
-        if ($env:LIFE_CI -eq '1') {
+        if ($env:LIFE_LINUX_HOST -eq '1') {
             foreach ($directory in @('tls','clients')) {
-                Assert ([System.IO.Directory]::Exists((Join-Path $env:LOCAL_STATE $directory))) 'CI must pre-create runner-owned provider mounts.'
+                Assert ([System.IO.Directory]::Exists((Join-Path $env:LOCAL_STATE $directory))) 'Linux hosts must pre-create host-owned provider mounts.'
             }
+            Assert ($env:LOCAL_UID -match '^\d+$' -and $env:LOCAL_GID -match '^\d+$') 'Linux hosts must run containers as the host UID/GID.'
         }
         for ($index = 0; $index -lt $args.Count - 1; $index++) {
             if ($args[$index] -in @('--env-file','-f')) {
@@ -59,12 +65,14 @@ function docker {
     }
 }
 function node { $global:LASTEXITCODE = 0 }
-function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci, [string] $ProviderPatch) {
+function id { $global:LASTEXITCODE = 0; return '1000' }
+function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci, [string] $ProviderPatch, [switch] $Desktop) {
     $global:lifeFixture.mode = $mode
+    $global:lifeFixture.desktop = [bool]$Desktop
     $global:lifeFixture.expectedPatch = [bool]$ProviderPatch
     $global:lifeFixture.patchObserved = $false
     $global:lifeFixture.dockerCalls = @()
-    $directory = Join-Path $fixture $(if ($Ci) { "$mode-ci" } elseif ($ProviderPatch) { "$mode-patch" } else { $mode })
+    $directory = Join-Path $fixture $(if ($Ci) { "$mode-ci" } elseif ($ProviderPatch) { "$mode-patch" } elseif ($Desktop) { "$mode-desktop" } else { $mode })
     $failed = $false
     try { & $runner $action -StateDirectory $directory -Ci:$Ci -ProviderPatch $ProviderPatch } catch { $failed = $true }
     Assert $failed "$mode should fail."
@@ -72,6 +80,7 @@ function Run-Case([string] $mode, [string] $action = 'verify', [switch] $Ci, [st
 }
 $old = $env:BFF_SOURCE
 $oldCi = $env:LIFE_CI
+$oldUid = $env:LOCAL_UID
 try {
     $existing = Join-Path $fixture 'existing'
     New-Item -ItemType Directory (Join-Path $existing 'provider') | Out-Null
@@ -92,9 +101,17 @@ try {
         Assert ($downs.Count -eq $(if ($mode -in @('startup','teardown')) { 1 } else { 0 })) "$mode teardown readiness mismatch."
         foreach ($call in @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })) {
             Assert ($call -contains (Join-Path $root 'packages\server\compose.identity.verify.yaml')) 'Disposable verification must consistently use the direct-runtime overlay.'
+            Assert (($call -contains (Join-Path $root 'packages\server\compose.identity.linux.yaml')) -eq [bool]$IsLinux) 'Only plain Linux engines must use the Linux overlay.'
         }
         Assert ([string]$env:BFF_SOURCE -eq [string]$old) "$mode did not restore environment."
         Assert ([string]$env:LIFE_CI -eq [string]$oldCi) "$mode did not restore CI mode."
+        Assert ([string]$env:LOCAL_UID -eq [string]$oldUid) "$mode did not restore the container UID."
+    }
+    Run-Case 'startup' -Desktop | Out-Null
+    $desktopCompose = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })
+    Assert ($desktopCompose.Count -gt 0) 'Docker Desktop verification should call Compose.'
+    foreach ($call in $desktopCompose) {
+        Assert (-not ($call -contains (Join-Path $root 'packages\server\compose.identity.linux.yaml'))) 'Docker Desktop must keep its native host resolution and file ownership.'
     }
     $patch = Join-Path $fixture 'paired.patch'
     [System.IO.File]::WriteAllText($patch, "--- /dev/null`n+++ b/paired.txt`n@@ -0,0 +1 @@`n+Applied paired provider fixture.`n")
@@ -106,7 +123,7 @@ try {
     $ciCompose = @($global:lifeFixture.dockerCalls | Where-Object { $_ -contains 'compose' })
     Assert ($ciCompose.Count -gt 0) 'CI verification should call Compose.'
     foreach ($call in $ciCompose) {
-        Assert ($call -contains (Join-Path $root 'packages\server\compose.identity.ci.yaml')) 'CI startup and teardown must use the Linux overlay.'
+        Assert ($call -contains (Join-Path $root 'packages\server\compose.identity.linux.yaml')) 'CI startup and teardown must use the Linux overlay.'
     }
     Assert (-not (Test-Path (Join-Path $ciDirectory 'provider'))) 'CI startup failure left private provider state.'
     Assert ([string]$env:LIFE_CI -eq [string]$oldCi) 'CI failure did not restore environment.'
@@ -117,7 +134,7 @@ try {
     $persistent = Run-Case 'provision' 'setup'
     Assert (Test-Path -LiteralPath (Join-Path $persistent 'provider\.env')) 'Setup must retain persistent private state.'
     Assert ($global:lifeFixture.dockerCalls.Count -eq 0) 'Provisioning-only setup should not call Docker.'
-    Write-Host 'PASS: existing state rejection, extraction/provisioning/startup/teardown cleanup, CI isolation, environment restoration and persistent setup.'
+    Write-Host 'PASS: existing state rejection, extraction/provisioning/startup/teardown cleanup, CI isolation, Docker Desktop vs Linux engine overlay selection, environment restoration and persistent setup.'
 } finally {
     Remove-Item -LiteralPath $fixture -Recurse -Force
     Remove-Variable -Name lifeFixture -Scope Global

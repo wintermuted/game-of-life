@@ -34,8 +34,8 @@ export async function identityHarness() {
       join(process.env.BFF_SOURCE, 'compose.identity.yaml'),
       '-f',
       join(process.env.BFF_SOURCE, 'compose.identity.verify.yaml'),
-      ...(process.env.LIFE_CI === '1'
-        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.ci.yaml')]
+      ...(process.env.LIFE_LINUX_HOST === '1'
+        ? ['-f', join(process.env.BFF_SOURCE, 'compose.identity.linux.yaml')]
         : []),
       ...args,
     ];

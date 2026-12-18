@@ -1,0 +1,21 @@
+# Linux Docker Engine hosts (CI runners and developer machines) need explicit
+# routes to host Vite and the deletion fault proxy, and containers that write
+# bind mounts as the host user. local.ps1 applies this overlay only when the
+# engine is not Docker Desktop, which already resolves host.docker.internal
+# and maps file ownership itself.
+services:
+  tls-setup:
+    user: '${LOCAL_UID:?host UID}:${LOCAL_GID:?host GID}'
+  seed-clients:
+    user: '${LOCAL_UID:?host UID}:${LOCAL_GID:?host GID}'
+  identity:
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+  app-a:
+    user: '${LOCAL_UID:?host UID}:${LOCAL_GID:?host GID}'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+  app-b:
+    user: '${LOCAL_UID:?host UID}:${LOCAL_GID:?host GID}'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
