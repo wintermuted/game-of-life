@@ -9,6 +9,7 @@ if (
     clearRect: vi.fn(),
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
+    putImageData: vi.fn(),
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 0,

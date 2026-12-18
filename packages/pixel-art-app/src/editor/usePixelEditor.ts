@@ -24,6 +24,7 @@ import {
   undo,
   withIdentity,
 } from '../domain';
+import { SheetAnimation, readSheetMetadata } from '../domain/spritesheet';
 import { PixelPoint } from './PixelCanvas';
 
 export type PixelTool = 'pencil' | 'eraser';
@@ -37,7 +38,9 @@ export function clampZoom(value: number): number {
 }
 
 export function defaultZoomFor(document: PixelDocument): number {
-  return clampZoom(Math.floor(512 / Math.max(document.width, document.height)));
+  return clampZoom(
+    Math.floor((document.sheet ? 256 : 512) / Math.max(document.width, document.height)),
+  );
 }
 
 export interface PixelEditor {
@@ -61,6 +64,7 @@ export interface PixelEditor {
   tool: PixelTool;
   color: string;
   zoom: number;
+  maxZoom: number;
   cursor: PixelPoint;
   canUndo: boolean;
   canRedo: boolean;
@@ -76,6 +80,7 @@ export interface PixelEditor {
   undo: () => void;
   redo: () => void;
   rename: (name: string) => boolean;
+  setSheetAnimations: (animations: readonly SheetAnimation[]) => void;
   load: (document: PixelDocument, options: { saved: boolean }) => void;
   markSaved: (document: PixelDocument) => void;
   // Blocks new edits while another writer commits, and reports whether this editor has
@@ -98,6 +103,9 @@ export default function usePixelEditor(
   const [selectedFrame, setSelectedFrame] = useState(0);
   const [onionSkin, setOnionSkin] = useState(false);
   const document = history.present;
+  const maxZoom = document.sheet
+    ? Math.min(MAX_ZOOM, Math.floor(2048 / Math.max(document.width, document.height)))
+    : MAX_ZOOM;
   const frameIndex = Math.min(selectedFrame, document.frames.length - 1);
   const frameRef = useRef(frameIndex);
   frameRef.current = frameIndex;
@@ -199,6 +207,21 @@ export default function usePixelEditor(
     [document, mutate],
   );
 
+  const setSheetAnimations = useCallback(
+    (animations: readonly SheetAnimation[]): void => {
+      const current = historyRef.current.present;
+      if (pausedRef.current || !current.sheet)
+        throw new Error('This spritesheet cannot be changed right now.');
+      const sheet = readSheetMetadata(
+        { grid: current.sheet.grid, animations },
+        current.width,
+        current.height,
+      );
+      mutate((history) => commitDocument(history, { ...history.present, sheet }));
+    },
+    [mutate],
+  );
+
   // Frame edits go through history like strokes; an impossible edit leaves it unchanged.
   const editFrames = useCallback(
     (edit: (current: PixelDocument, frame: number) => PixelDocument, select?: number) => {
@@ -269,12 +292,13 @@ export default function usePixelEditor(
       tool,
       color,
       zoom,
+      maxZoom,
       cursor,
       canUndo: canUndo(history),
       canRedo: canRedo(history),
       setTool,
       setColor: (next: string) => setColorState(next.toLowerCase()),
-      setZoom: (next: number) => setZoomState(clampZoom(next)),
+      setZoom: (next: number) => setZoomState(Math.min(maxZoom, clampZoom(next))),
       setCursor,
       moveCursor,
       startStroke,
@@ -284,6 +308,7 @@ export default function usePixelEditor(
       undo: () => travel(undo),
       redo: () => travel(redo),
       rename,
+      setSheetAnimations,
       load,
       markSaved: setSavedDocument,
       pause,
@@ -299,6 +324,7 @@ export default function usePixelEditor(
       tool,
       color,
       zoom,
+      maxZoom,
       cursor,
       history,
       setCursor,
@@ -308,6 +334,7 @@ export default function usePixelEditor(
       finishStroke,
       applyAtCursor,
       rename,
+      setSheetAnimations,
       load,
       pause,
       resume,

@@ -1,4 +1,5 @@
 import {
+  MAX_DOCUMENT_PIXELS,
   Pixel,
   PixelDocument,
   PixelDocumentError,
@@ -8,6 +9,16 @@ import {
 } from './document';
 
 export const HISTORY_LIMIT = 200;
+
+function historyLimit(document: PixelDocument): number {
+  // Sheet strokes copy a larger bitmap than a normal frame. Bound retained pixels as well as steps.
+  return document.sheet
+    ? Math.min(
+        HISTORY_LIMIT,
+        Math.floor((16 * MAX_DOCUMENT_PIXELS) / (document.width * document.height)),
+      )
+    : HISTORY_LIMIT;
+}
 
 export interface PixelChange {
   x: number;
@@ -74,7 +85,7 @@ export function endStroke(history: EditorHistory): EditorHistory {
   if (!base) return history;
   if (base === history.present) return { ...history, strokeBase: null };
   return {
-    past: [...history.past, base].slice(-HISTORY_LIMIT),
+    past: [...history.past, base].slice(-historyLimit(history.present)),
     present: history.present,
     future: [],
     strokeBase: null,
@@ -85,7 +96,7 @@ export function commitDocument(history: EditorHistory, next: PixelDocument): Edi
   const settled = endStroke(history);
   if (next === settled.present) return settled;
   return {
-    past: [...settled.past, settled.present].slice(-HISTORY_LIMIT),
+    past: [...settled.past, settled.present].slice(-historyLimit(next)),
     present: next,
     future: [],
     strokeBase: null,

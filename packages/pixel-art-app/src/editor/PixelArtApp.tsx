@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Accordion,
   Alert,
@@ -12,6 +12,7 @@ import {
 import { PixelDocument, createPixelDocument } from '../domain';
 import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
+import AssetCreditsPage from './AssetCreditsPage';
 import CanvasViewport from './CanvasViewport';
 import DocumentPanel from './DocumentPanel';
 import FramePanel from './FramePanel';
@@ -21,6 +22,7 @@ import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
 import KeyboardHelp from './KeyboardHelp';
+import SheetWorkspace from './SheetWorkspace';
 import Toolbar from './Toolbar';
 import useArtworkSession from './useArtworkSession';
 import usePixelEditor from './usePixelEditor';
@@ -65,17 +67,21 @@ export default function PixelArtApp({
   );
   const session = useArtworkSession(store, editor, confirmDiscard, initialRevision);
   const [newOpen, setNewOpen] = useState(false);
+  const [showCredits, setShowCredits] = useState(false);
+  const creditsTrigger = useRef<HTMLButtonElement>(null);
+  const openedCredits = useRef(false);
   const [view, setViewState] = useState<ViewSettings>(loadViewSettings);
   const setView = useCallback((next: ViewSettings) => {
     setViewState(next);
     saveViewSettings(next);
   }, []);
-  const playback = usePlayback(editor.document, editor.frameIndex);
+  const playback = usePlayback(editor.document.frames, editor.frameIndex);
   const { resolvedTheme } = useTheme();
   const { undo, redo } = editor;
   const { save } = session;
 
   useEffect(() => {
+    if (showCredits) return;
     const handler = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
@@ -92,7 +98,11 @@ export default function PixelArtApp({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [undo, redo, save]);
+  }, [undo, redo, save, showCredits]);
+
+  useEffect(() => {
+    if (!showCredits && openedCredits.current) creditsTrigger.current?.focus();
+  }, [showCredits]);
 
   useEffect(() => {
     if (!editor.dirty) return;
@@ -110,13 +120,25 @@ export default function PixelArtApp({
     return () => window.clearTimeout(timer);
   }, [notice, dismissNotice]);
 
-  return (
-    <div className="pixel-app">
+  const editorPage = (
+    <div className="pixel-app" hidden={showCredits}>
       <header className="pixel-header">
         <div className="wm-app-brand">
           <h1>Pixel Art Builder</h1>
           <p className="wm-app-byline">Saving to {store.label.toLowerCase()}</p>
         </div>
+        <Button
+          ref={creditsTrigger}
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            playback.stop();
+            openedCredits.current = true;
+            setShowCredits(true);
+          }}
+        >
+          Asset credits
+        </Button>
       </header>
       <div className="pixel-messages" aria-live="polite">
         {error && (
@@ -216,13 +238,27 @@ export default function PixelArtApp({
         </aside>
         <main className="pixel-main">
           <Toolbar editor={editor} />
-          <CanvasViewport
-            editor={editor}
-            isDark={resolvedTheme === 'dark'}
-            view={view}
-            playback={playback}
-          />
-          <FramePanel editor={editor} playback={playback} />
+          {editor.document.sheet ? (
+            <SheetWorkspace
+              key={editor.document.id}
+              editor={editor}
+              sheet={editor.document.sheet}
+              isDark={resolvedTheme === 'dark'}
+              view={view}
+              hidden={showCredits}
+              onExport={(animation) => session.exportGif(1, animation)}
+            />
+          ) : (
+            <>
+              <CanvasViewport
+                editor={editor}
+                isDark={resolvedTheme === 'dark'}
+                view={view}
+                playback={playback}
+              />
+              <FramePanel editor={editor} playback={playback} />
+            </>
+          )}
         </main>
         <aside className="pixel-sidebar pixel-sidebar-right">
           <Accordion title="Color" aria-label="Color" open>
@@ -246,5 +282,12 @@ export default function PixelArtApp({
         />
       )}
     </div>
+  );
+
+  return (
+    <>
+      {editorPage}
+      {showCredits && <AssetCreditsPage onBack={() => setShowCredits(false)} />}
+    </>
   );
 }

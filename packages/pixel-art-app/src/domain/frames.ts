@@ -6,19 +6,17 @@ import {
   PixelFrame,
   assertPixelDocument,
 } from './document';
+export { maxFramesFor } from './documentLimits';
 
 // Pure frame operations. Each returns a new validated document (or the same instance when
 // nothing changes), so the editor history records them like any other edit.
 
 export function canAddFrame(document: PixelDocument): boolean {
   return (
+    !document.sheet &&
     document.frames.length < MAX_FRAMES &&
     (document.frames.length + 1) * document.width * document.height <= MAX_DOCUMENT_PIXELS
   );
-}
-
-export function maxFramesFor(document: Pick<PixelDocument, 'width' | 'height'>): number {
-  return Math.min(MAX_FRAMES, Math.floor(MAX_DOCUMENT_PIXELS / (document.width * document.height)));
 }
 
 function withFrames(document: PixelDocument, frames: PixelFrame[]): PixelDocument {

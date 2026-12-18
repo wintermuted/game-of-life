@@ -1,21 +1,41 @@
 // Pure Pixel Art document model: no React, DOM, or storage dependencies so the
 // browser editor and the canvas server share one strict contract.
 
+import {
+  DEFAULT_FRAME_DELAY_MS,
+  MAX_DIMENSION,
+  MAX_DOCUMENT_PIXELS,
+  MAX_FRAME_DELAY_MS,
+  MAX_FRAMES,
+  MAX_NAME_LENGTH,
+  MAX_PLAYS,
+  MIN_DIMENSION,
+  isFrameDelay,
+  isValidDimension,
+  normalizeName,
+} from './documentLimits';
+import { MAX_EDITABLE_SHEET_SIDE, SheetMetadata, readSheetMetadata } from './spritesheet';
+
+export {
+  DEFAULT_FRAME_DELAY_MS,
+  MAX_DIMENSION,
+  MAX_DOCUMENT_PIXELS,
+  MAX_FRAME_DELAY_MS,
+  MAX_FRAMES,
+  MAX_NAME_LENGTH,
+  MAX_PLAYS,
+  MIN_DIMENSION,
+  isFrameDelay,
+  isValidDimension,
+  normalizeName,
+} from './documentLimits';
+
 export const PIXEL_DOCUMENT_FORMAT = 'game-of-life.pixel-art';
 export const PIXEL_DOCUMENT_VERSION = 2;
 // Version 1 stored a single image as `pixels`; it still loads as a one-frame animation.
 export const LEGACY_PIXEL_DOCUMENT_VERSION = 1;
-export const MIN_DIMENSION = 1;
-export const MAX_DIMENSION = 128;
 export const DEFAULT_DIMENSION = 32;
-export const MAX_NAME_LENGTH = 80;
 export const MAX_DOCUMENT_JSON_LENGTH = 2_000_000;
-export const MAX_FRAMES = 64;
-// Bounds total work and file size: 16 full 128x128 frames, or more smaller ones.
-export const MAX_DOCUMENT_PIXELS = 16 * MAX_DIMENSION * MAX_DIMENSION;
-export const DEFAULT_FRAME_DELAY_MS = 100;
-export const MAX_FRAME_DELAY_MS = 655_350;
-export const MAX_PLAYS = 65_536;
 const MAX_PALETTE = 0xffff;
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{7,63}$/;
@@ -24,7 +44,7 @@ const COLOR_PATTERN = /^#[0-9a-f]{6}$/;
 const CONTROL_PATTERN = /[\u0000-\u001f\u007f]/;
 const BASE_KEYS = ['format', 'version', 'id', 'name', 'width', 'height'];
 const LEGACY_KEYS = [...BASE_KEYS, 'pixels'];
-const DOCUMENT_KEYS = [...BASE_KEYS, 'plays', 'palette', 'frames'];
+const DOCUMENT_KEYS = [...BASE_KEYS, 'plays', 'palette', 'frames', 'sheet'];
 
 export type PixelColor = string;
 export type Pixel = PixelColor | null;
@@ -51,6 +71,8 @@ export interface PixelDocument {
   // How many times the animation plays; 0 loops forever.
   plays: number;
   frames: readonly PixelFrame[];
+  // Sheet documents keep the original bitmap in a single frame; clips reference its cells.
+  sheet?: SheetMetadata;
 }
 
 export interface NewDocumentOptions {
@@ -74,34 +96,12 @@ export class PixelDocumentError extends Error {
   }
 }
 
-export function isValidDimension(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= MIN_DIMENSION &&
-    value <= MAX_DIMENSION
-  );
-}
-
 export function isValidDocumentId(value: unknown): value is string {
   return typeof value === 'string' && ID_PATTERN.test(value);
 }
 
 export function isPixelColor(value: unknown): value is PixelColor {
   return typeof value === 'string' && COLOR_PATTERN.test(value);
-}
-
-export function isFrameDelay(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= MAX_FRAME_DELAY_MS
-  );
-}
-
-export function normalizeName(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -213,7 +213,11 @@ function frameErrors(
   return { frames: decoded };
 }
 
-function identityErrors(record: Record<string, unknown>, keys: string[]): string[] {
+function identityErrors(
+  record: Record<string, unknown>,
+  keys: string[],
+  maxDimension: number,
+): string[] {
   const errors: string[] = [];
   for (const key of Object.keys(record))
     if (!keys.includes(key)) errors.push(`unknown field "${key}"`);
@@ -222,10 +226,10 @@ function identityErrors(record: Record<string, unknown>, keys: string[]): string
   if (!isValidDocumentId(record.id))
     errors.push('id must be 8-64 lowercase letters, digits, or hyphens');
   errors.push(...nameErrors(record.name));
-  if (!isValidDimension(record.width))
-    errors.push(`width must be an integer ${MIN_DIMENSION}-${MAX_DIMENSION}`);
-  if (!isValidDimension(record.height))
-    errors.push(`height must be an integer ${MIN_DIMENSION}-${MAX_DIMENSION}`);
+  if (!isValidDimension(record.width, maxDimension))
+    errors.push(`width must be an integer ${MIN_DIMENSION}-${maxDimension}`);
+  if (!isValidDimension(record.height, maxDimension))
+    errors.push(`height must be an integer ${MIN_DIMENSION}-${maxDimension}`);
   return errors;
 }
 
@@ -233,6 +237,7 @@ function build(
   record: Record<string, unknown>,
   frames: PixelFrame[],
   plays: number,
+  sheet?: SheetMetadata,
 ): PixelDocument {
   return {
     format: PIXEL_DOCUMENT_FORMAT,
@@ -243,6 +248,7 @@ function build(
     height: record.height as number,
     plays,
     frames: Object.freeze(frames),
+    ...(sheet ? { sheet } : {}),
   };
 }
 
@@ -256,9 +262,10 @@ export function validatePixelDocument(input: unknown): ValidationResult {
       ok: false,
       errors: [`version must be ${LEGACY_PIXEL_DOCUMENT_VERSION} or ${PIXEL_DOCUMENT_VERSION}`],
     };
-  const errors = identityErrors(input, legacy ? LEGACY_KEYS : DOCUMENT_KEYS);
-  const { width, height } = input;
-  const sized = isValidDimension(width) && isValidDimension(height);
+  const { width, height, sheet } = input;
+  const maxDimension = !legacy && sheet !== undefined ? MAX_EDITABLE_SHEET_SIDE : MAX_DIMENSION;
+  const errors = identityErrors(input, legacy ? LEGACY_KEYS : DOCUMENT_KEYS, maxDimension);
+  const sized = isValidDimension(width, maxDimension) && isValidDimension(height, maxDimension);
   if (legacy) {
     errors.push(...pixelErrors(input.pixels, sized ? width * height : null, 'pixels'));
     if (errors.length > 0) return { ok: false, errors };
@@ -270,9 +277,19 @@ export function validatePixelDocument(input: unknown): ValidationResult {
     errors.push(`plays must be an integer 0-${MAX_PLAYS}`);
   errors.push(...paletteErrors(input.palette));
   if (errors.length > 0 || !sized) return { ok: false, errors };
+  let metadata: SheetMetadata | undefined;
+  if (sheet !== undefined) {
+    if (!Array.isArray(input.frames) || input.frames.length !== 1)
+      return { ok: false, errors: ['A spritesheet must contain exactly one bitmap.'] };
+    try {
+      metadata = readSheetMetadata(sheet, width, height);
+    } catch (error) {
+      return { ok: false, errors: [error instanceof Error ? error.message : String(error)] };
+    }
+  }
   const result = frameErrors(input, width, height);
   if ('errors' in result) return { ok: false, errors: result.errors };
-  return { ok: true, document: build(input, result.frames, plays as number) };
+  return { ok: true, document: build(input, result.frames, plays as number, metadata) };
 }
 
 export function assertPixelDocument(input: unknown): PixelDocument {
@@ -308,6 +325,8 @@ export function toStoredDocument(document: PixelDocument): Record<string, unknow
   for (const frame of valid.frames)
     for (const pixel of frame.pixels)
       if (pixel && !palette.has(pixel)) palette.set(pixel, palette.size + 1);
+  if (palette.size > MAX_PALETTE)
+    throw new PixelDocumentError([`the editable format supports at most ${MAX_PALETTE} colors`]);
   const digits = paletteDigits(palette.size);
   const frames = valid.frames.map((frame) => {
     const rows: string[] = [];
@@ -331,6 +350,7 @@ export function toStoredDocument(document: PixelDocument): Record<string, unknow
     plays: valid.plays,
     palette: [...palette.keys()],
     frames,
+    ...(valid.sheet ? { sheet: valid.sheet } : {}),
   };
 }
 
