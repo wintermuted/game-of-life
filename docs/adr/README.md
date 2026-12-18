@@ -1,15 +1,22 @@
 # Architecture decision records
 
+This repository records significant architecture decisions following the
+[wintermuted ADR standard](https://github.com/wintermuted/corpo/blob/main/adr/STANDARD.md).
+Start new records from its
+[template](https://github.com/wintermuted/corpo/blob/main/adr/template.md) and
+add them to this index in the same pull request.
+
 These records explain hosted-development decisions. They do not authorize live
 operations or imply that a proposed mechanism is implemented.
 The [rollout plan](../plans/hosted-development-rollout.md) owns sequencing,
 evidence and remaining work; linked runbooks own actual operation contracts.
 
-| Record                                                                                          | Status                                                                 |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [0001: Resource and trust boundaries](0001-hosted-development-resource-and-trust-boundaries.md) | Accepted existing architecture                                         |
-| [0002: CI-only lifecycle and approvals](0002-ci-only-hosted-lifecycle-and-approval-gates.md)    | Accepted direction; database source added, hosted execution unverified |
-| [0003: Credential custody and recovery](0003-hosted-credential-custody-and-recovery.md)         | Accepted custody model; provider issuance handoff proposed             |
+| ADR                                                              | Title                                            | Status   | Status note                                                            |
+| ---------------------------------------------------------------- | ------------------------------------------------ | -------- | ---------------------------------------------------------------------- |
+| [0001](0001-hosted-development-resource-and-trust-boundaries.md) | Hosted-development resource and trust boundaries | Accepted | Accepted existing architecture                                         |
+| [0002](0002-ci-only-hosted-lifecycle-and-approval-gates.md)      | CI-only hosted lifecycle and approval gates      | Accepted | Accepted direction; database source added, hosted execution unverified |
+| [0003](0003-hosted-credential-custody-and-recovery.md)           | Hosted credential custody and recovery           | Accepted | Accepted custody model; provider issuance handoff proposed             |
+| [0004](0004-record-architecture-decisions.md)                    | Record architecture decisions                    | Accepted |                                                                        |
 
 For changes, distinguish an established decision from its implementation and
 live evidence. Record alternatives and consequences; supersede a decision

@@ -1,11 +1,13 @@
-# ADR 0002: CI-only hosted lifecycle and approval gates
+# 0002: CI-only hosted lifecycle and approval gates
 
-## Status
-
-Accepted operating direction. Infrastructure plan/apply and consumer release
-paths exist. Guarded hosted database lifecycle source now exists, with hosted
-execution unverified. Coordinated enrollment and complete acceptance/evidence
-automation remain proposed.
+- Status: Accepted
+- Date: 2026-12-10
+- Supersedes: None
+- Superseded by: None
+- Status note: Accepted operating direction. Infrastructure plan/apply and consumer release
+  paths exist. Guarded hosted database lifecycle source now exists, with hosted
+  execution unverified. Coordinated enrollment and complete acceptance/evidence
+  automation remain proposed.
 
 ## Context
 
@@ -41,6 +43,16 @@ is valid approval: do not claim independent review when none exists or require
 an unavailable independent reviewer. Workflow-side source/target checks remain
 mandatory regardless of environment features.
 
+## Alternatives considered
+
+- Manual SQL/CLI runbook as the main path: conflicts with the confirmed CI-only
+  operating model and weakens repeatability.
+- Monolithic apply/bootstrap/enroll/deploy job: mixes credentials, approvals and
+  failure recovery boundaries.
+- Checkbox-only or stale evidence as proof: insufficient for target/source-bound
+  readiness; document unavoidable attestations rather than inventing guarantees.
+- Mandatory independent reviewer: not selected for the sole-owner setup.
+
 ## Consequences
 
 Missing CI stages must be implemented and reviewed before requesting credentials
@@ -50,16 +62,6 @@ The canonical plan lists cohesive implementation PRs and completion evidence so
 another successful infrastructure run cannot be mistaken for app readiness.
 Partially completed operations require reconciliation and reviewed repair;
 schema rollback is not an automatic release rollback.
-
-## Alternatives
-
-- Manual SQL/CLI runbook as the main path: conflicts with the confirmed CI-only
-  operating model and weakens repeatability.
-- Monolithic apply/bootstrap/enroll/deploy job: mixes credentials, approvals and
-  failure recovery boundaries.
-- Checkbox-only or stale evidence as proof: insufficient for target/source-bound
-  readiness; document unavoidable attestations rather than inventing guarantees.
-- Mandatory independent reviewer: not selected for the sole-owner setup.
 
 ## Implementation and evidence
 
