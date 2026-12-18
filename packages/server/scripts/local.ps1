@@ -25,7 +25,7 @@ $revision = '127334fb9ab51b0419814d023583cfe99607ab5f'
 function Run-Compose {
     $overlay = @()
     if ($Action -eq 'verify') { $overlay += @('-f', (Join-Path $server 'compose.identity.verify.yaml')) }
-    if ($Ci) { $overlay += @('-f', (Join-Path $server 'compose.identity.ci.yaml')) }
+    if ($script:linuxHost) { $overlay += @('-f', (Join-Path $server 'compose.identity.linux.yaml')) }
     & docker compose --progress quiet --project-directory $script:source --env-file (Join-Path $script:source '.env') -p $script:run.project -f (Join-Path $script:source 'compose.yaml') -f (Join-Path $script:source 'compose.examples.yaml') -f (Join-Path $server 'compose.identity.yaml') @overlay @args
     if ($LASTEXITCODE -ne 0) { throw 'Task-owned Compose operation failed.' }
 }
@@ -104,7 +104,8 @@ try {
         & (Join-Path $source 'scripts\setup.ps1')
     }
     if ($Action -in @('setup','verify')) {
-        if ($Ci) {
+        # Docker creates missing bind sources as root on Linux; create them as the host user.
+        if ($Ci -or $IsLinux) {
             foreach ($directory in @('identity\tls','identity\clients')) {
                 New-Item -ItemType Directory -Force (Join-Path $state $directory) | Out-Null
             }
@@ -120,6 +121,14 @@ try {
         New-Item -ItemType Directory -Force $enrollment | Out-Null
         if ($SharedDeletion) { [IO.File]::WriteAllText((Join-Path $enrollment 'apps.json'), '[]') }
     }
+    $linuxHost = $false
+    if ($Action -in @('start','stop','verify')) {
+        $engine = & docker info --format '{{.OperatingSystem}}' 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
+        # Docker Desktop (Windows, macOS or Linux) routes host.docker.internal and maps
+        # bind-mount ownership itself; a plain Linux engine needs the Linux overlay.
+        $linuxHost = $Ci -or ($IsLinux -and "$engine" -notmatch 'Docker Desktop')
+    }
     $values = @{
         BFF_SOURCE = $server; BFF_STATE = Join-Path $state 'bff'
         LOCAL_STATE = Join-Path $state 'identity'
@@ -127,6 +136,9 @@ try {
         APP_A_PORT = [string]$run.ports[2]; APP_B_PORT = [string]$run.ports[3]
         LIFE_STATE = $state; LIFE_PROJECT = $run.project
         LIFE_CI = $(if ($Ci) { '1' } else { '' })
+        LIFE_LINUX_HOST = $(if ($linuxHost) { '1' } else { '' })
+        LOCAL_UID = $(if ($linuxHost -and -not $env:LOCAL_UID) { [string](& id -u) } else { $env:LOCAL_UID })
+        LOCAL_GID = $(if ($linuxHost -and -not $env:LOCAL_GID) { [string](& id -g) } else { $env:LOCAL_GID })
         LIFE_PROVIDER_PATCHED = $(if ($ProviderPatch) { '1' } else { '' })
         LOCAL_UI_ORIGIN = $(if ($UiPort) { "http://host.docker.internal:$UiPort" } else { '' })
         LOCAL_SESSION_RENEWAL = '1'
@@ -141,8 +153,6 @@ try {
     }
     if ($Action -eq 'setup') { Write-Host "Configured isolated project $($run.project)." }
     if ($Action -in @('start','verify')) {
-        & docker info *> $null
-        if ($LASTEXITCODE -ne 0) { throw 'Docker engine unavailable.' }
         $composeReady = $true
         Run-Compose run --rm --no-deps --build tls-setup
         Run-Compose up -d --build --wait --wait-timeout 240 identity
@@ -190,7 +200,7 @@ try {
                 $archive = Join-Path $state 'provider.tar.gz'
                 if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
             }
-            Write-Host "Sanitized verification evidence: $state\evidence"
+            Write-Host "Sanitized verification evidence: $(Join-Path $state 'evidence')"
         }
     } finally {
         foreach ($name in $old.Keys) { [Environment]::SetEnvironmentVariable($name, $old[$name], 'Process') }

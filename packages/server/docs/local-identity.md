@@ -297,11 +297,14 @@ access tokens and transaction material remain server-side. ID tokens are
 verified for identity and discarded, never used as business access tokens.
 There is no refresh grant or `offline_access`.
 
-## PowerShell commands from this repository's worktree root
+## Commands from this repository's worktree root
 
 Docker's Linux engine and terminal `wintermuted` GitHub credentials are required.
 Each command is one line. Setup generates a GUID Compose project, four free loopback ports,
 separate application database credentials and ignored state.
+
+The examples use PowerShell on Windows. On Linux and macOS, see
+[Linux and macOS](#linux-and-macos) for the equivalent commands.
 
 ```powershell
 & ".\packages\server\scripts\local.ps1" setup
@@ -371,6 +374,50 @@ are outside the allowlist, including extensionless database password files.
 Stop the dev terminal when finished. `start` without `-UiPort` restores the
 diagnostic-only mode. `/diagnostic` remains available with the UI enabled.
 
+### Linux and macOS
+
+`local.ps1` runs on PowerShell 7 (`pwsh`) on every platform. Install
+[PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell),
+Docker (Docker Desktop, or Docker Engine with the Compose plugin on Linux), the
+GitHub CLI signed in as `wintermuted`, Node and `tar`. Then use the
+`local.sh` wrapper, which passes its arguments to `local.ps1` unchanged:
+
+```bash
+./packages/server/scripts/local.sh setup
+./packages/server/scripts/local.sh start
+./packages/server/scripts/local.sh stop
+./packages/server/scripts/local.sh verify
+```
+
+For the actual application, run Vite in one terminal and `start` in another:
+
+```bash
+VITE_LOCAL_IDENTITY=1 VITE_BASE_URL=/ npx --no-install vite --config packages/app/vite.config.mts packages/app --host 0.0.0.0 --port 32100 --strictPort
+```
+
+```bash
+./packages/server/scripts/local.sh start -UiPort 32100
+```
+
+Pass `-StateDirectory` an absolute path such as `"$HOME/life-identity-b"`.
+
+The script checks which engine `docker info` reports:
+
+- **Docker Desktop** (macOS, Windows or Linux) resolves `host.docker.internal`
+  and maps bind-mount ownership itself, so nothing changes.
+- **Docker Engine on Linux** gets `compose.identity.linux.yaml` for `start`,
+  `stop` and `verify`. It routes `host.docker.internal` to the host gateway so
+  the BFFs can reach Vite, and runs certificate/client provisioning and both
+  BFFs as your UID/GID (from `id -u`/`id -g`, or `LOCAL_UID`/`LOCAL_GID` if
+  set), so owner-only secrets and keys stay readable and removable by you.
+  `setup` and `verify` pre-create the provider's `tls` and `clients` mounts so
+  Docker does not create them as root.
+
+On Linux Engine, a host firewall (for example `ufw`) must allow the Docker
+bridge to reach the Vite port; it still must not be exposed publicly. Rootless
+Docker and other engines (Podman, Colima) are untested: their UID mapping
+differs and they may need the overlay's settings adjusted.
+
 Sign-in returns to `/` (the only permitted return path), where the user menu
 reflects the session. The Account page offers sign-in, session recheck and
 logout. State refreshes on startup, browser focus/visibility and manual recheck;
@@ -438,9 +485,10 @@ workflow fails explicitly if it is missing; the default repository
 terminal credential. Fork PRs cannot receive the secret: run them from a trusted
 maintainer branch after reviewing the code, never via `pull_request_target`.
 
-CI uses `-Ci` only with disposable verification, applying
-`compose.identity.ci.yaml` for Linux host-to-Vite access. Local Docker Desktop
-resolution and persistent manual environments are unchanged. CI pre-creates
+CI uses `-Ci` only with disposable verification on Ubuntu runners. Like any
+Linux Docker Engine host, it applies `compose.identity.linux.yaml` for
+host-to-Vite access (`-Ci` forces it). Docker Desktop resolution and file
+ownership are unchanged. CI pre-creates
 its provider bind mounts and runs certificate/client provisioning and both
 BFFs as the runner's non-root UID/GID, preserving owner-only client-secret
 and private-key permissions and cleanup without privileged deletion.
