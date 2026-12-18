@@ -20,6 +20,22 @@ Import through each package's public entry point (`@game-of-life/<name>`), never
 UI umbrella or deep path. Libraries must not import app; UI packages must not import
 API. App owns preference persistence and translation initialization.
 
+## Architecture Decision Records
+
+This repository records significant architecture decisions as ADRs in `docs/adr/`, following the [wintermuted ADR standard](https://github.com/wintermuted/corpo/blob/main/adr/STANDARD.md).
+
+- Before making an architectural change, read `docs/adr/README.md` and the relevant ADRs. Follow decisions with status `Accepted`. If a change would contradict an accepted ADR, say so and propose a superseding ADR instead of silently diverging.
+- Propose a new ADR, in the same pull request as the change, when the change:
+  - introduces a new runtime, infrastructure or hosting choice;
+  - changes the data ownership or persistence model;
+  - changes authentication, authorization or trust boundaries;
+  - changes package or module boundaries;
+  - adopts or removes a significant dependency or framework;
+  - is otherwise expensive to reverse.
+- Routine refactors, bug fixes, dependency version bumps and per-feature plans do not need an ADR.
+- To write an ADR, copy the [ADR template](https://github.com/wintermuted/corpo/blob/main/adr/template.md) to `docs/adr/NNNN-kebab-case-title.md` using the next unused four-digit number, set `Status: Proposed`, and add it to the index in `docs/adr/README.md`.
+- Do not rewrite accepted ADRs. To change direction, add a new ADR that supersedes the old one, and update the old ADR's `Status`, `Date` and `Superseded by` metadata and the index.
+
 ## Conventions
 
 - Prefer pure functions; never mutate inputs (grids, rules, records).
