@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { PixelDocument } from '../domain';
+import { useCallback, useEffect, useState } from 'react';
+import { PixelFrame } from '../domain';
 
 export interface Playback {
   playing: boolean;
@@ -10,10 +10,11 @@ export interface Playback {
 
 // Steps through the frames using each frame's delay. Preview-only: it loops forever and
 // never changes the artwork or the editor's active frame.
-export default function usePlayback(document: PixelDocument, start: number): Playback {
+export default function usePlayback(frames: readonly PixelFrame[], start: number): Playback {
   const [playing, setPlaying] = useState(false);
   const [frame, setFrame] = useState(start);
-  const count = document.frames.length;
+  const count = frames.length;
+  const stop = useCallback(() => setPlaying(false), []);
 
   useEffect(() => {
     if (count < 2) setPlaying(false);
@@ -25,15 +26,15 @@ export default function usePlayback(document: PixelDocument, start: number): Pla
     const current = Math.min(frame, count - 1);
     const timer = setTimeout(
       () => setFrame((current + 1) % count),
-      Math.max(20, document.frames[current].delayMs),
+      Math.max(20, frames[current].delayMs),
     );
     return () => clearTimeout(timer);
-  }, [playing, frame, count, document]);
+  }, [playing, frame, count, frames]);
 
   return {
     playing,
-    frame: Math.min(frame, count - 1),
+    frame: Math.max(0, Math.min(frame, count - 1)),
     toggle: () => setPlaying((value) => !value),
-    stop: () => setPlaying(false),
+    stop,
   };
 }

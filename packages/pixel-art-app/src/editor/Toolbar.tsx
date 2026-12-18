@@ -1,6 +1,6 @@
 import { Button, NumberStepper, ToggleGroup } from '@wintermuted/ui-react';
 import { Eraser, Minus, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
-import { MAX_ZOOM, MIN_ZOOM, PixelEditor, PixelTool } from './usePixelEditor';
+import { MIN_ZOOM, PixelEditor, PixelTool } from './usePixelEditor';
 
 interface Props {
   editor: PixelEditor;
@@ -42,7 +42,7 @@ export default function Toolbar({ editor }: Props): React.JSX.Element {
         label="Zoom"
         value={editor.zoom}
         min={MIN_ZOOM}
-        max={MAX_ZOOM}
+        max={editor.maxZoom}
         step={1}
         onChange={editor.setZoom}
         decreaseLabel="Zoom out (-)"

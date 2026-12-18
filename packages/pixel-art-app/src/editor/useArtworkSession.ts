@@ -3,16 +3,19 @@ import {
   MAX_NAME_LENGTH,
   PixelDocument,
   PngScale,
+  assertPixelDocument,
   createPixelDocument,
   documentGifFrames,
   encodeGif,
   encodePng,
+  frameImage,
   gifFileName,
   parsePixelDocument,
   pngFileName,
   serializePixelDocument,
   withIdentity,
 } from '../domain';
+import { SheetAnimation, makeSheetGrid, sheetAnimationFrames } from '../domain/spritesheet';
 import { downloadBlob, jsonFileName, newDocumentId } from '../storage/files';
 import { LibraryListing } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
@@ -46,12 +49,13 @@ export interface ArtworkSession {
   discardDraft: (id: string) => Promise<void>;
   createNew: (name: string, width: number, height: number) => void;
   importJson: (text: string) => void;
+  importArtwork: (artwork: Omit<PixelDocument, 'id'>) => boolean;
   openExample: (example: PixelDocument) => void;
   exportJson: () => void;
   // Exports one frame (the first by default).
   exportPng: (scale: PngScale, frameIndex?: number) => void;
   // Exports every frame with its own delay and the artwork's play count.
-  exportGif: (scale: PngScale) => void;
+  exportGif: (scale: PngScale, animation?: SheetAnimation) => void;
 }
 
 export default function useArtworkSession(
@@ -285,22 +289,29 @@ export default function useArtworkSession(
     [guard, load],
   );
 
+  const importArtwork = useCallback(
+    (artwork: Omit<PixelDocument, 'id'>): boolean => {
+      if (!guard()) return false;
+      const imported = assertPixelDocument({ ...artwork, id: newDocumentId() });
+      load(imported, { saved: false });
+      setRevision(null);
+      setConflict(false);
+      setError(null);
+      setNotice(`Imported "${imported.name}" as a new artwork. Save to keep it.`);
+      return true;
+    },
+    [guard, load],
+  );
+
   const importJson = useCallback(
-    (text: string) => {
+    (text: string): void => {
       try {
-        const parsed = parsePixelDocument(text);
-        if (!guard()) return;
-        // Imports always become a new artwork so they never overwrite an existing one.
-        const imported = withIdentity(parsed, newDocumentId());
-        load(imported, { saved: false });
-        setRevision(null);
-        setError(null);
-        setNotice(`Imported "${imported.name}" as a new artwork. Save to keep it.`);
+        importArtwork(parsePixelDocument(text));
       } catch (cause) {
         setError(`Import failed: ${cause instanceof Error ? cause.message : String(cause)}`);
       }
     },
-    [guard, load],
+    [importArtwork],
   );
 
   const openExample = useCallback(
@@ -318,28 +329,47 @@ export default function useArtworkSession(
 
   const exportJson = useCallback(() => {
     const target = documentRef.current;
-    downloadBlob(
-      new Blob([serializePixelDocument(target)], { type: 'application/json' }),
-      jsonFileName(target.name),
-    );
+    try {
+      downloadBlob(
+        new Blob([serializePixelDocument(target)], { type: 'application/json' }),
+        jsonFileName(target.name),
+      );
+    } catch (cause) {
+      setError(`JSON export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
   }, []);
 
   const exportPng = useCallback((scale: PngScale, frameIndex = 0) => {
     const target: PixelDocument = documentRef.current;
-    const bytes = encodePng(target, scale, frameIndex);
-    downloadBlob(
-      new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }),
-      pngFileName(target, scale),
-    );
+    try {
+      const bytes = encodePng(target, scale, frameIndex);
+      downloadBlob(
+        new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }),
+        pngFileName(target, scale),
+      );
+    } catch (cause) {
+      setError(`PNG export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
   }, []);
 
-  const exportGif = useCallback((scale: PngScale) => {
+  const exportGif = useCallback((scale: PngScale, animation?: SheetAnimation) => {
     const target = documentRef.current;
     try {
-      const bytes = encodeGif(documentGifFrames(target), { scale, plays: target.plays });
+      if (target.sheet && !animation) throw new Error('Choose a sheet animation to export.');
+      const grid = target.sheet && makeSheetGrid(target.width, target.height, target.sheet.grid);
+      const frames =
+        grid && animation
+          ? sheetAnimationFrames(frameImage(target), grid, animation).map(
+              ({ pixels, delayMs }) => ({
+                image: { width: grid.width, height: grid.height, pixels },
+                delayMs,
+              }),
+            )
+          : documentGifFrames(target);
+      const bytes = encodeGif(frames, { scale, plays: animation?.plays ?? target.plays });
       downloadBlob(
         new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' }),
-        gifFileName(target.name, scale),
+        gifFileName(animation ? `${target.name} ${animation.name}` : target.name, scale),
       );
     } catch (cause) {
       setError(`GIF export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
@@ -374,6 +404,7 @@ export default function useArtworkSession(
     discardDraft,
     createNew,
     importJson,
+    importArtwork,
     openExample,
     exportJson,
     exportPng,

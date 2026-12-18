@@ -14,6 +14,12 @@ export interface PixelPoint {
   y: number;
 }
 
+export type PixelDrag = (
+  start: PixelPoint,
+  end: PixelPoint | null,
+  phase: 'move' | 'end' | 'cancel',
+) => void;
+
 interface Props {
   image: PixelImage;
   // Drawn faintly behind transparent pixels (onion skin); never part of the artwork.
@@ -26,6 +32,8 @@ interface Props {
   onStrokePaint: (points: PixelPoint[]) => void;
   onStrokeEnd: () => void;
   onCursorChange: (point: PixelPoint) => void;
+  onPickPixel?: (point: PixelPoint) => void;
+  onDragPixels?: PixelDrag;
 }
 
 const ONION_ALPHA = 0.3;
@@ -45,9 +53,18 @@ export default function PixelCanvas({
   onStrokePaint,
   onStrokeEnd,
   onCursorChange,
+  onPickPixel,
+  onDragPixels,
 }: Props): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lastCellRef = useRef<CellIndex | null>(null);
+  const selectionRef = useRef<{
+    id: number;
+    start: PixelPoint;
+    clientX: number;
+    clientY: number;
+    moved: boolean;
+  } | null>(null);
   const width = image.width * zoom;
   const height = image.height * zoom;
   const layout = useMemo(() => getPixelLayout(zoom, view.gridLines), [zoom, view.gridLines]);
@@ -106,6 +123,13 @@ export default function PixelCanvas({
     };
   }
 
+  function selectionPixel(event: React.PointerEvent<HTMLCanvasElement>): PixelPoint | null {
+    const { column, row } = strokeCell(event);
+    return column >= 0 && column < image.width && row >= 0 && row < image.height
+      ? { x: column, y: row }
+      : null;
+  }
+
   function paintTo(cell: CellIndex): void {
     const from = lastCellRef.current ?? cell;
     lastCellRef.current = cell;
@@ -127,6 +151,21 @@ export default function PixelCanvas({
 
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) return;
+    if (onPickPixel) {
+      const start = selectionPixel(event);
+      if (!start || selectionRef.current) return;
+      event.preventDefault();
+      event.currentTarget.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      selectionRef.current = {
+        id: event.pointerId,
+        start,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        moved: false,
+      };
+      return;
+    }
     event.preventDefault();
     event.currentTarget.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -137,7 +176,29 @@ export default function PixelCanvas({
     if (hovered) onCursorChange(hovered);
   };
 
+  function updateSelection(
+    event: React.PointerEvent<HTMLCanvasElement>,
+    phase: 'move' | 'end' | 'cancel',
+  ): void {
+    const gesture = selectionRef.current;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    if (phase !== 'move') selectionRef.current = null;
+    const end = phase === 'cancel' ? null : selectionPixel(event);
+    gesture.moved ||=
+      Math.hypot(event.clientX - gesture.clientX, event.clientY - gesture.clientY) >= 4;
+    if (gesture.moved || phase === 'cancel') {
+      onDragPixels?.(gesture.start, end, phase);
+    } else if (phase === 'end' && end) {
+      onCursorChange(end);
+      onPickPixel?.(end);
+    }
+  }
+
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (selectionRef.current) {
+      updateSelection(event, 'move');
+      return;
+    }
     if (lastCellRef.current) {
       const samples = event.nativeEvent.getCoalescedEvents?.() ?? [];
       for (const sample of samples.length > 0 ? samples : [event]) paintTo(strokeCell(sample));
@@ -156,9 +217,18 @@ export default function PixelCanvas({
       data-testid="pixel-canvas"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={finish}
-      onPointerCancel={finish}
-      onLostPointerCapture={finish}
+      onPointerUp={(event) => {
+        updateSelection(event, 'end');
+        finish();
+      }}
+      onPointerCancel={(event) => {
+        updateSelection(event, 'cancel');
+        finish();
+      }}
+      onLostPointerCapture={(event) => {
+        updateSelection(event, 'cancel');
+        finish();
+      }}
       onContextMenu={(event) => event.preventDefault()}
     />
   );

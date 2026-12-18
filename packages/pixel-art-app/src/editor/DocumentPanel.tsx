@@ -6,6 +6,7 @@ import {
   CardBody,
   CardHeader,
   CardTitle,
+  Dialog,
   FieldGroup,
   Input,
   Select,
@@ -14,6 +15,7 @@ import {
 import { Braces, Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
 import { MAX_NAME_LENGTH, PNG_SCALES, PngScale } from '../domain';
 import { readTextFile } from '../storage/files';
+import SpritesheetImport from './SpritesheetImport';
 import { ArtworkSession } from './useArtworkSession';
 import { PixelEditor } from './usePixelEditor';
 
@@ -35,6 +37,7 @@ export default function DocumentPanel({
   const [name, setName] = useState(document.name);
   const [nameError, setNameError] = useState<string | undefined>();
   const [scale, setScale] = useState<PngScale>(4);
+  const [importMode, setImportMode] = useState<'choose' | 'png' | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -86,16 +89,14 @@ export default function DocumentPanel({
           <Button variant="secondary" size="sm" icon={<FilePlus size={16} />} onClick={onNew}>
             New
           </Button>
-          <Tooltip text="Open a .pixel.json file as a new artwork">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<FileUp size={16} />}
-              onClick={() => fileInput.current?.click()}
-            >
-              Import
-            </Button>
-          </Tooltip>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<FileUp size={16} />}
+            onClick={() => setImportMode('choose')}
+          >
+            Import
+          </Button>
           <input
             ref={fileInput}
             type="file"
@@ -117,45 +118,87 @@ export default function DocumentPanel({
             }}
           />
         </div>
-        <hr className="wm-separator" />
-        <FieldGroup label="Export size" htmlFor="png-scale">
-          <Select
-            id="png-scale"
-            value={String(scale)}
-            onChange={(event) => setScale(Number(event.target.value) as PngScale)}
+        {importMode && (
+          <Dialog
+            open
+            className={importMode === 'png' ? 'sheet-import-dialog' : undefined}
+            title={importMode === 'choose' ? 'Import artwork' : 'Import PNG spritesheet'}
+            onClose={() => setImportMode(null)}
           >
-            {PNG_SCALES.map((option) => (
-              <option key={option} value={option}>
-                {option}× · {document.width * option}×{document.height * option} px
-              </option>
-            ))}
-          </Select>
-        </FieldGroup>
+            {importMode === 'choose' ? (
+              <div className="pixel-actions">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setImportMode(null);
+                    fileInput.current?.click();
+                  }}
+                >
+                  Pixel art JSON
+                </Button>
+                <Button variant="secondary" onClick={() => setImportMode('png')}>
+                  PNG spritesheet
+                </Button>
+              </div>
+            ) : (
+              <SpritesheetImport
+                onImport={session.importArtwork}
+                onClose={() => setImportMode(null)}
+              />
+            )}
+          </Dialog>
+        )}
+        <hr className="wm-separator" />
+        {!document.sheet && (
+          <FieldGroup label="Export size" htmlFor="png-scale">
+            <Select
+              id="png-scale"
+              value={String(scale)}
+              onChange={(event) => setScale(Number(event.target.value) as PngScale)}
+            >
+              {PNG_SCALES.map((option) => (
+                <option key={option} value={option}>
+                  {option}× · {document.width * option}×{document.height * option} px
+                </option>
+              ))}
+            </Select>
+          </FieldGroup>
+        )}
         <div className="pixel-actions" role="group" aria-label="Export">
-          <Tooltip text={animated ? `PNG of frame ${editor.frameIndex + 1}` : 'Transparent PNG'}>
+          <Tooltip
+            text={
+              document.sheet
+                ? 'Whole sheet at its original size'
+                : animated
+                  ? `PNG of frame ${editor.frameIndex + 1}`
+                  : 'Transparent PNG'
+            }
+          >
             <Button
               variant="secondary"
               size="sm"
               icon={<Download size={16} />}
-              aria-label="Export PNG"
-              onClick={() => session.exportPng(scale, editor.frameIndex)}
+              aria-label={document.sheet ? 'Export spritesheet PNG' : 'Export PNG'}
+              onClick={() => session.exportPng(document.sheet ? 1 : scale, editor.frameIndex)}
             >
-              PNG
+              {document.sheet ? 'Sheet PNG' : 'PNG'}
             </Button>
           </Tooltip>
-          <Tooltip
-            text={animated ? `Animated GIF of all ${document.frames.length} frames` : 'GIF image'}
-          >
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Film size={16} />}
-              aria-label="Export GIF"
-              onClick={() => session.exportGif(scale)}
+          {!document.sheet && (
+            <Tooltip
+              text={animated ? `Animated GIF of all ${document.frames.length} frames` : 'GIF image'}
             >
-              GIF
-            </Button>
-          </Tooltip>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Film size={16} />}
+                aria-label="Export GIF"
+                onClick={() => session.exportGif(scale)}
+              >
+                GIF
+              </Button>
+            </Tooltip>
+          )}
           <Tooltip text="Editable .pixel.json file">
             <Button
               variant="ghost"

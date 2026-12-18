@@ -57,11 +57,49 @@ npm run dev:pixel-art          # http://localhost:3100
 
 #### Example credits
 
-The animated sprites are CC0 (public domain); credit is appreciated, not required.
+Open **Asset credits** in the editor header to see the creator, source, and license
+for each imported animation. The animated sprites are CC0 (public domain).
 
 - Knight and slime: [Cryptkin Free](https://opengameart.org/content/cryptkin-free-animated-16x16-knight-and-slime)
   by [callmenath](https://callmenath.itch.io).
 - Elliot: [Elliot RPG](https://opengameart.org/content/elliot-rpg) by software_atelier.
+
+### Import a spritesheet
+
+1. Choose **Artwork → Import → PNG spritesheet**. Pick a local static PNG, or
+   use **Or try a sample** to preview a bundled JRPG sheet with its grid and
+   frame range already set. Bundle credits and CC0 licenses are in **Asset credits**.
+2. Set the frame width and height, and adjust **Margins and spacing** if the
+   sheet needs them. The grid skips incomplete edge cells without cropping the PNG.
+3. Click or tap the first and last frames of one animation on the full sheet,
+   or enter their cell numbers. The sheet stays in view while the settings
+   scroll, and the selected range is highlighted. Cells are numbered left to
+   right, then top to bottom, including empty cells. Set the frame delay and
+   plays, then choose **Import frames** to open the selection as new artwork, or
+   **Edit sheet** to open the entire PNG with that selection as its first animation.
+
+The source PNG stays local. Imports support files up to 8 MB, at most 4,096 pixels
+per side and 4,194,304 pixels in total. Selected frames must meet the existing
+artwork frame and pixel limits. If selected pixels have partial transparency,
+confirm conversion to either fully transparent (below 50% opacity) or fully
+opaque. Packed atlases are not supported.
+
+### Edit and save a spritesheet
+
+**Edit sheet** supports sheets up to 512 × 512 pixels. It keeps all pixels in
+their original positions, including margins, spacing and pixels outside the grid.
+Use the main canvas to draw or erase normally. In **Sheet animations**, choose
+**Add animation** or **Edit animation** to drag across a range, tap its two ends,
+or enter its first and last cell numbers. When editing an existing animation,
+drag its highlighted range to move it without changing its length. Give each animation a distinct
+name and timing, then choose **Save animation**. The preview plays the selected
+animation without changing the sheet, and **Export GIF** exports only that range.
+
+**Save** stores the sheet and its animations in the Library. **JSON** exports a
+reopenable project with the same data. **Sheet PNG** exports just the whole image
+at its original size, without selection outlines, grid lines or animation data.
+If the source uses partial transparency, confirm conversion for the entire sheet
+before opening it for editing.
 
 ### Keyboard
 
@@ -102,6 +140,11 @@ The animated sprites are CC0 (public domain); credit is appreciated, not require
   A row is a lowercase hex string with one code per pixel from the left: `0` is
   transparent and `n` is `palette[n - 1]`. Codes are 2 hex digits, or 4 when the
   palette has more than 255 colors.
+- A spritesheet adds `sheet: { grid, animations }` and stores its entire bitmap in
+  exactly one frame with dimensions up to 512 × 512. `grid` contains `width`,
+  `height`, `marginX`, `marginY`, `gapX` and `gapY`. `animations` holds up to 32
+  named ranges of complete cells, each with `name`, `first`, `last`, `delayMs` and
+  `plays`. Cell numbers are one-based in row-major order.
 - Version 1 files (a single `pixels` array of `width × height` colors or `null`,
   row-major from the top-left) still load as one frame with a 100 ms delay that
   loops forever, and are saved as version 2. Editor and agent inputs may give each

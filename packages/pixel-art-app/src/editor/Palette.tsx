@@ -31,6 +31,7 @@ export default function Palette({ color, onChange }: Props): React.JSX.Element {
     <div className="pixel-stack">
       <ToggleGroup
         label="Palette"
+        className="pixel-palette"
         appearance="swatches"
         orientation="horizontal"
         value={inPalette ? color : ''}
