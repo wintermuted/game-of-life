@@ -93,7 +93,7 @@ describe('PNG spritesheet import form', () => {
     render(<SpritesheetImport onImport={onImport} onClose={() => undefined} />);
     await user.upload(
       screen.getByLabelText('PNG spritesheet'),
-      new File(['test'], 'Complete.png', { type: 'image/png' }),
+      new File(['test'], 'Complete\u0001\u007fSheet.png', { type: 'image/png' }),
     );
     const edit = await screen.findByRole('button', { name: 'Edit sheet' });
     expect(edit).toBeDisabled();
@@ -102,7 +102,7 @@ describe('PNG spritesheet import form', () => {
     await user.click(edit);
     expect(onImport).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'Complete',
+        name: 'Complete Sheet',
         width: 33,
         height: 16,
         frames: [

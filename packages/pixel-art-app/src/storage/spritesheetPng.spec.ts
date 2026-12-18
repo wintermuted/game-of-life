@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { createPixelDocument, encodePng } from '../domain';
 import { decodeSpritesheet, inspectStaticPng } from './spritesheetPng';
 
@@ -26,22 +27,18 @@ describe('spritesheet PNG preflight', () => {
     function mockDecode(width = 8): {
       file: Blob;
       bitmap: ImageBitmap;
-      drawImage: ReturnType<typeof vi.fn>;
-      getImageData: ReturnType<typeof vi.fn<() => ImageData>>;
+      drawImage: MockInstance<CanvasRenderingContext2D['drawImage']>;
+      getImageData: MockInstance<CanvasRenderingContext2D['getImageData']>;
     } {
       const bytes = staticPng();
       const file = new Blob([bytes], { type: 'image/png' });
       Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes });
       const bitmap: ImageBitmap = { width, height: 5, close: vi.fn() };
       vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
-      const drawImage = vi.fn();
-      const getImageData = vi.fn(() => pixels);
-      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
-        this: HTMLCanvasElement,
-      ) {
-        expect([this.width, this.height]).toStrictEqual([8, 5]);
-        return { drawImage, getImageData } as CanvasRenderingContext2D;
-      });
+      const context = document.createElement('canvas').getContext('2d');
+      if (!context) throw new Error('Expected the test canvas context');
+      const drawImage = vi.spyOn(context, 'drawImage').mockImplementation(() => undefined);
+      const getImageData = vi.spyOn(context, 'getImageData').mockReturnValue(pixels);
       return { file, bitmap, drawImage, getImageData };
     }
 

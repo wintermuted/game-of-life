@@ -23,9 +23,10 @@ import {
 } from '../domain/spritesheet';
 import { decodeSpritesheet } from '../storage/spritesheetPng';
 import AssetAttribution from './AssetAttribution';
-import { SheetNumberField as NumberField, useSheetRange, wholeNumber } from './SheetFields';
+import { SheetNumberField as NumberField } from './SheetFields';
 import SpritesheetPreview from './SpritesheetPreview';
 import { SPRITESHEET_SAMPLES, SpritesheetSample } from './spritesheetSamples';
+import { useSheetRange, wholeNumber } from './useSheetRange';
 import './spritesheet.css';
 
 interface Props {
@@ -120,10 +121,11 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       setDelay(String(DEFAULT_FRAME_DELAY_MS));
       setLoop('forever');
     }
-    const name =
-      normalizeName(file.name.replace(/\.png$/i, '').replace(/[\x00-\x1f\x7f]/g, ' '))
-        .slice(0, MAX_NAME_LENGTH)
-        .trim() || 'Imported spritesheet';
+    const stem = Array.from(file.name.replace(/\.png$/i, ''), (character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127 ? ' ' : character;
+    }).join('');
+    const name = normalizeName(stem).slice(0, MAX_NAME_LENGTH).trim() || 'Imported spritesheet';
     void loadSource(name, () => decodeSpritesheet(file));
   }
 

@@ -31,10 +31,11 @@ import {
 import CanvasViewport from './CanvasViewport';
 import { PixelDrag } from './PixelCanvas';
 import PixelThumbnail from './PixelThumbnail';
-import { SheetNumberField, useSheetRange, wholeNumber } from './SheetFields';
+import { SheetNumberField } from './SheetFields';
 import SheetGridOverlay from './SheetGridOverlay';
 import { PixelEditor } from './usePixelEditor';
 import usePlayback from './usePlayback';
+import { useSheetRange, wholeNumber } from './useSheetRange';
 import { ViewSettings } from './view';
 
 interface Props {

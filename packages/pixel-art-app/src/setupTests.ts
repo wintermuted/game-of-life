@@ -10,6 +10,8 @@ if (
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
     putImageData: vi.fn(),
+    drawImage: vi.fn(),
+    getImageData: vi.fn(),
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 0,
