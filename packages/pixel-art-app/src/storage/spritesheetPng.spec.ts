@@ -1,5 +1,5 @@
 import { createPixelDocument, encodePng } from '../domain';
-import { inspectStaticPng } from './spritesheetPng';
+import { decodeSpritesheet, inspectStaticPng } from './spritesheetPng';
 
 function staticPng(): ArrayBuffer {
   return Uint8Array.from(
@@ -13,6 +13,70 @@ describe('spritesheet PNG preflight', () => {
     expect(inspectStaticPng(png)).toStrictEqual({ width: 8, height: 5 });
     expect(() => inspectStaticPng(png.slice(0, -1))).toThrow('not a valid PNG');
     expect(() => inspectStaticPng(new ArrayBuffer(16))).toThrow('not a valid PNG');
+  });
+
+  describe('spritesheet PNG decoding', () => {
+    const pixels: ImageData = {
+      width: 8,
+      height: 5,
+      colorSpace: 'srgb',
+      data: new Uint8ClampedArray(8 * 5 * 4),
+    };
+
+    function mockDecode(width = 8): {
+      file: Blob;
+      bitmap: ImageBitmap;
+      drawImage: ReturnType<typeof vi.fn>;
+      getImageData: ReturnType<typeof vi.fn<() => ImageData>>;
+    } {
+      const bytes = staticPng();
+      const file = new Blob([bytes], { type: 'image/png' });
+      Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes });
+      const bitmap: ImageBitmap = { width, height: 5, close: vi.fn() };
+      vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
+      const drawImage = vi.fn();
+      const getImageData = vi.fn(() => pixels);
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+        this: HTMLCanvasElement,
+      ) {
+        expect([this.width, this.height]).toStrictEqual([8, 5]);
+        return { drawImage, getImageData } as CanvasRenderingContext2D;
+      });
+      return { file, bitmap, drawImage, getImageData };
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    test('draws the decoded bitmap, returns the full pixel readback, and closes the bitmap', async () => {
+      const { file, bitmap, drawImage, getImageData } = mockDecode();
+      expect(await decodeSpritesheet(file)).toBe(pixels);
+      expect(createImageBitmap).toHaveBeenCalledWith(file);
+      expect(drawImage).toHaveBeenCalledExactlyOnceWith(bitmap, 0, 0);
+      expect(getImageData).toHaveBeenCalledExactlyOnceWith(0, 0, 8, 5);
+      expect(bitmap.close).toHaveBeenCalledTimes(1);
+    });
+
+    test('rejects mismatched bitmap dimensions and closes the bitmap before drawing', async () => {
+      const { file, bitmap, drawImage } = mockDecode(9);
+      await expect(decodeSpritesheet(file)).rejects.toThrow(
+        'does not match its declared dimensions',
+      );
+      expect(drawImage).not.toHaveBeenCalled();
+      expect(bitmap.close).toHaveBeenCalledTimes(1);
+    });
+
+    test('closes the bitmap when canvas readback throws', async () => {
+      const { file, bitmap, getImageData } = mockDecode();
+      const error = new Error('Canvas readback failed');
+      getImageData.mockImplementation(() => {
+        throw error;
+      });
+      await expect(decodeSpritesheet(file)).rejects.toBe(error);
+      expect(bitmap.close).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('rejects animation and oversized headers before decode', () => {
