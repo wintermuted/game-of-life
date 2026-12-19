@@ -53,6 +53,7 @@ GitHub Actions deploys the app and component catalog together:
 
 - **Production:** Changes merged to `main` or `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
 - **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes.
+- **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app.
 
 The same build and deployment workflow stages both applications. App bundle and coverage
 badges are generated before staging, so Storybook assets do not affect demo size
