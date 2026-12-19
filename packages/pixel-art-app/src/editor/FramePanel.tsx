@@ -18,19 +18,29 @@ import { playOptionsFor } from './playOptions';
 import { PixelEditor } from './usePixelEditor';
 import { Playback } from './usePlayback';
 
+/** Props for {@link FramePanel}. */
 interface Props {
+  /** The editor holding the artwork whose frames the panel lists and edits. */
   editor: PixelEditor;
+  /** The animation preview, which any frame edit stops. */
   playback: Playback;
 }
 
+/** A frame action shown as an icon button in the panel header. */
 interface IconAction {
+  /** The accessible name of the button, also used as its React key. */
   label: string;
+  /** The text shown when the user hovers or focuses the button. */
   tooltip: string;
+  /** The icon shown on the button. */
   icon: React.ReactNode;
+  /** Whether the button is disabled. Defaults to `false`. */
   disabled?: boolean;
+  /** Called when the user activates the button. */
   onClick: () => void;
 }
 
+/** Shows an icon-only ghost button with a tooltip. */
 function IconButton({ label, tooltip, icon, disabled, onClick }: IconAction): React.JSX.Element {
   return (
     <Tooltip text={tooltip}>
@@ -46,6 +56,10 @@ function IconButton({ label, tooltip, icon, disabled, onClick }: IconAction): Re
   );
 }
 
+/**
+ * Shows the artwork's frames as thumbnails and lets the user select, add, duplicate, reorder and
+ * delete frames, preview the animation, toggle onion skin, and set the frame delay and play count.
+ */
 export default function FramePanel({ editor, playback }: Props): React.JSX.Element {
   const { document, frameIndex } = editor;
   const count = document.frames.length;

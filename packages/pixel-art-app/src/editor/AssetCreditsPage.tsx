@@ -21,6 +21,10 @@ const CREDIT_ENTRIES = [
   ...SPRITESHEET_SAMPLES.map(({ name: asset, credit }) => ({ asset, credit })),
 ];
 
+/**
+ * Shows the credits for every third-party animation and sample spritesheet, with a button back to
+ * the editor. Calls `onBack` when the user leaves the page, and focuses the heading when it opens.
+ */
 export default function AssetCreditsPage({ onBack }: { onBack: () => void }): React.JSX.Element {
   const heading = useRef<HTMLHeadingElement>(null);
 

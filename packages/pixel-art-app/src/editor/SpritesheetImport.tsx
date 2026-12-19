@@ -29,11 +29,15 @@ import { SPRITESHEET_SAMPLES, SpritesheetSample } from './spritesheetSamples';
 import { useSheetRange, wholeNumber } from './useSheetRange';
 import './spritesheet.css';
 
+/** Props for {@link SpritesheetImport}. */
 interface Props {
+  /** Called with the artwork to open when the user imports; returns whether it was opened. */
   onImport: (artwork: Omit<PixelDocument, 'id'>) => boolean;
+  /** Called when the user cancels, or after an import is opened. */
   onClose: () => void;
 }
 
+/** The grid field text a new import starts with: 16 × 16 px cells, no margins or gaps. */
 const INITIAL_GRID = {
   width: '16',
   height: '16',
@@ -43,13 +47,27 @@ const INITIAL_GRID = {
   gapY: '0',
 };
 
+/** Returns an error's message, or the thrown value as text. */
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-type GridResult = { grid: SheetGrid | null; error?: string };
-type SliceResult = { selection: SheetSelection | null; error?: string };
+/** The sheet grid for the current settings, or `null` with the reason it is invalid. */
+type GridResult = {
+  /** The grid, or `null` when there is no sheet or the settings are invalid. */
+  grid: SheetGrid | null;
+  /** Why the settings are invalid; left out when they are valid or there is no sheet. */
+  error?: string;
+};
+/** The frames in the selected cell range, or `null` with the reason it is invalid. */
+type SliceResult = {
+  /** The selected frames, or `null` when there is no grid or the range is invalid. */
+  selection: SheetSelection | null;
+  /** Why the range is invalid; left out when it is valid or there is no grid. */
+  error?: string;
+};
 
+/** Lets the user load a PNG spritesheet or sample, pick a range of cells and import it. */
 export default function SpritesheetImport({ onImport, onClose }: Props): React.JSX.Element {
   const [settings, setSettings] = useState(INITIAL_GRID);
   const range = useSheetRange();

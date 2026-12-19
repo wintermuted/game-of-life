@@ -19,13 +19,22 @@ import SpritesheetImport from './SpritesheetImport';
 import { ArtworkSession } from './useArtworkSession';
 import { PixelEditor } from './usePixelEditor';
 
+/** Props for {@link DocumentPanel}. */
 interface Props {
+  /** The editor holding the open artwork. */
   editor: PixelEditor;
+  /** The session that saves, imports and exports the open artwork. */
   session: ArtworkSession;
+  /** The name of the place artwork is saved to, shown in the Save button's tooltip. */
   storeLabel: string;
+  /** Called when the user asks to create a new artwork. */
   onNew: () => void;
 }
 
+/**
+ * Shows the open artwork's name, size and save state, and lets the user rename, save, create,
+ * import and export it as PNG, GIF or JSON.
+ */
 export default function DocumentPanel({
   editor,
   session,

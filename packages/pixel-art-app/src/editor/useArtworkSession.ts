@@ -25,39 +25,73 @@ const DRAFT_DELAY_MS = 400;
 const PAUSE_LIMIT_MS = 10_000;
 const EMPTY: LibraryListing = { entries: [], invalidKeys: [] };
 
+/** The saving, loading, draft, import and export state and actions of the open artwork. */
 export interface ArtworkSession {
+  /** The stored revision the open artwork is based on, or `null` if it is not in the store. */
   revision: string | null;
+  /** The saved artwork in the store. */
   listing: LibraryListing;
+  /** The recoverable drafts of unsaved edits in the store. */
   drafts: LibraryListing;
+  /** The current storage or export error, or `null` if there is none. */
   error: string | null;
+  /** Why unsaved edits could not be backed up as a draft, or `null` if the last backup worked. */
   draftError: string | null;
+  /** Why the store is disconnected, or `null` while it is connected. */
   connectionError: string | null;
-  // Another canvas panel holds the writable lease for this artwork.
+  /** Whether another canvas panel holds the writable lease for this artwork. */
   readOnly: boolean;
+  /** A short confirmation to show the user, or `null` if there is none. */
   notice: string | null;
+  /** Whether a save is in progress. */
   busy: boolean;
+  /** Clears {@link ArtworkSession.error} and {@link ArtworkSession.conflict}. */
   dismissError: () => void;
+  /** Shows an error message as {@link ArtworkSession.error}. */
   reportError: (message: string) => void;
+  /** Clears {@link ArtworkSession.notice}. */
   dismissNotice: () => void;
+  /** Reloads the saved artwork and draft listings from the store. */
   refresh: () => Promise<void>;
+  /** Whether the stored artwork changed elsewhere, so saving would overwrite someone's edits. */
   conflict: boolean;
+  /** Saves the open artwork over its revision; resolves to whether it was saved. */
   save: () => Promise<boolean>;
+  /** Saves the open edits as a new artwork named "… (copy)"; resolves to whether it was saved. */
   saveAsCopy: () => Promise<boolean>;
+  /** Opens a saved artwork by id, after confirming that unsaved changes may be discarded. */
   open: (id: string) => Promise<void>;
+  /** Deletes a saved artwork by id from the store. */
   remove: (id: string) => Promise<void>;
+  /** Opens the draft of an artwork by id as unsaved edits, confirming a switch first. */
   recoverDraft: (id: string) => Promise<void>;
+  /** Deletes the draft of an artwork by id. */
   discardDraft: (id: string) => Promise<void>;
+  /** Opens a new blank artwork of a size in pixels, after confirming discarding changes. */
   createNew: (name: string, width: number, height: number) => void;
+  /** Opens a JSON artwork file's text as a new unsaved artwork, or reports why it is invalid. */
   importJson: (text: string) => void;
+  /** Opens artwork as a new unsaved artwork; `false` if the user kept their changes. */
   importArtwork: (artwork: Omit<PixelDocument, 'id'>) => boolean;
+  /** Opens a copy of an example as a new unsaved artwork, after confirming discarding changes. */
   openExample: (example: PixelDocument) => void;
+  /** Downloads the open artwork as a JSON file. */
   exportJson: () => void;
-  // Exports one frame (the first by default).
+  /** Downloads one frame (the first by default) as a PNG at a scale. */
   exportPng: (scale: PngScale, frameIndex?: number) => void;
-  // Exports every frame with its own delay and the artwork's play count.
+  /** Downloads every frame, or a sheet animation (required for sheets), as a GIF at a scale. */
   exportGif: (scale: PngScale, animation?: SheetAnimation) => void;
 }
 
+/**
+ * Returns the session that saves, loads, backs up and exports the editor's artwork through a
+ * store, following changes the store reports from other panels and writers.
+ *
+ * @param store - Where artwork and drafts are kept. Unsaved edits are backed up to it as drafts.
+ * @param editor - The editor whose document the session saves and replaces.
+ * @param confirmDiscard - Asks whether unsaved changes may be discarded; returns whether they may.
+ * @param initialRevision - The stored revision of the editor's first document. Defaults to `null`.
+ */
 export default function useArtworkSession(
   store: ArtworkStore,
   editor: PixelEditor,

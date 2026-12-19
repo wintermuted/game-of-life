@@ -30,18 +30,35 @@ import usePlayback from './usePlayback';
 import { ViewSettings, loadViewSettings, saveViewSettings } from './view';
 import ViewPanel from './ViewPanel';
 
+/** Props for {@link PixelArtApp}. */
 interface Props {
+  /** The store that artwork, drafts and the library listing are saved to and loaded from. */
   store: ArtworkStore;
+  /** An error from setting up the store, shown until the session reports its own error. */
   storeError?: string | null;
+  /** The artwork to open first. Defaults to a new blank artwork named `Untitled`. */
   initialDocument?: PixelDocument;
+  /**
+   * The stored revision of `initialDocument`. `null`, the default, treats the initial artwork as
+   * never saved, so it starts with unsaved changes.
+   */
   initialRevision?: string | null;
+  /**
+   * Called to ask the user to confirm a destructive action, with the question to show. Returns
+   * whether the user agreed. Defaults to `window.confirm`.
+   */
   confirm?: (message: string) => boolean;
+  /** Whether the View panel shows the theme picker. Defaults to `true`. */
   showThemeSelect?: boolean;
 }
 
-// Long enough to read the longest confirmation; errors stay until dismissed.
+/**
+ * How long a notice toast stays open, in milliseconds. Long enough to read the longest
+ * confirmation; errors stay until dismissed.
+ */
 const NOTICE_MS = 6000;
 
+/** Returns whether a keyboard event target is a text field, where undo and redo stay native. */
 function isTextTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
@@ -49,6 +66,11 @@ function isTextTarget(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Shows the Pixel Art Builder: lets the user draw, animate, save, open and export pixel artwork,
+ * with keyboard shortcuts for save (Ctrl/Cmd+S), undo and redo, and a warning before leaving the
+ * page with unsaved changes. View settings are saved to browser storage.
+ */
 export default function PixelArtApp({
   store,
   storeError = null,

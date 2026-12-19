@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PixelFrame } from '../domain';
 
+/** The state and controls of an animation preview from {@link usePlayback}. */
 export interface Playback {
+  /** Whether the preview is playing. */
   playing: boolean;
+  /** The index of the frame to show, 0-based. Follows the start frame while stopped. */
   frame: number;
+  /** Starts or pauses the preview. Playback stops on its own with fewer than two frames. */
   toggle: () => void;
+  /** Stops the preview, returning to the start frame. */
   stop: () => void;
 }
 
-// Steps through the frames using each frame's delay. Preview-only: it loops forever and
-// never changes the artwork or the editor's active frame.
+/**
+ * Returns a preview that steps through frames using each frame's delay (at least 20 ms).
+ * Preview-only: it loops forever and never changes the artwork or the editor's active frame.
+ *
+ * @param frames - The frames to play.
+ * @param start - The index of the frame shown while stopped, 0-based.
+ */
 export default function usePlayback(frames: readonly PixelFrame[], start: number): Playback {
   const [playing, setPlaying] = useState(false);
   const [frame, setFrame] = useState(start);

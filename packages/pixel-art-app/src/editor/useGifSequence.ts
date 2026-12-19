@@ -12,29 +12,47 @@ import { downloadBlob } from '../storage/files';
 import { LibraryEntry } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
 
+/** Settings for a GIF made from a sequence of saved artwork. */
 export interface GifSettings {
+  /** The name the downloaded file is based on. */
   name: string;
+  /** How long each frame shows, in milliseconds. */
   delayMs: number;
+  /** How many screen pixels each artwork pixel becomes, on each side. */
   scale: PngScale;
-  // 0 loops forever.
+  /** How many times the GIF plays; `0` loops forever. */
   plays: number;
 }
 
+/** The frames, settings, preview and actions of a GIF built from saved artwork. */
 export interface GifSequence {
+  /** The saved artwork used as frames, in order. The same artwork may appear more than once. */
   frames: LibraryEntry[];
+  /** The current GIF settings. */
   settings: GifSettings;
+  /** Replaces the GIF settings. */
   setSettings: (next: GifSettings) => void;
+  /** Returns whether an artwork can be added: there is room and it matches the frames' size. */
   canAdd: (entry: LibraryEntry) => boolean;
+  /** Adds an artwork as the last frame, if {@link GifSequence.canAdd} allows it. */
   add: (entry: LibraryEntry) => void;
+  /** Removes the frame at an index, 0-based. */
   remove: (index: number) => void;
+  /** Swaps the frame at an index with the one `offset` places away; ignored past either end. */
   move: (index: number, offset: number) => void;
+  /** Removes every frame. */
   clear: () => void;
+  /** An object URL of the GIF preview, or `null` when there are no frames or it failed. */
   previewUrl: string | null;
+  /** Why the preview or export failed, or `null` if it worked. */
   error: string | null;
+  /** Whether an export is in progress. */
   busy: boolean;
+  /** Builds the GIF and downloads it; failures are reported in {@link GifSequence.error}. */
   exportGif: () => Promise<void>;
 }
 
+/** The settings a new GIF sequence starts with. */
 export const DEFAULT_GIF_SETTINGS: GifSettings = {
   name: 'Animation',
   delayMs: DEFAULT_GIF_DELAY_MS,
@@ -42,10 +60,16 @@ export const DEFAULT_GIF_SETTINGS: GifSettings = {
   plays: 0,
 };
 
+/** Returns an error's message, or the thrown value as text. */
 function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
+/**
+ * Loads the documents for a sequence of saved artwork, loading each artwork once.
+ *
+ * @throws `Error` if an artwork can't be loaded.
+ */
 async function loadFrames(store: ArtworkStore, frames: LibraryEntry[]): Promise<PixelDocument[]> {
   const cache = new Map<string, PixelDocument>();
   const documents: PixelDocument[] = [];
@@ -62,6 +86,12 @@ async function loadFrames(store: ArtworkStore, frames: LibraryEntry[]): Promise<
   return documents;
 }
 
+/**
+ * Loads saved artwork from a store and encodes it as a GIF, one artwork per frame.
+ *
+ * @returns The GIF file's bytes.
+ * @throws `Error` if an artwork can't be loaded.
+ */
 export async function buildGif(
   store: ArtworkStore,
   frames: LibraryEntry[],
@@ -74,10 +104,18 @@ export async function buildGif(
   });
 }
 
+/** Wraps GIF bytes in a `Blob` with the `image/gif` type. */
 function gifBlob(bytes: Uint8Array): Blob {
   return new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' });
 }
 
+/**
+ * Returns a GIF sequence built from saved artwork, with a preview that rebuilds whenever the
+ * frames or settings change. Frames whose artwork leaves `entries` drop out.
+ *
+ * @param store - The store the frames' artwork is loaded from.
+ * @param entries - The saved artwork currently in the store.
+ */
 export default function useGifSequence(store: ArtworkStore, entries: LibraryEntry[]): GifSequence {
   const [frameIds, setFrameIds] = useState<string[]>([]);
   const [settings, setSettings] = useState<GifSettings>(DEFAULT_GIF_SETTINGS);

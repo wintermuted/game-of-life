@@ -57,6 +57,8 @@ jobs:
         run: node --test .github/scripts/*.spec.cjs
       - name: Test credential-free agent eval harness
         run: node --test evals/run.test.mjs evals/grading.test.mjs
+      - name: Test JSDoc lint rules against their fixtures
+        run: node --test tools/*.test.mjs
       - name: Verify total-line guardrail
         run: |
           node <<'NODE'

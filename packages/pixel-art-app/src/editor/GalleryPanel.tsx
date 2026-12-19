@@ -2,11 +2,15 @@ import { Button } from '@wintermuted/ui-react';
 import { EXAMPLE_DOCUMENTS, PixelDocument, frameImage } from '../domain';
 import PixelThumbnail from './PixelThumbnail';
 
+/** Props for {@link GalleryPanel}. */
 interface Props {
+  /** Called with the example the user picks. The caller opens it as a new, unsaved copy. */
   onOpen: (example: PixelDocument) => void;
+  /** The examples to show. Defaults to the built-in `EXAMPLE_DOCUMENTS`. */
   examples?: readonly PixelDocument[];
 }
 
+/** Shows the example artworks as thumbnails and lets the user open one to edit. */
 export default function GalleryPanel({
   onOpen,
   examples = EXAMPLE_DOCUMENTS,

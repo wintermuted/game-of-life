@@ -10,7 +10,11 @@ const SHORTCUTS: readonly [string, string][] = [
   ['Ctrl+S', 'Save'],
 ];
 
-// Collapsed by default; the canvas references the list for screen readers.
+/**
+ * Shows the editor's keyboard shortcuts in a section that is collapsed by default.
+ *
+ * The canvas references the list, by its `keyboard-help` id, for screen readers.
+ */
 export default function KeyboardHelp(): React.JSX.Element {
   return (
     <Accordion title="Keyboard shortcuts">

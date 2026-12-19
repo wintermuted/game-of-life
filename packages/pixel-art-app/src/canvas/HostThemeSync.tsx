@@ -1,13 +1,17 @@
 import { useEffect } from 'react';
 import { ThemePreference, useTheme } from '@wintermuted/ui-react';
 
+/** Returns the theme preference that matches the Copilot host's `data-color-mode` attribute. */
 function hostPreference(root: HTMLElement): ThemePreference {
   const mode = root.getAttribute('data-color-mode');
   return mode === 'dark' || mode === 'light' ? mode : 'system';
 }
 
-// Follows the Copilot host's light/dark mode for editor chrome only; artwork colors are
-// document data and are never recolored.
+/**
+ * Makes the editor chrome follow the Copilot host's light or dark mode, and renders nothing.
+ *
+ * Artwork colors are document data and are never recolored.
+ */
 export default function HostThemeSync(): null {
   const { setPreference } = useTheme();
   useEffect(() => {

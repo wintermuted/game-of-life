@@ -2,20 +2,32 @@ import { PixelDocument } from '../domain';
 import { LibraryListing, StorageResult } from '../storage/localLibrary';
 import { ArtworkStore, SaveOptions, StoreEvent, StoredArtwork } from '../storage/store';
 
+/** The time between state reports to the canvas server while subscribed, in milliseconds. */
 export const HEARTBEAT_MS = 5_000;
+/** The wait before reconnecting after the server's event stream drops, in milliseconds. */
 export const RECONNECT_MS = 2_000;
 
 const DISCONNECTED_MESSAGE =
   'Lost connection to the canvas server; agent saves to this artwork are blocked until it reconnects.';
 
+/** The credentials and initial artwork for one canvas panel, read from the panel's URL. */
 export interface CanvasSession {
+  /** The id of the panel, sent with every request so the server can tell panels apart. */
   panel: string;
+  /** The bearer token that authorizes the panel's requests to the canvas server. */
   token: string;
+  /** The id of the artwork to open first, or `null` when the URL names none. */
   documentId: string | null;
 }
 
-// Reads the per-panel credentials from the URL the extension returned. The token is in
-// the fragment so it never reaches server logs or Referer headers.
+/**
+ * Reads the per-panel credentials from the URL the extension returned.
+ *
+ * The token is in the fragment so it never reaches server logs or Referer headers.
+ *
+ * @returns The session, or `null` if the URL has no `panel` query parameter or no `token` in its
+ * fragment.
+ */
 export function readCanvasSession(location: Location): CanvasSession | null {
   const query = new URLSearchParams(location.search);
   const token = new URLSearchParams(location.hash.slice(1)).get('token');
@@ -24,15 +36,26 @@ export function readCanvasSession(location: Location): CanvasSession | null {
   return { panel, token, documentId: query.get('document') };
 }
 
+/** The `fetch` function the store makes requests with. */
 type Fetch = typeof fetch;
+/** What the panel tells the canvas server about the artwork it shows. */
 interface PanelState {
+  /** The id of the artwork the panel shows. */
   documentId: string;
+  /** Whether the panel has edits that are not saved yet. */
   dirty: boolean;
+  /** The saved revision the panel's edits started from, or `null` if the artwork is unsaved. */
   revision: string | null;
 }
 
+/**
+ * Saves artwork and drafts through the canvas server's HTTP API, so they are written to the
+ * worktree's `pixel-art/` folder, and streams changes made by other writers, such as agents.
+ */
 export class CanvasArtworkStore implements ArtworkStore {
+  /** The kind of store: always `canvas`. */
   readonly kind = 'canvas' as const;
+  /** The name of the place artwork is saved to, shown to the user. */
   readonly label = 'This worktree (pixel-art/)';
   private readonly session: CanvasSession;
   private readonly fetchImpl: Fetch;
@@ -44,6 +67,12 @@ export class CanvasArtworkStore implements ArtworkStore {
   private reporting = false;
   private reportAgain = false;
 
+  /**
+   * Creates a store for one canvas panel. It doesn't connect until something subscribes.
+   *
+   * @param session - The panel's credentials.
+   * @param fetchImpl - The function to make requests with. Defaults to the global `fetch`.
+   */
   constructor(session: CanvasSession, fetchImpl: Fetch = (...args) => fetch(...args)) {
     this.session = session;
     this.fetchImpl = fetchImpl;
@@ -95,14 +124,17 @@ export class CanvasArtworkStore implements ArtworkStore {
     return encodeURIComponent(id);
   }
 
+  /** Lists the saved artwork in the worktree's `pixel-art/` folder. */
   list(): Promise<StorageResult<LibraryListing>> {
     return this.request('GET', 'artwork');
   }
 
+  /** Loads a saved artwork and its revision from the canvas server. */
   load(id: string): Promise<StorageResult<StoredArtwork>> {
     return this.request('GET', `artwork/${CanvasArtworkStore.id(id)}`);
   }
 
+  /** Saves an artwork through the canvas server, which rejects it if the revision is stale. */
   save(
     document: PixelDocument,
     { expectedRevision }: SaveOptions,
@@ -113,6 +145,7 @@ export class CanvasArtworkStore implements ArtworkStore {
     });
   }
 
+  /** Deletes a saved artwork through the canvas server, if it is still at `revision`. */
   async remove(id: string, revision: string | null): Promise<StorageResult<void>> {
     const query = revision ? `?revision=${encodeURIComponent(revision)}` : '';
     const result = await this.request<unknown>(
@@ -122,14 +155,17 @@ export class CanvasArtworkStore implements ArtworkStore {
     return result.ok ? { ok: true, value: undefined } : result;
   }
 
+  /** Lists the recoverable drafts the canvas server keeps. */
   listDrafts(): Promise<StorageResult<LibraryListing>> {
     return this.request('GET', 'drafts');
   }
 
+  /** Loads a draft, with the saved revision its edits started from, from the canvas server. */
   loadDraft(id: string): Promise<StorageResult<StoredArtwork>> {
     return this.request('GET', `drafts/${CanvasArtworkStore.id(id)}`);
   }
 
+  /** Saves a draft of unsaved edits through the canvas server. */
   async saveDraft(
     document: PixelDocument,
     baseRevision: string | null,
@@ -145,11 +181,19 @@ export class CanvasArtworkStore implements ArtworkStore {
     return result.ok ? { ok: true, value: undefined } : result;
   }
 
+  /** Deletes an artwork's draft through the canvas server. */
   async clearDraft(id: string): Promise<StorageResult<void>> {
     const result = await this.request<unknown>('DELETE', `drafts/${CanvasArtworkStore.id(id)}`);
     return result.ok ? { ok: true, value: undefined } : result;
   }
 
+  /**
+   * Tells the canvas server which artwork the panel shows and whether it has unsaved edits.
+   *
+   * Returns at once; the report is sent in the background, and is resent on every heartbeat while
+   * subscribed. Subscribers get an `ownership` event with the server's reply, or a `connection`
+   * event if the report fails.
+   */
   reportState(state: PanelState): void {
     this.lastState = state;
     void this.sendState();
@@ -176,6 +220,10 @@ export class CanvasArtworkStore implements ArtworkStore {
     }
   }
 
+  /**
+   * Tells the canvas server that the panel has stopped edits after a `pause` event, so another
+   * writer can commit the artwork. Request failures are ignored.
+   */
   async acknowledgePause(
     requestId: string,
     state: { documentId: string; dirty: boolean },
@@ -187,6 +235,12 @@ export class CanvasArtworkStore implements ArtworkStore {
     });
   }
 
+  /**
+   * Adds a listener for changes from the canvas server. The first listener opens the event stream
+   * and starts the heartbeat, and removing the last one closes them.
+   *
+   * @returns A function that removes the listener.
+   */
   subscribe(listener: (event: StoreEvent) => void): () => void {
     this.listeners.add(listener);
     if (!this.stream) this.connect();
