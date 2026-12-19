@@ -1,4 +1,6 @@
 import indexHtml from '../index.html?raw';
+import redirectHtml from '../public/404.html?raw';
+import manifest from '../public/manifest.json';
 
 const title = 'Game of Life | Draw, change the rules and share';
 const description =
@@ -41,5 +43,18 @@ describe('index.html link-preview metadata', () => {
     expect(metaContent(page, 'name', 'twitter:title')).toStrictEqual([title]);
     expect(metaContent(page, 'name', 'twitter:description')).toStrictEqual([description]);
     expect(page.querySelector('meta[property="og:image"], meta[name="twitter:image"]')).toBeNull();
+  });
+});
+
+describe('app name outside index.html', () => {
+  test('names the installed app Game of Life', () => {
+    expect({ name: manifest.name, shortName: manifest.short_name }).toStrictEqual({
+      name: 'Game of Life',
+      shortName: 'Game of Life',
+    });
+  });
+
+  test('gives the deep-link redirect page the same title', () => {
+    expect(new DOMParser().parseFromString(redirectHtml, 'text/html').title).toBe(title);
   });
 });
