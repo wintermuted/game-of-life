@@ -1,9 +1,11 @@
-# ADR 0001: Hosted-development resource and trust boundaries
+# 0001: Hosted-development resource and trust boundaries
 
-## Status
-
-Accepted record of existing user-selected architecture. This records ownership
-and constraints, not new provisioning approval. Production is deferred.
+- Status: Accepted
+- Date: 2026-12-10
+- Supersedes: None
+- Superseded by: None
+- Status note: Accepted record of existing user-selected architecture. This records ownership
+  and constraints, not new provisioning approval. Production is deferred.
 
 ## Context
 
@@ -32,6 +34,16 @@ identity state. Separate state paths alone do not provide credential isolation.
   actual idle-suspension verification. Alerts and inactivity settings are not
   hard spending caps.
 
+## Alternatives considered
+
+- Shared Neon project/database roles: rejected for consumer/provider ownership
+  and admission separation.
+- Shared R2 bucket with different keys: superseded by dedicated bucket selection;
+  bucket-scoped credentials could access provider state.
+- Static Pages as authenticated BFF: cannot provide the required server-side
+  trust, session custody or PostgreSQL lifecycle.
+- Unrelated hosting platform or implicit paid upgrade: not approved.
+
 ## Consequences
 
 Independent resources improve least privilege and make deletion/recovery
@@ -41,16 +53,6 @@ The state bucket must exist before backend initialization; the same module
 cannot bootstrap its own unavailable backend.
 Container/Neon suspension affects background timers and capacity; actual
 behavior must be measured without continuous probes keeping compute awake.
-
-## Alternatives
-
-- Shared Neon project/database roles: rejected for consumer/provider ownership
-  and admission separation.
-- Shared R2 bucket with different keys: superseded by dedicated bucket selection;
-  bucket-scoped credentials could access provider state.
-- Static Pages as authenticated BFF: cannot provide the required server-side
-  trust, session custody or PostgreSQL lifecycle.
-- Unrelated hosting platform or implicit paid upgrade: not approved.
 
 ## Implementation and evidence
 

@@ -1,11 +1,13 @@
-# ADR 0003: Hosted credential custody and recovery
+# 0003: Hosted credential custody and recovery
 
-## Status
-
-Accepted operator-vault custody and least-privilege model. Existing Terraform
-recovery encryption and guarded database credential-initialization source are
-implemented; hosted SQL execution is unverified. CI-compatible provider
-issuance/handoff remains proposed.
+- Status: Accepted
+- Date: 2026-12-10
+- Supersedes: None
+- Superseded by: None
+- Status note: Accepted operator-vault custody and least-privilege model. Existing Terraform
+  recovery encryption and guarded database credential-initialization source are
+  implemented; hosted SQL execution is unverified. CI-compatible provider
+  issuance/handoff remains proposed.
 
 ## Context
 
@@ -43,6 +45,17 @@ operator retains the private key and its backup. Apply validates the public key.
 Never retrieve generated passwords from debug logs, Terraform state or archived
 deployment workspaces.
 
+## Alternatives considered
+
+- Privileged admin in application secrets: rejected for blast radius and SQL
+  ownership separation.
+- Generated credentials in artifacts/job outputs: rejected for custody and
+  disclosure risks, even when artifacts are called private.
+- Automatic secret rotation each deployment: breaks durable session custody
+  and can desynchronize provider cleanup/client registration.
+- Unplanned third-party vault integration: requires an explicit design rather
+  than being assumed as a rollout prerequisite.
+
 ## Consequences
 
 Lost admin/issued credentials block the next stage until separately approved
@@ -55,17 +68,6 @@ applying state; validate ownership, lineage and serial first under a reviewed
 locked procedure.
 Neon restore history and suspended-container cleanup mean account deletion
 cannot imply immediate backup erasure.
-
-## Alternatives
-
-- Privileged admin in application secrets: rejected for blast radius and SQL
-  ownership separation.
-- Generated credentials in artifacts/job outputs: rejected for custody and
-  disclosure risks, even when artifacts are called private.
-- Automatic secret rotation each deployment: breaks durable session custody
-  and can desynchronize provider cleanup/client registration.
-- Unplanned third-party vault integration: requires an explicit design rather
-  than being assumed as a rollout prerequisite.
 
 ## Implementation and evidence
 
