@@ -2,9 +2,11 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ArtworkCoordinator, PanelState } from './coordinator';
 import { CanvasFault, MAX_FILE_BYTES } from './files';
 
+/** Called to pass a request on to the next middleware, optionally with an error. */
 type Next = (error?: unknown) => void;
 const HEARTBEAT_MS = 10_000;
 
+/** Sends a JSON response that browsers must not cache. */
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -12,6 +14,10 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
+/**
+ * Sends an error response as `{ error: { code, message } }`. Errors other than
+ * {@link CanvasFault} are reported as `'internal_error'` with status 500.
+ */
 function fail(res: ServerResponse, error: unknown): void {
   const fault =
     error instanceof CanvasFault
@@ -24,6 +30,13 @@ function fail(res: ServerResponse, error: unknown): void {
   send(res, fault.status, { error: { code: fault.code, message: fault.message } });
 }
 
+/**
+ * Reads a request body as a JSON object.
+ *
+ * @throws `CanvasFault` `'unsupported_media_type'` (415) if the content type is not JSON,
+ * `'too_large'` (413) if the body exceeds twice {@link MAX_FILE_BYTES}, or
+ * `'invalid_input'` if the body is not a JSON object.
+ */
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? ''))
     throw new CanvasFault(
@@ -50,6 +63,14 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
   return parsed as Record<string, unknown>;
 }
 
+/**
+ * Rejects requests that did not come from the canvas page itself.
+ *
+ * @param req - The request.
+ * @param origin - The canvas server origin, such as `http://127.0.0.1:5173`.
+ * @throws `CanvasFault` `'forbidden'` (403) if the `Host` header does not match the origin,
+ * or the `Origin` or `Sec-Fetch-Site` header shows another origin or site.
+ */
 function checkRequestOrigin(req: IncomingMessage, origin: string): void {
   const expectedHost = new URL(origin).host;
   if (req.headers.host !== expectedHost)
@@ -62,6 +83,10 @@ function checkRequestOrigin(req: IncomingMessage, origin: string): void {
     throw new CanvasFault('forbidden', 'Cross-site requests are not allowed.', 403);
 }
 
+/**
+ * Opens a server-sent event stream that delivers a panel's artwork events, starting with a
+ * `connected` event and sending a heartbeat every 10 seconds until either side closes.
+ */
 function openEvents(
   coordinator: ArtworkCoordinator,
   panel: PanelState,
@@ -85,6 +110,17 @@ function openEvents(
   res.on('close', close);
 }
 
+/**
+ * Creates the Vite middleware that serves the canvas panel API under `/api/`.
+ *
+ * It answers `/` and `/index.html` with 404 so the browser-store app cannot run on the
+ * canvas origin, and passes other non-API paths on. API requests must come from the canvas
+ * origin and authenticate with the `X-Pixel-Panel` header and a bearer token.
+ *
+ * @param coordinator - The coordinator that owns artwork and panels.
+ * @param getOrigin - Returns the server origin, or `null` (answered with 503) until the
+ * server is listening.
+ */
 export function createCanvasMiddleware(
   coordinator: ArtworkCoordinator,
   getOrigin: () => string | null,

@@ -1,5 +1,8 @@
+/** An in-memory `Storage` for tests that can simulate a full storage area. */
 export class MemoryStorage implements Storage {
+  /** The stored items, by key. */
   readonly items = new Map<string, string>();
+  /** Whether `setItem` throws a `QuotaExceededError`, as when storage is full. */
   failWrites = false;
 
   get length(): number {

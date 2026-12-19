@@ -12,17 +12,30 @@ import { ArtworkFiles, CanvasFault } from './files';
 import { exportGif } from './gifExport';
 import { createCanvasMiddleware } from './http';
 
+/** The Vite mode that serves the Copilot canvas instead of the browser-store app. */
 export const CANVAS_MODE = 'copilot-canvas';
+/** The name of the Vite plugin that hosts the canvas server. */
 export const CANVAS_PLUGIN_NAME = 'pixel-art-canvas';
 
+/** The raw input of a canvas method. */
 type Input = Record<string, unknown>;
 
+/**
+ * Returns the input as a plain object.
+ *
+ * @throws `CanvasFault` `'invalid_input'` if the input is not a plain object.
+ */
 function object(input: unknown): Input {
   if (typeof input !== 'object' || input === null || Array.isArray(input))
     throw new CanvasFault('invalid_input', 'Input must be an object.');
   return input as Input;
 }
 
+/**
+ * Returns the value as an artwork id.
+ *
+ * @throws `CanvasFault` `'invalid_id'` if the value is not a valid id.
+ */
 function requireId(value: unknown): string {
   if (!isValidDocumentId(value)) throw new CanvasFault('invalid_id', 'id is malformed.');
   return value;
@@ -30,18 +43,38 @@ function requireId(value: unknown): string {
 
 const INSTANCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
+/** The canvas methods that Copilot calls to open panels and read, write and export artwork. */
 export class CanvasService {
+  /** The coordinator that owns the artwork files and panels. */
   readonly coordinator: ArtworkCoordinator;
+  /** The canvas server origin, or `null` until the server is listening. */
   origin: string | null = null;
 
+  /**
+   * Creates the service.
+   *
+   * @param root - The worktree that holds the `pixel-art` directory.
+   * @param coordinator - The coordinator to use. Defaults to a new one for `root`.
+   */
   constructor(root: string, coordinator?: ArtworkCoordinator) {
     this.coordinator = coordinator ?? new ArtworkCoordinator(new ArtworkFiles(root));
   }
 
+  /** The open panels, by instance id. */
   get panels(): ArtworkCoordinator['panels'] {
     return this.coordinator.panels;
   }
 
+  /**
+   * Runs a canvas method.
+   *
+   * @param method - One of `open`, `close`, `list_assets`, `read_asset`, `create_asset`,
+   * `save_asset` (which requires `expectedRevision`) or `export_gif`.
+   * @param rawInput - The method input, an object. `null` or `undefined` means `{}`.
+   * @returns The method's JSON-compatible result.
+   * @throws `CanvasFault` `'unknown_method'` for another method, `'invalid_artwork'` if a
+   * document is invalid, or any fault the method raises.
+   */
   async invoke(method: string, rawInput: unknown): Promise<unknown> {
     try {
       return await this.dispatch(method, rawInput);
@@ -133,6 +166,12 @@ export class CanvasService {
   }
 }
 
+/**
+ * Creates the Vite plugin that serves the canvas panel API and exposes a
+ * {@link CanvasService} as `api.canvas`.
+ *
+ * @param root - The worktree that holds the `pixel-art` directory.
+ */
 export function pixelArtCanvasPlugin(root: string): Plugin & { api: { canvas: CanvasService } } {
   const service = new CanvasService(root);
   return {

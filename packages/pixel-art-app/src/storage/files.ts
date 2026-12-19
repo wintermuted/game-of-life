@@ -1,9 +1,11 @@
 import { MAX_DOCUMENT_JSON_LENGTH } from '../domain';
 
+/** Returns a new random document id (a lowercase UUID). */
 export function newDocumentId(): string {
   return globalThis.crypto.randomUUID();
 }
 
+/** Starts a browser download of a blob under a file name. */
 export function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = window.document.createElement('a');
@@ -16,12 +18,18 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+/**
+ * Reads a chosen file as text.
+ *
+ * @throws `Error` if the file is too large to be a pixel art document.
+ */
 export async function readTextFile(file: File): Promise<string> {
   if (file.size > MAX_DOCUMENT_JSON_LENGTH * 4)
     throw new Error('File is too large to be a pixel art document.');
   return file.text();
 }
 
+/** Returns a download file name for a document, such as `my-cat.pixel.json`. */
 export function jsonFileName(name: string): string {
   const base = name
     .toLowerCase()

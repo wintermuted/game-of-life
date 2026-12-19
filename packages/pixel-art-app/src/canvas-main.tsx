@@ -8,11 +8,16 @@ import { CanvasArtworkStore, readCanvasSession } from './canvas/canvasStore';
 import { PixelDocument } from './domain';
 import PixelArtApp from './editor/PixelArtApp';
 
+/** Replaces the page with a plain text message. */
 function renderMessage(message: string): void {
   const root = document.getElementById('root') as HTMLElement;
   root.textContent = message;
 }
 
+/**
+ * Starts the canvas panel editor: reads the panel credentials from the URL, loads the
+ * requested artwork from the canvas server, and renders the editor.
+ */
 async function start(): Promise<void> {
   const session = readCanvasSession(window.location);
   if (!session) {

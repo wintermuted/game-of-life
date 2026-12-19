@@ -12,7 +12,17 @@ import knightWalk from './sprites/knight-walk.pixel.json';
 import slimeHop from './sprites/slime-hop.pixel.json';
 import slimeIdle from './sprites/slime-idle.pixel.json';
 
-// Rows are read top to bottom; '.' is transparent and every other character maps to a color.
+/**
+ * Builds a single-frame example from text rows.
+ *
+ * Rows are read top to bottom; `.` is transparent and every other character maps to a color.
+ *
+ * @param id - The example's document id.
+ * @param name - The example's display name.
+ * @param palette - The `#rrggbb` color for each character used in `rows`.
+ * @param rows - The image rows, all the same length.
+ * @throws `Error` if the rows differ in length or use a character missing from `palette`.
+ */
 function fromRows(
   id: string,
   name: string,
@@ -41,7 +51,7 @@ function fromRows(
   });
 }
 
-// Read-only starter artwork shown in the gallery. Opening one makes an editable copy.
+/** Read-only starter artwork shown in the gallery. Opening one makes an editable copy. */
 export const EXAMPLE_DOCUMENTS: readonly PixelDocument[] = [
   fromRows('example-heart', 'Heart', { r: '#e5484d', p: '#ff9592' }, [
     '.rr...rr.',
