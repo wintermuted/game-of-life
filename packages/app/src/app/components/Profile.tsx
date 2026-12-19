@@ -21,11 +21,17 @@ import {
   toggleFavoriteBoard,
 } from '@game-of-life/api';
 
+/** A built-in board shown under recent boards when none have been opened. */
 interface FallbackBoard {
+  /** The gallery item ID. */
   id: string;
+  /** The translation key for the board title. */
   titleKey: string;
+  /** The translation key for the "updated" label. */
   updatedKey: string;
+  /** The board's live cells. */
   grid: LifeGrid;
+  /** Where the board comes from: the pattern library or the user. */
   source: 'system' | 'user';
 }
 
@@ -64,6 +70,14 @@ const creatorProfileMap: Record<string, StoredProfileUser> = {
   },
 };
 
+/**
+ * Shows a profile with its saved, forked, starred and recent boards, read
+ * from browser storage.
+ *
+ * The `creator` URL search parameter shows a built-in creator's profile
+ * instead of the stored user's. Opening or unstarring a board writes to
+ * browser storage.
+ */
 function Profile(): React.JSX.Element {
   const { t } = useTranslation();
   const location = useLocation();

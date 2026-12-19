@@ -12,6 +12,17 @@ import type { StampEditing } from './useStampEditing';
 import type { BoardTransitions } from './useBoardTransitions';
 import type { BoardNotifications } from './useBoardNotifications';
 
+/**
+ * Adds the playground's keyboard shortcuts to the window while mounted.
+ *
+ * - Space: run or pause, or leave edit mode.
+ * - M: switch between play and edit mode.
+ * - `+`, `x` / `-`, `z`: speed up or slow down.
+ * - `]`, `R` / `[`: rotate the stamp clockwise or counterclockwise, with
+ *   the stamp tool in edit mode.
+ *
+ * Repeated keys and keys typed in form controls are ignored.
+ */
 export function usePlaygroundShortcuts(input: {
   board: Pick<PlaygroundBoardState, 'isEditMode'>;
   playback: Pick<SimulationPlayback, 'generationSpeed' | 'toggleGame' | 'updateGenerationSpeed'>;

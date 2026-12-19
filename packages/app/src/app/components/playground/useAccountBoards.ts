@@ -14,26 +14,57 @@ import {
 } from '../../identity/boards';
 import type { Dispatch, SetStateAction } from 'react';
 
+/** Hosted account board state and actions from {@link useAccountBoards}. */
 export interface AccountBoardsState {
+  /** The current hosted identity state. */
   identity: ReturnType<typeof useIdentity>;
+  /** The signed-in user's id. `undefined` while signed out or pending. */
   owner?: string;
+  /** The session's CSRF token. `undefined` while there is no `owner`. */
   csrf?: string;
+  /** The listed boards, newest save first, or `null` before listing. */
   records: AccountBoardSummary[] | null;
+  /** The saved board that "update" writes to, or `null` if there is none. */
   target: AccountBoardSummary | null;
+  /** The account board loaded into the editor, or `null` if none was loaded. */
   editorRecord: AccountBoardSummary | null;
+  /** The title to save the board under. */
   title: string;
+  /** Sets {@link AccountBoardsState.title}. */
   setTitle: Dispatch<SetStateAction<string>>;
+  /** Whether a request is in progress. Only one runs at a time. */
   pending: boolean;
+  /**
+   * The outcome of the last request: `listed`, `saved`, `loaded` or `deleted`
+   * on success, an error code on failure, or an empty string.
+   */
   message: string;
+  /** Fetches the user's boards into {@link AccountBoardsState.records}. */
   list: () => Promise<void>;
+  /**
+   * Saves the board under the trimmed title, as a new board or, when `update`
+   * is `true`, as a new revision of the target. Does nothing without a title.
+   */
   save: (snapshot: Omit<AccountBoardSnapshot, 'title'>, update: boolean) => Promise<void>;
+  /** Fetches a board and passes it to `apply`, then makes it the target. */
   load: (id: string, apply: (record: AccountBoardRecord) => void) => Promise<void>;
+  /** Deletes a board from the account. */
   remove: (record: AccountBoardSummary) => Promise<void>;
 }
+/** Returns the summary fields of an account board record. */
 function summarize({ id, title, revision, updatedAt }: AccountBoardRecord): AccountBoardSummary {
   return { id, title, revision, updatedAt };
 }
 
+/**
+ * Returns state and actions for saving, listing, loading and deleting boards
+ * in the signed-in user's hosted account.
+ *
+ * Requests go to the identity server, run one at a time and time out after
+ * 10 seconds. A failure refreshes the identity. Changing account or session
+ * cancels the running request and clears the list and target, but keeps the
+ * title and loaded board.
+ */
 export function useAccountBoards(): AccountBoardsState {
   const identity = useIdentity();
   const owner =

@@ -9,17 +9,43 @@ import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { SimulationPlayback } from './useSimulationPlayback';
 import type { BoardEditing } from './useBoardEditing';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Mode, reset and pattern-loading actions from {@link useBoardTransitions}. */
 export interface BoardTransitions {
+  /**
+   * Replaces the board with a grid and the rules of an implemented ruleset,
+   * defaulting to `standard` (or the default rules if the id is unknown).
+   * Locks the rules for built-in patterns and updates the URL.
+   */
   loadCustomPattern: (grid: LifeGrid, rulesetId?: string) => void;
+  /** Leaves edit mode. Does nothing when already playing. */
   enterPlayMode: () => void;
+  /**
+   * Stops the simulation and enters edit mode. Shows a hint instead for
+   * read-only system patterns.
+   */
   enterEditMode: () => void;
+  /** Dismisses the stability or game-over overlay and enters edit mode. */
   returnToEditModeFromBoardState: () => void;
+  /** Opens the reset confirmation. */
   requestResetBoard: () => void;
+  /** Whether the reset confirmation is open. */
   isResetModalOpen: boolean;
+  /**
+   * Resets the board to its loaded pattern with default rules, clears undo
+   * history and closes the confirmation.
+   */
   confirmResetBoard: () => void;
+  /** Closes the reset confirmation without resetting. */
   cancelResetBoard: () => void;
 }
 
+/**
+ * Returns actions for switching between play and edit mode, resetting the
+ * board and loading patterns.
+ *
+ * Keeps system patterns out of edit mode and dispatches a
+ * `gol-play-mode-changed` window event whenever the mode changes.
+ */
 export function useBoardTransitions(input: {
   board: Pick<
     PlaygroundBoardState,

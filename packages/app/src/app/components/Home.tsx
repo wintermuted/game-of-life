@@ -28,6 +28,12 @@ import { BoardDetailsDialog } from './playground/BoardDetailsDialog';
 import { InsertPatternDialog } from './playground/InsertPatternDialog';
 import { BoardPopularityDialog } from './playground/BoardPopularityDialog';
 
+/**
+ * Shows the playground, where the user edits, runs, saves and shares a board.
+ *
+ * An account board ID passed in the router location state is opened once and
+ * then cleared, so reloading or navigating back doesn't open it again.
+ */
 function Home(): React.JSX.Element {
   const notifications = useBoardNotifications();
   const board = usePlaygroundBoard();

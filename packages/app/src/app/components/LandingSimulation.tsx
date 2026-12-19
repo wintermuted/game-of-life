@@ -5,10 +5,16 @@ import { CanvasGrid } from '@game-of-life/ui-grid';
 const CELL_SIZE = 10;
 const STEP_MS = 120;
 
+/** Props for {@link LandingSimulation}. */
 interface Props {
+  /** The starting cells. A new grid restarts the simulation from it. */
   initialGrid: LifeGrid;
 }
 
+/**
+ * Shows a decorative, non-interactive simulation that advances one generation
+ * every 120 milliseconds.
+ */
 function LandingSimulation({ initialGrid }: Props) {
   const gameRef = useRef<Game | null>(null);
   const [grid, setGrid] = useState<LifeGrid>({});

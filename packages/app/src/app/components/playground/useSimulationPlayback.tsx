@@ -9,21 +9,48 @@ import type * as React from 'react';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Simulation run state and controls from {@link useSimulationPlayback}. */
 export interface SimulationPlayback {
+  /** Whether the simulation is running. */
   isGameRunning: boolean;
+  /** Hides the stability or game-over overlay and lets it show again. */
   resetBoardStateOverlayState: () => void;
+  /**
+   * Called after an edit, with the grids before and after, to hide the
+   * overlay. Adding cells lets a suppressed overlay show again.
+   */
   handleBoardExpansion: (previousGrid: LifeGrid, nextGrid: LifeGrid) => void;
+  /** The speed level, from `1` (slowest) to `10`. Starts at `5`. */
   generationSpeed: number;
+  /** Runs or pauses the simulation. Shows a hint instead in edit mode. */
   toggleGame: () => void;
+  /** Sets the speed level, limited to `1`–`10`, and applies it at once. */
   updateGenerationSpeed: (value: number) => void;
+  /**
+   * Stops the simulation. Unless `updateUrl` is `false`, writes the grid to
+   * the URL.
+   */
   stopGame: (updateUrl?: boolean) => void;
+  /** Whether the simulation stops and shows an overlay when it stabilizes. */
   isStabilityOverlayEnabled: boolean;
+  /** Called when the user turns the stability overlay on or off. */
   handleStabilityOverlayToggle: (enabled: boolean) => void;
+  /**
+   * The overlay showing over the board: `stability` when the live cell count
+   * hasn't changed for 20 generations, `gameOver` when no cells are left, or
+   * `null`.
+   */
   boardStateOverlay: 'stability' | 'gameOver' | null;
+  /** Dismisses the overlay, turns off stability detection and resumes. */
   continuePlayingFromBoardState: () => void;
+  /** Advances the simulation by one generation. */
   nextGeneration: (_e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
 }
 
+/**
+ * Returns the state and controls for running the simulation on a timer, and
+ * stops it when the board empties or stabilizes.
+ */
 export function useSimulationPlayback(input: {
   board: Pick<
     PlaygroundBoardState,

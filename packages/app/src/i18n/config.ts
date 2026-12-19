@@ -19,4 +19,8 @@ i18n
     },
   });
 
+/**
+ * The app's i18next instance, set up with English and Spanish translations
+ * and browser language detection. Falls back to English.
+ */
 export default i18n;

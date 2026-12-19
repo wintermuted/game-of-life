@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { useBoardImports } from './useBoardImports';
 
+/**
+ * Lets the user pick local boards and import them into their hosted account
+ * after confirming the destination.
+ *
+ * `destination` names the account shown in the confirmation, `scope` resets
+ * the confirmation whenever it changes, and `busy` disables the controls.
+ */
 export function BoardImportsPanel({
   imports,
   destination,

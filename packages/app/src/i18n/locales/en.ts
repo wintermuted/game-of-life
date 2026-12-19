@@ -1,5 +1,6 @@
 import play from './enPlay';
 
+/** The English translations for the app, in the default namespace. */
 export default {
   app: {
     title: 'Game of Life',

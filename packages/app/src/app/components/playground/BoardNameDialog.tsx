@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { BoardNameForm } from '@game-of-life/ui-patterns';
 import type { BoardPersistence } from './useBoardPersistence';
 
+/**
+ * Shows a modal form for renaming a board or naming a fork. Renders nothing
+ * while the modal is closed.
+ */
 export function BoardNameDialog({
   persistence,
 }: {

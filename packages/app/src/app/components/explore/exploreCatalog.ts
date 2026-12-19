@@ -23,11 +23,16 @@ import {
   UNKNOWN_USER_AUTHOR_KEY,
   type ExplorePattern,
 } from './exploreTypes';
+/**
+ * Returns the stored profile name, trimmed, or `'James Nyeholt'` when no
+ * name is stored.
+ */
 export function getCurrentProfileName(): string {
   const normalized = getStoredProfileUser().name?.trim();
   return normalized && normalized.length > 0 ? normalized : 'James Nyeholt';
 }
 
+/** Returns the hashes of the boards a user has favorited, from storage. */
 export function getFavoriteHashesForActor(actorName: string): Set<string> {
   return new Set(
     getFavoriteBoards()
@@ -36,6 +41,11 @@ export function getFavoriteHashesForActor(actorName: string): Set<string> {
   );
 }
 
+/**
+ * Counts the stored favorites and forks of each pattern.
+ *
+ * @returns The counts, keyed by each pattern's grid hash.
+ */
 export function buildPatternMetrics(
   patternList: ExplorePattern[],
 ): Record<string, { favorites: number; forks: number }> {
@@ -61,6 +71,13 @@ export function buildPatternMetrics(
   return metrics;
 }
 
+/**
+ * Finds the implemented ruleset whose rule toggles and life-like profile match
+ * saved rules.
+ *
+ * @returns The ruleset id, `CUSTOM_RULESET_ID` when none matches, or
+ * `undefined` when `rules` is left out.
+ */
 export function detectPersistedRuleset(rules?: GameRules): string | undefined {
   if (!rules) return undefined;
 
@@ -80,10 +97,16 @@ export function detectPersistedRuleset(rules?: GameRules): string | undefined {
   return matchingRuleset?.id ?? CUSTOM_RULESET_ID;
 }
 
+/** Returns the base64 hash that identifies a pattern's grid. */
 export function getPatternHash(patternGrid: LifeGrid): string {
   return encodeGridToBase64(patternGrid);
 }
 
+/**
+ * Returns the key used to filter and group a pattern by author: the trimmed
+ * creator name, `SYSTEM_AUTHOR_KEY` for built-in patterns, or
+ * `UNKNOWN_USER_AUTHOR_KEY` for user patterns with no creator name.
+ */
 export function getPatternAuthorKey(pattern: ExplorePattern): string {
   if (pattern.source === 'system') {
     return SYSTEM_AUTHOR_KEY;
@@ -93,11 +116,20 @@ export function getPatternAuthorKey(pattern: ExplorePattern): string {
   return authorName && authorName.length > 0 ? authorName : UNKNOWN_USER_AUTHOR_KEY;
 }
 
+/**
+ * Returns a pattern's ruleset id, falling back to `'standard'` for built-in
+ * patterns and `CUSTOM_RULESET_ID` for user patterns.
+ */
 export function getPatternRulesetId(pattern: ExplorePattern): string {
   if (pattern.rulesetId) return pattern.rulesetId;
   return pattern.source === 'system' ? 'standard' : CUSTOM_RULESET_ID;
 }
 
+/**
+ * Builds the Explore catalog from the built-in patterns and the seeded user
+ * patterns, applying the ruleset, tags and visibility of any matching saved
+ * board in storage.
+ */
 export function buildExploreCatalog(): ExplorePattern[] {
   const savedMetadataByHash = new Map(getSavedBoards().map((record) => [record.hash, record]));
   const systemPatterns = patterns.map((pattern) => {
@@ -126,6 +158,15 @@ export function buildExploreCatalog(): ExplorePattern[] {
 
   return [...systemPatterns, ...userPatterns];
 }
+/**
+ * Builds a user pattern for each recorded fork whose parent is in the catalog,
+ * using the forked board's saved title, grid and metadata when available.
+ *
+ * @param allPatterns - The catalog patterns forks may have come from.
+ * @param forkOrigins - The recorded forks. Forks of unknown parents are
+ * skipped.
+ * @param t - The translation function, used for the default fork name suffix.
+ */
 export function buildForkedPatterns(
   allPatterns: ExplorePattern[],
   forkOrigins: ForkOriginRecord[],
@@ -165,6 +206,10 @@ export function buildForkedPatterns(
     ];
   });
 }
+/**
+ * Returns the `/play` URL that opens a pattern, with its board, catalog name
+ * and implemented ruleset in the query string.
+ */
 export function getPatternPlayUrl(pattern: ExplorePattern): string {
   const params = new URLSearchParams({ pattern: getPatternHash(pattern.grid) });
   if (pattern.boardId) {

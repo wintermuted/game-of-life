@@ -12,6 +12,7 @@ import {
   setBrowserStorageMode,
 } from '@game-of-life/api';
 
+/** Returns everything the app keeps in browser storage, for display. */
 function buildStorageSnapshot(mode: BrowserStorageMode) {
   return {
     mode,
@@ -23,6 +24,10 @@ function buildStorageSnapshot(mode: BrowserStorageMode) {
   };
 }
 
+/**
+ * Lets the user choose local or session browser storage, clear the active
+ * storage and see what is stored.
+ */
 function Settings() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<BrowserStorageMode>(() => getBrowserStorageMode());

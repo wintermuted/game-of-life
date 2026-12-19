@@ -6,8 +6,14 @@ import { useAccountBoards } from './playground/useAccountBoards';
 import { useBoardImports } from './playground/useBoardImports';
 import { BoardImportsPanel } from './playground/BoardImportsPanel';
 
+/** The playground URL for an empty board in edit mode. */
 export const emptyEditorPath = '/play?pattern=e30%3D&mode=edit';
 
+/**
+ * Lets a signed-in user list, open, delete and import their account boards.
+ *
+ * Lists the boards once per signed-in session; later refreshes are explicit.
+ */
 export default function MyBoards(): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();

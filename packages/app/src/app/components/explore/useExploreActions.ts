@@ -13,14 +13,28 @@ import {
 import { buildPatternMetrics, getPatternHash } from './exploreCatalog';
 import type { ExplorePattern } from './exploreTypes';
 import type { ExploreCatalogState } from './useExploreCatalog';
+/** The Explore favorite and fork actions and the toast they show. */
 export interface ExploreActions {
+  /** Whether the toast is shown. It hides itself after 3.2 seconds. */
   toastOpen: boolean;
+  /** The toast text. */
   toastMessage: string;
+  /** Whether the toast links to the profile favorites. */
   showFavoritesToastLink: boolean;
+  /** Hides the toast. */
   closeToast: () => void;
+  /**
+   * Forks a pattern into a new saved board owned by the current user, and
+   * records the fork in storage.
+   */
   handleFork: (pattern: ExplorePattern) => void;
+  /** Toggles whether the current user has favorited a pattern, in storage. */
   handleFavorite: (name: string, grid: LifeGrid) => void;
 }
+/**
+ * Returns the Explore favorite and fork actions, which update storage and the
+ * catalog state and show a toast.
+ */
 export function useExploreActions(
   catalog: Pick<
     ExploreCatalogState,

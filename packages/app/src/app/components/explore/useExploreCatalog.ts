@@ -9,6 +9,19 @@ import {
   getCurrentProfileName,
   getFavoriteHashesForActor,
 } from './exploreCatalog';
+/**
+ * Returns the Explore catalog, the current user's favorites and forks, and
+ * each pattern's favorite and fork counts.
+ *
+ * On mount, seeds the social demo data in storage if needed and reloads the
+ * favorites, forks and counts from storage.
+ *
+ * @returns The catalog state:
+ * - `allPatterns`: the built-in and seeded user patterns.
+ * - `forkedPatterns`: a pattern for each recorded fork.
+ * - `favoriteHashes`: the grid hashes the current user has favorited.
+ * - `patternMetrics`: favorite and fork counts, keyed by grid hash.
+ */
 export function useExploreCatalog(): {
   allPatterns: ReturnType<typeof buildExploreCatalog>;
   forkedPatterns: ReturnType<typeof buildForkedPatterns>;
@@ -68,4 +81,5 @@ export function useExploreCatalog(): {
     setPatternMetrics,
   };
 }
+/** The state returned by {@link useExploreCatalog}. */
 export type ExploreCatalogState = ReturnType<typeof useExploreCatalog>;

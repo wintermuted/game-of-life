@@ -10,12 +10,26 @@ import { getExploreFacets, type ExploreFacets } from './exploreFacets';
 import type { ExplorePattern, MetricsByHash, ExploreQueryValues } from './exploreTypes';
 import type { ExploreLabels } from './useExploreLabels';
 
+/** The filtered, sorted and grouped Explore results and the facet counts. */
 export interface ExploreResultsState {
+  /** The number of patterns that match the filters. */
   filteredCount: number;
+  /** The matching patterns, sorted and grouped. */
   groupedPatterns: PatternGroup[];
+  /** The options and counts for each filter facet. */
   facets: ExploreFacets;
 }
 
+/**
+ * Returns the Explore patterns that match the query, sorted and grouped, and
+ * the facet counts.
+ *
+ * @param browsablePatterns - The patterns to filter.
+ * @param query - The filter, sort and grouping state.
+ * @param labels - The filter options and label functions.
+ * @param favoriteHashes - The grid hashes the current user has favorited.
+ * @param patternMetrics - The favorite and fork counts, keyed by grid hash.
+ */
 export function useExploreResults(
   browsablePatterns: ExplorePattern[],
   query: ExploreQueryValues,

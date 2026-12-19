@@ -8,6 +8,11 @@ import type { BoardPersistence } from './useBoardPersistence';
 import type { BoardSocial } from './useBoardSocial';
 import type { BoardPresentation } from './useBoardPresentation';
 
+/**
+ * Shows a modal listing the users who starred a board or the forks made from
+ * it, and lets the user fork a system pattern from the forks list. Renders
+ * nothing when no popularity modal is open.
+ */
 export function BoardPopularityDialog(props: {
   metadata: Pick<
     PlaygroundMetadata,

@@ -3,6 +3,10 @@ import { CircleUserRound, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useIdentity } from '../identity/useIdentity';
 
+/**
+ * Shows the header user menu with links to account, boards, profile, settings
+ * and sign-out pages, depending on the hosted identity status.
+ */
 export default function AccountMenu(): React.JSX.Element {
   const { t } = useTranslation();
   const { status, session } = useIdentity();

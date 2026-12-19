@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+/** Shows what the Game of Life is, the project's features and links. */
 function About() {
   const { t } = useTranslation();
 

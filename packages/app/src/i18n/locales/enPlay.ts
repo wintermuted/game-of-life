@@ -1,3 +1,4 @@
+/** The English translations for the Play page, merged into the app's. */
 export default {
   controls: {
     title: 'Game Controls',

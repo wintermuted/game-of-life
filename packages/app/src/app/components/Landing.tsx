@@ -9,6 +9,10 @@ import { LANDING_SHOWCASE_PATTERNS } from './landingShowcaseGrid';
 
 const SHOWCASE_ROTATION_MS = 30_000;
 
+/**
+ * Shows a running showcase pattern behind links to play it, and rotates to the
+ * next pattern every 30 seconds or when the user asks.
+ */
 function Landing() {
   const { t } = useTranslation();
   const [showcaseIndex, setShowcaseIndex] = useState(0);

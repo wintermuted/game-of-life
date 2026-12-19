@@ -6,6 +6,14 @@ import type { useAccountBoards } from './useAccountBoards';
 import { useBoardImports } from './useBoardImports';
 import { BoardImportsPanel } from './BoardImportsPanel';
 
+/**
+ * Lets a signed-in user save, list, load and delete boards stored in their
+ * hosted account, and import local boards into it.
+ *
+ * Renders nothing when hosted identity is disabled. `snapshot` is called to
+ * capture the current board when saving, and `onLoad` is called with a board
+ * id after the user confirms replacing the current board.
+ */
 export function AccountBoardsPanel({
   storage,
   snapshot,

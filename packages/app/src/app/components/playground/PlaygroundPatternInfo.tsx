@@ -5,7 +5,9 @@ import { trackRecentBoard } from '@game-of-life/api';
 import { PatternInfoPanel, type PatternInfoItem } from '@game-of-life/ui-patterns';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 
+/** Props for {@link PlaygroundPatternInfo}. */
 interface Props {
+  /** The current pattern's details, links and fork records. */
   metadata: Pick<
     PlaygroundMetadata,
     | 'currentPatternMetadata'
@@ -28,10 +30,19 @@ interface Props {
     | 'infoTags'
     | 'getInfoTagExploreHref'
   >;
+  /**
+   * Called when the user asks to edit the pattern's details. Not offered for
+   * system patterns.
+   */
   onEdit: () => void;
+  /** Called when the user clicks the fork count. */
   onViewForks: () => void;
 }
 
+/**
+ * Shows the current pattern's description, tags, author, category, ruleset,
+ * forks and fork origin, with links to explore related boards.
+ */
 export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props): React.JSX.Element {
   const { t } = useTranslation();
   const {

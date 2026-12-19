@@ -16,6 +16,10 @@ import {
   type SortDirection,
   type ViewMode,
 } from './exploreTypes';
+/**
+ * Returns the values of a URL parameter that can repeat or hold
+ * comma-separated values, trimmed, without empty values or duplicates.
+ */
 export function readMultiValueParam(params: URLSearchParams, key: string): string[] {
   const values = params.getAll(key).flatMap((value) => value.split(','));
   const normalized = values.map((value) => value.trim()).filter((value) => value.length > 0);
@@ -23,6 +27,10 @@ export function readMultiValueParam(params: URLSearchParams, key: string): strin
   return Array.from(new Set(normalized));
 }
 
+/**
+ * Returns whether a set holds exactly the given values. Assumes `rightValues`
+ * has no duplicates.
+ */
 export function setsMatch(left: Set<string>, rightValues: string[]): boolean {
   if (left.size !== rightValues.length) {
     return false;
@@ -31,6 +39,15 @@ export function setsMatch(left: Set<string>, rightValues: string[]): boolean {
   return rightValues.every((value) => left.has(value));
 }
 
+/**
+ * Reads the Explore state from a URL query string.
+ *
+ * Unknown filter values are dropped, invalid values fall back to the defaults,
+ * and the legacy `groupByCategory` parameter is read when `groupBy` is unset.
+ *
+ * @param searchString - The URL query string, with or without the leading `?`.
+ * @param options - The values each multi-select filter accepts.
+ */
 export function parseExploreQuery(searchString: string, options: QueryOptions): ParsedExploreQuery {
   const { categoryOptions, authorOptions, rulesetOptions, tagOptions } = options;
   const params = new URLSearchParams(searchString);
@@ -100,20 +117,43 @@ export function parseExploreQuery(searchString: string, options: QueryOptions): 
     groupMode,
   };
 }
+/** The Explore state read from a URL query string. */
 export interface ParsedExploreQuery {
+  /** The trimmed `q` search text, or an empty string. */
   search: string;
+  /** The known categories from `category`. */
   categories: string[];
+  /** The known author keys from `author`. */
   authors: string[];
+  /** The known ruleset ids from `ruleset`. */
   rulesets: string[];
+  /** The known tags from `tag`. */
   tags: string[];
+  /** The `source` filter. Defaults to `all`. */
   source: Source;
+  /** The `sort` field. Defaults to `DEFAULT_SORT_FIELD`. */
   sortField: SortField;
+  /** The `direction`. Defaults to `DEFAULT_SORT_DIRECTION`. */
   sortDirection: SortDirection;
+  /** The `view`. Defaults to `DEFAULT_VIEW_MODE`. */
   viewMode: ViewMode;
+  /** Whether `favorites` is `1` or `true`. */
   favoritesOnly: boolean;
+  /** Whether `forked` is `1` or `true`. */
   forkedOnly: boolean;
+  /** The `groupBy` mode. Defaults to `DEFAULT_GROUP_MODE`. */
   groupMode: GroupMode;
 }
+/**
+ * Writes the Explore state into a URL query string, keeping unrelated
+ * parameters and leaving out values that equal their defaults.
+ *
+ * @param searchString - The current URL query string, whose other parameters
+ * are kept.
+ * @param state - The Explore state to write.
+ * @returns The query string, without a leading `?`. Multi-select values are
+ * sorted so the same state always gives the same string.
+ */
 export function serializeExploreQuery(searchString: string, state: ExploreQueryValues): string {
   const {
     searchQuery,

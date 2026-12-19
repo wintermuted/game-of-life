@@ -14,26 +14,57 @@ import {
 } from './playgroundRoute';
 import type { Dispatch, SetStateAction } from 'react';
 
+/** The simulation board state and actions from {@link usePlaygroundBoard}. */
 export interface PlaygroundBoardState {
+  /** The pattern the board starts from and resets to. */
   currentPattern: LifeGrid;
+  /** The rules the simulation uses. */
   rules: GameRules;
+  /** Whether the game will be rebuilt from the pattern on the next render. */
   boardNeedsInitialization: boolean;
+  /** The number of generations run since the board was last initialized. */
   generation: number;
+  /** Whether the board is in edit mode rather than play mode. */
   isEditMode: boolean;
+  /** Live cell, birth and death counts for the latest generation. */
   stats: GameStats;
+  /**
+   * The game as of this render. Use {@link PlaygroundBoardState.getGame} for
+   * the latest instance after a rebuild.
+   */
   game: Game;
+  /** Returns the latest game instance. */
   getGame: () => Game;
+  /**
+   * Records a generation's interaction metrics and refreshes the generation
+   * count and stats from the game.
+   */
   recordGeneration: (metrics: GenerationInteractionMetrics) => void;
+  /** Whether the rules are locked against changes. */
   isRulesLocked: boolean;
+  /** Sets {@link PlaygroundBoardState.isRulesLocked}. */
   setIsRulesLocked: Dispatch<SetStateAction<boolean>>;
+  /** Sets the rules and applies them to the running game. */
   updateRules: (rules: GameRules) => void;
+  /** Replaces the pattern and rebuilds the game from it. */
   replacePattern: (grid: LifeGrid) => void;
+  /** Sets {@link PlaygroundBoardState.isEditMode}. */
   setIsEditMode: Dispatch<SetStateAction<boolean>>;
+  /** Rebuilds the game from the current pattern, resetting all counts. */
   reinitializeBoard: () => void;
+  /** Interaction metrics from the latest generation. */
   lastGenerationInteractions: GenerationInteractionMetrics;
+  /**
+   * Overcrowding deaths by pressure color, totaled since the board was last
+   * initialized.
+   */
   overcrowdingDeathLedgerByPressureColor: Record<string, number>;
 }
 
+/**
+ * Returns the playground's simulation board, initialized from the URL's
+ * grid, ruleset and mode, or the R-pentomino when the URL has no grid.
+ */
 export function usePlaygroundBoard(): PlaygroundBoardState {
   const [boardNeedsInitialization, setBoardInitialization] = useState(true);
 

@@ -6,16 +6,36 @@ import { cloneGameRules, getImplementedRulesetById } from './playgroundRules';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Rule editing and locking actions from {@link usePlaygroundRules}. */
 export interface PlaygroundRulesActions {
+  /**
+   * Applies new rules and saves them to the board's browser record, if it has
+   * one. Ignored while the rules are locked.
+   */
   handleRulesChange: (newRules: GameRules) => void;
+  /**
+   * Applies an implemented ruleset by id. Ignored while the rules are locked
+   * or if the id is unknown.
+   */
   handleRulesetChange: (rulesetId: string) => void;
+  /** Opens the unlock confirmation. */
   requestUnlockRules: () => void;
+  /** Locks the rules and saves that. Ignored for unsaved boards. */
   lockRules: () => void;
+  /** Whether the unlock confirmation is open. */
   isUnlockRulesModalOpen: boolean;
+  /** Closes the unlock confirmation and keeps the rules locked. */
   closeUnlockRulesModal: () => void;
+  /** Unlocks the rules, saves that and closes the confirmation. */
   confirmUnlockRules: () => void;
 }
 
+/**
+ * Returns actions for changing, locking and unlocking the playground rules.
+ *
+ * When the URL names a saved board, also loads that board's rules and lock
+ * setting, defaulting to the standard rules, locked.
+ */
 export function usePlaygroundRules(input: {
   board: Pick<PlaygroundBoardState, 'rules' | 'isRulesLocked' | 'setIsRulesLocked' | 'updateRules'>;
   metadata: Pick<

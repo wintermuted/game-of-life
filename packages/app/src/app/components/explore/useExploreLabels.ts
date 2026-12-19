@@ -10,11 +10,27 @@ import {
   type QueryOptions,
 } from './exploreTypes';
 import { getPatternAuthorKey, getPatternRulesetId } from './exploreCatalog';
+/**
+ * The Explore filter options and the translated labels for their values.
+ *
+ * The category, author and tag options start with `all`; the ruleset options
+ * are the implemented rulesets plus `CUSTOM_RULESET_ID`.
+ */
 export interface ExploreLabels extends QueryOptions {
+  /** Returns the display label for an author key. */
   getAuthorLabel: (key: string) => string;
+  /**
+   * Returns the display label for a ruleset id, or the id itself when the
+   * ruleset is unknown.
+   */
   getRulesetLabel: (id: string) => string;
+  /**
+   * Returns up to three of a pattern's tags, without tags that repeat its
+   * other metadata.
+   */
   getPatternTags: (pattern: ExplorePattern) => string[];
 }
+/** Returns the Explore filter options and label functions for the patterns. */
 export function useExploreLabels(allPatterns: ExplorePattern[]): ExploreLabels {
   const { t } = useTranslation();
   const getAuthorLabel = useCallback(

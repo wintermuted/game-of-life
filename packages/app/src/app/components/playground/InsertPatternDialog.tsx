@@ -4,6 +4,10 @@ import type * as React from 'react';
 import type { StampEditing } from './useStampEditing';
 import type { BoardPresentation } from './useBoardPresentation';
 
+/**
+ * Lets the user pick a system pattern to insert at the coordinate they
+ * chose from the board's context menu. Shows nothing until one is chosen.
+ */
 export function InsertPatternDialog(props: {
   stamp: Pick<
     StampEditing,

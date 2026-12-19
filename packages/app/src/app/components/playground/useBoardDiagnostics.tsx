@@ -1,19 +1,37 @@
 import { getGridSignature } from './playgroundRoute';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
+/** Statistics and save eligibility derived from the current board. */
 export interface BoardDiagnostics {
+  /**
+   * Whether the board can be saved as a template: it isn't a system pattern,
+   * has advanced past generation 0 and differs from the loaded pattern.
+   */
   canSaveTemplate: boolean;
+  /** The live cells as pretty-printed JSON. */
   gridJSON: string;
+  /** The live cells as `[coordinate, value]` pairs. */
   cellDataEntries: [string, string][];
+  /** Live cell counts by lowercase color, highest first. */
   liveColorLeaderboard: { color: string; count: number }[];
+  /** The highest live color count, or `0` when the board is empty. */
   maxLiveColorCount: number;
+  /** Total overcrowding deaths by pressure color, highest first. */
   overcrowdingPressureLeaderboard: { color: string; count: number }[];
+  /** The highest overcrowding death count, or `0` if there are none. */
   maxOvercrowdingPressureCount: number;
+  /**
+   * Species competition births in the last generation by color, highest
+   * first, with how many of them were tie-break births.
+   */
   experimentalBirthLeaderboard: { color: string; count: number; tieBreakCount: number }[];
+  /** The highest species competition birth count, or `0` if there are none. */
   maxExperimentalBirthCount: number;
+  /** Whether any species competition birth rule is on. */
   hasExperimentalRulesEnabled: boolean;
 }
 
+/** Returns statistics and save eligibility for the current board. */
 export function useBoardDiagnostics(input: {
   board: Pick<
     PlaygroundBoardState,

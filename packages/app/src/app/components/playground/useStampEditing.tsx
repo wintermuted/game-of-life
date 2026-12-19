@@ -19,25 +19,56 @@ import type { BoardEditing } from './useBoardEditing';
 import type { BoardPresentation } from './useBoardPresentation';
 import type { BoardTransitions } from './useBoardTransitions';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Stamp tool and pattern insertion state from {@link useStampEditing}. */
 export interface StampEditing {
+  /** The pattern the stamp tool places, or `null` before one is picked. */
   stampPattern: LifeGrid | null;
+  /** The stamp's rotation. */
   stampRotation: StampRotation;
+  /** Sets {@link StampEditing.rotateStampKeyPressToken}. */
   setRotateStampKeyPressToken: Dispatch<SetStateAction<number>>;
+  /** Rotates the stamp a quarter turn clockwise. */
   rotateStampPattern: () => void;
+  /** Rotates the stamp a quarter turn counterclockwise. */
   rotateStampPatternCounterClockwise: () => void;
+  /** A counter bumped on each rotation shortcut, to give visual feedback. */
   rotateStampKeyPressToken: number;
+  /** The stamp pattern after rotation, or `null` with no stamp. */
   rotatedStampPattern: LifeGrid | null;
+  /** The rotated stamp in the draw color, or `null` with no stamp. */
   tintedStampPreviewPattern: LifeGrid | null;
+  /**
+   * The stamp's built-in pattern name, a "custom" label for other patterns,
+   * or an empty string with no stamp.
+   */
   stampPatternName: string;
+  /**
+   * Called when the user asks to insert a pattern at a cell. Opens the insert
+   * dialog, or shows a hint outside edit mode, while running, or on system
+   * patterns.
+   */
   handleContextCoordinateRequest: (coordinate: string) => void;
+  /** Called when the user picks a stamp pattern. */
   handleStampPatternSelect: (grid: LifeGrid) => void;
+  /** Called when the user stamps at a cell. Updates the URL. */
   handleStampPatternAtCoordinate: (coordinate: string) => void;
+  /**
+   * Called when the user loads a pattern from text. With the stamp tool in
+   * edit mode it becomes the stamp; otherwise it replaces the board.
+   */
   handlePatternInputLoad: (grid: LifeGrid, rulesetId?: string) => void;
+  /** The cell to insert a pattern at, or `null` when the dialog is closed. */
   contextInsertCoordinate: string | null;
+  /** Closes the insert pattern dialog. */
   closeInsertPatternModal: () => void;
+  /**
+   * Called when the user picks a pattern in the insert dialog. Adds it at the
+   * chosen cell, saves the previous grid for undo and updates the URL.
+   */
   handleInsertSystemPattern: (patternGrid: LifeGrid) => void;
 }
 
+/** Returns the state and handlers for stamping and inserting patterns. */
 export function useStampEditing(input: {
   board: Pick<PlaygroundBoardState, 'isEditMode' | 'currentPattern' | 'game' | 'replacePattern'>;
   metadata: Pick<PlaygroundMetadata, 'isSystemPattern'>;

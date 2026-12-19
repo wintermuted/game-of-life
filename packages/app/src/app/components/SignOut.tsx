@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
+/** Shows a placeholder sign-out page with a link back to the playground. */
 function SignOut() {
   const { t } = useTranslation();
 

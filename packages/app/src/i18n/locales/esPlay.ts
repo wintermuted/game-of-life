@@ -1,3 +1,4 @@
+/** The Spanish translations for the Play page, merged into the app's. */
 export default {
   controls: {
     title: 'Controles del Juego',

@@ -1,6 +1,7 @@
 import { PatternCatalogToolbar } from '@game-of-life/ui-patterns';
 import type { ExploreQueryState } from './useExploreQueryState';
 
+/** Props for {@link ExploreToolbar}: the view, grouping and sort state. */
 type ToolbarProps = Pick<
   ExploreQueryState,
   | 'viewMode'
@@ -17,6 +18,10 @@ type ToolbarProps = Pick<
   | 'setSortDirection'
 >;
 
+/**
+ * Lets the user change the Explore view, grouping, sort and favorites and
+ * forked toggles.
+ */
 export function ExploreToolbar(props: ToolbarProps): React.JSX.Element {
   return (
     <PatternCatalogToolbar
