@@ -2,12 +2,25 @@ import { useEffect, useRef } from 'react';
 import { getCellColor, isLiveCell, LifeGrid } from '@game-of-life/core';
 import { useThemeMode, ColorPalette } from '@game-of-life/ui';
 
+/** Props for {@link PatternPreview}. */
 interface Props {
+  /** The pattern's cells. Only the background is drawn when empty. */
   grid: LifeGrid;
-  size?: number; // Size in pixels for the preview canvas
+  /** The width and height of the preview, in pixels. Defaults to `60`. */
+  size?: number;
+  /**
+   * The color palette. Changing it redraws the preview, but cell colors come
+   * from `grid`.
+   */
   palette: ColorPalette;
 }
 
+/**
+ * Shows a pattern as a small square canvas, scaled and centered to fit, with
+ * a light or dark background that follows the theme.
+ *
+ * Cells are drawn at least 2 pixels wide, so large patterns may overflow.
+ */
 function PatternPreview({ grid, size = 60, palette }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { mode } = useThemeMode();

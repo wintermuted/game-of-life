@@ -1,24 +1,47 @@
 import { ChevronDown, GitFork, Pencil, Save, SaveAll, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type * as React from 'react';
+/** Props for {@link BoardHeader}. */
 export interface BoardHeaderProps {
+  /** Whether the board is being edited. Hides the "forked from" badge. */
   isEditMode: boolean;
+  /**
+   * Whether the board is a built-in pattern. Hides the rename and save
+   * actions and shows the forks button.
+   */
   isSystemPattern: boolean;
+  /** The title of the board this one was forked from. No badge when omitted. */
   forkOriginTitle?: string;
+  /**
+   * Whether the board is a draft that has never been saved. Shows a single
+   * save button that calls `onSaveDraft`, and hides the star button.
+   */
   isUnsavedDraftBoard: boolean;
+  /** Whether to show the notice that the editable board is not saved yet. */
   isUnsavedEditableBoard: boolean;
+  /** The board title shown in the heading. */
   title: string;
+  /** The number of stars the board has. */
   stars: number;
+  /** The number of forks the board has, shown for built-in patterns. */
   forks: number;
+  /** Whether the current user has starred the board. */
   starred: boolean;
+  /** Whether the save actions are enabled. */
   canSave: boolean;
+  /** Called when the user clicks the rename button or picks "Save as". */
   onRename: () => void;
+  /** Called when the user saves a board that has been saved before. */
   onSave: () => void;
+  /** Called when the user saves an unsaved draft board. */
   onSaveDraft: () => void;
+  /** Called when the user stars or unstars the board. */
   onToggleStar: () => void;
+  /** Called when the user clicks the forks button. */
   onViewForks: () => void;
 }
 
+/** Shows a board's title with its star, fork, rename and save actions. */
 export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
   const {
     isEditMode,

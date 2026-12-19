@@ -2,12 +2,23 @@ import { patterns, Pattern, LifeGrid, RULESETS } from '@game-of-life/core';
 import PatternPreview from './PatternPreview';
 import { DEFAULT_PALETTE_ID, getPaletteById } from '@game-of-life/ui';
 
+/** Props for {@link PatternSelector}. */
 interface Props {
+  /**
+   * Called when the user picks a pattern, with its grid and its ruleset id,
+   * or `undefined` when it uses the standard rules.
+   */
   onSelectPattern: (grid: LifeGrid, rulesetId?: string) => void;
+  /** Whether picking patterns is disabled. Defaults to `false`. */
   disabled?: boolean;
+  /** The id of the palette for previews. Defaults to the default palette. */
   selectedPaletteId?: string;
 }
 
+/**
+ * Lets the user pick a built-in pattern from a list with previews, categories
+ * and rulesets.
+ */
 function PatternSelector({
   onSelectPattern,
   disabled = false,

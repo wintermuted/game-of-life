@@ -1,5 +1,6 @@
 import type { LifeGrid } from '@game-of-life/core';
 
+/** Returns a pattern name in title case, such as `'Gosper Glider Gun'`. */
 export function formatPatternTitle(name: string): string {
   return name
     .toLowerCase()
@@ -8,6 +9,10 @@ export function formatPatternTitle(name: string): string {
     .join(' ');
 }
 
+/**
+ * Returns a string that identifies a grid's cells and colors, regardless of
+ * key order, so two grids with the same cells compare equal.
+ */
 export function getGridSignature(grid: LifeGrid): string {
   return Object.keys(grid)
     .sort((left, right) => {
@@ -20,6 +25,15 @@ export function getGridSignature(grid: LifeGrid): string {
     .join('|');
 }
 
+/**
+ * Wraps each case-insensitive match of a search query in `text` in a `<mark>`.
+ *
+ * @param text - The text to show.
+ * @param stampSearchQuery - The search text. Leading and trailing spaces are
+ *   ignored.
+ * @returns The text with matches marked, or `text` unchanged when the query
+ *   is blank.
+ */
 export function highlightSearchMatch(text: string, stampSearchQuery: string): React.ReactNode {
   const query = stampSearchQuery.trim();
   if (!query) {

@@ -1,23 +1,40 @@
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/** The values entered in a {@link BoardDetailsForm}. */
 export interface BoardDetailsValues {
+  /** The board name. Required to submit. */
   name: string;
+  /** The board category, or `''` when none is picked. Required to submit. */
   category: string;
+  /** The board description. */
   description: string;
+  /** The board tags, as typed in a single text field. */
   tags: string;
+  /** Whether other users can see the board. */
   visibility: 'public' | 'private';
 }
 
+/** Props for {@link BoardDetailsForm}. */
 export interface BoardDetailsFormProps {
+  /** The current form values. */
   values: BoardDetailsValues;
+  /** The categories the user can pick from. */
   categoryOptions: readonly string[];
+  /** Called when the user edits a field, with all the updated values. */
   onChange: (values: BoardDetailsValues) => void;
+  /** Called when the user submits with a name and category entered. */
   onSubmit: () => void;
+  /** Called when the user clicks cancel. */
   onCancel: () => void;
+  /** Whether to focus the name field on mount. Defaults to `false`. */
   autoFocus?: boolean;
 }
 
+/**
+ * Lets the user enter a board's name, category, description, tags and
+ * visibility, as a modal body and footer.
+ */
 export function BoardDetailsForm({
   values,
   categoryOptions,

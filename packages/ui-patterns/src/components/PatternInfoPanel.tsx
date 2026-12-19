@@ -3,28 +3,48 @@ import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PatternLink, type PatternLinkRenderer } from './PatternLink';
 
+/** A row in {@link PatternInfoPanel}'s details list. */
 export interface PatternInfoItem {
+  /** A unique key for the row. */
   id: string;
+  /** The icon shown before the label. */
   icon: ReactNode;
+  /** The row label. */
   label: string;
+  /** The value shown after the label. */
   value: ReactNode;
+  /** Extra content shown under the row. Nothing when omitted. */
   details?: ReactNode;
 }
 
+/** A tag shown as a link in {@link PatternInfoPanel}. */
 export interface PatternInfoTag {
+  /** The tag text. */
   label: string;
+  /** The URL the tag links to, such as a filtered catalog. */
   href: string;
 }
 
+/** Props for {@link PatternInfoPanel}. */
 export interface PatternInfoPanelProps {
+  /** The pattern description. */
   description: string;
+  /** The pattern tags. No tag row when empty. */
   tags: readonly PatternInfoTag[];
+  /** The URL of the pattern's Wikipedia article. No link when omitted. */
   referenceUrl?: string;
+  /** The rows of the details list. */
   items: readonly PatternInfoItem[];
+  /** Called when the user clicks the settings button. No button if omitted. */
   onEdit?: () => void;
+  /** Renders the tag links. Defaults to {@link PatternLink}. */
   renderLink?: PatternLinkRenderer;
 }
 
+/**
+ * Shows a pattern's description, tags, reference link and details, with an
+ * optional button to edit them.
+ */
 export function PatternInfoPanel({
   description,
   tags,

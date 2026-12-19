@@ -1,14 +1,22 @@
 import type { ReactElement, ReactNode } from 'react';
 
+/** Props for {@link PatternGallerySection}. */
 export interface PatternGallerySectionProps {
+  /** The section heading. */
   title: string;
+  /** The number of patterns, shown as a badge next to the heading. */
   count: number;
+  /** An icon shown before the heading. No icon when omitted. */
   icon?: ReactNode;
+  /** The section element's id, such as for in-page links. */
   id?: string;
+  /** How the patterns are laid out. `'cards'` adds the card grid styling. */
   viewMode?: 'cards' | 'table';
+  /** The patterns, shown under the heading. */
   children: ReactNode;
 }
 
+/** Shows a titled section of patterns with a count badge. */
 export function PatternGallerySection({
   title,
   count,

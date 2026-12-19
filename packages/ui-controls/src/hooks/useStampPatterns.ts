@@ -4,22 +4,47 @@ import type { GridControlsProps } from '../components/GridControls.types';
 import { getGridSignature } from '../components/stampSearch';
 import type { StampSearchProps } from '../components/StampPicker';
 
+/** The props that {@link useStampPatterns} reads. */
 type Props = Pick<GridControlsProps, 'stampPattern' | 'onStampPatternSelect' | 'onEditToolChange'> &
   StampSearchProps;
 
+/** The search, filter and selection state from {@link useStampPatterns}. */
 export interface StampPatterns {
+  /** The current search text. */
   stampSearchQuery: string;
+  /** Sets the search text and calls `onSearchQueryChange`. */
   setStampSearchQuery: (query: string) => void;
+  /** The category stamps are filtered by, or `'all'`. */
   selectedStampCategory: string;
+  /** Sets the category filter and calls `onCategoryChange`. */
   setSelectedStampCategory: (category: string) => void;
+  /** The signature of the selected stamp, or `null` when none is selected. */
   activeStampSignature: string | null;
+  /**
+   * The built-in pattern that matches the selected stamp, or `null` when
+   * none is selected or it matches no built-in pattern.
+   */
   selectedPattern: Pattern | null;
+  /** The category filter options, sorted, minus the selected one. */
   visibleStampCategoryOptions: string[];
+  /**
+   * The built-in patterns that match the search and category, minus the
+   * selected stamp.
+   */
   filteredStampPatterns: Pattern[];
+  /**
+   * Makes a pattern the stamp, switches to the stamp tool, clears the search
+   * and closes the stamp menu that contains the clicked button.
+   */
   selectPattern: (event: React.MouseEvent<HTMLButtonElement>, pattern: Pattern) => void;
+  /** Closes the category filter menu that contains `target`, if any. */
   closeCategoryMenu: (target: EventTarget | null) => void;
 }
 
+/**
+ * Returns the stamp picker's search, category filter and selection state for
+ * the built-in patterns.
+ */
 export function useStampPatterns({
   stampPattern,
   onStampPatternSelect,

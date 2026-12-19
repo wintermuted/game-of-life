@@ -1,14 +1,25 @@
 import type { ReactElement } from 'react';
 
+/** Props for {@link CellDataInspector}. */
 export interface CellDataInspectorProps {
+  /** The painted cells as `[coordinate, color]` pairs, in display order. */
   entries: readonly (readonly [string, string])[];
+  /** Whether the data was just copied. Switches the button to `copiedLabel`. */
   copied: boolean;
+  /** Called when the user clicks the copy button. */
   onCopy: () => void;
+  /** Called when the user clicks a coordinate, with that coordinate key. */
   onCoordinateSelect: (coordinate: string) => void;
+  /** The copy button text. Defaults to `'Copy'`. */
   copyLabel?: string;
+  /** The copy button text after copying. Defaults to `'Copied!'`. */
   copiedLabel?: string;
 }
 
+/**
+ * Shows cell colors as a JSON object with a copy button and clickable
+ * coordinates.
+ */
 export function CellDataInspector({
   entries,
   copied,

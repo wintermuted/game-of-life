@@ -4,30 +4,55 @@ import useCanvasDrawing, { HoveredCell } from './useCanvasDrawing';
 import { ColorPalette, useThemeMode } from '@game-of-life/ui';
 import { CELL_GAP, hitTestCell } from '../canvas';
 
+/** Props for {@link CanvasGrid}. */
 interface Props {
+  /** The live cells to draw, keyed by `"x,y"` board coordinates. */
   grid: LifeGrid;
+  /** The next generation, to highlight births and deaths. `null` for none. */
   birthDeathPreviewGrid?: LifeGrid | null;
-  gridSize: number; // should only be even numbers (not used directly, calculated from cellSize)
+  /** Not used; the visible size comes from `cellSize` and the element. */
+  gridSize: number;
+  /** The width and height of each cell, in pixels. */
   cellSize: number;
+  /** Called when the hovered `"x,y"` cell changes, or `null` on leave. */
   onHoverCoordinateChange?: (coordinate: string | null) => void;
+  /** Called when the user right-clicks a cell, with its `"x,y"` key. */
   onContextCoordinateRequest?: (coordinate: string) => void;
+  /** Called before a paint stroke or stamp changes the board. */
   onPaintStart?: () => void;
+  /** The cells to highlight as selected. Defaults to `null`, for none. */
   selectionGrid?: LifeGrid | null;
+  /** The cell where the selection drag started. Defaults to `null`. */
   selectionStartCoordinate?: string | null;
+  /** The cell where the selection drag is now. Defaults to `null`. */
   selectionEndCoordinate?: string | null;
+  /** Called when the user presses on a cell with the selection tool. */
   onSelectionStart?: (coordinate: string) => void;
+  /** Called when the user drags the selection onto a new cell. */
   onSelectionChange?: (coordinate: string) => void;
+  /** Called when the user releases or leaves the board while selecting. */
   onSelectionEnd?: () => void;
+  /** The horizontal pan, in cells; positive moves right. Defaults to `0`. */
   offsetX?: number;
+  /** The vertical pan, in cells; positive moves down. Defaults to `0`. */
   offsetY?: number;
+  /** The cell palette. Currently ignored; built-in colors are always used. */
   palette?: ColorPalette;
+  /** Whether the user can paint, select and stamp. Defaults to `false`. */
   isEditMode?: boolean;
+  /** Called per cell a stroke crosses, with the new color, `null` to erase. */
   onCellPaint?: (coordinate: string, nextCellColor: string | null) => void;
+  /** The pencil and stamp color. Defaults to `DEFAULT_LIVE_CELL_COLOR`. */
   activeDrawColor?: string;
+  /** The pointer tool; `grab` works outside edit mode. Defaults to `pencil`. */
   activeEditTool?: 'pencil' | 'eraser' | 'selection' | 'grab' | 'stamp';
+  /** The pattern the stamp tool places on the hovered cell, or `null`. */
   stampPattern?: LifeGrid | null;
+  /** Called when the user clicks a cell with the stamp tool. */
   onStampPatternAtCoordinate?: (coordinate: string) => void;
+  /** Called when the user drags with the grab tool, with the offset change. */
   onPanByDrag?: (deltaX: number, deltaY: number) => void;
+  /** Called when the number of visible columns or rows, or the pan, changes. */
   onViewportMetricsChange?: (metrics: {
     columns: number;
     rows: number;
@@ -36,11 +61,15 @@ interface Props {
   }) => void;
 }
 
+/** A board position parsed from an `"x,y"` coordinate key. */
 interface ParsedCoordinate {
+  /** The column, increasing to the right. */
   x: number;
+  /** The row, increasing upward. */
   y: number;
 }
 
+/** Parses an `"x,y"` key, or returns `null` if a part isn't a number. */
 function parseCoordinateKey(coordinate: string): ParsedCoordinate | null {
   const [xString, yString] = coordinate.split(',');
   const x = Number(xString);
@@ -53,6 +82,7 @@ function parseCoordinateKey(coordinate: string): ParsedCoordinate | null {
   return { x, y };
 }
 
+/** Returns the smallest rectangle around a grid's cells, or `null` if empty. */
 function getGridBounds(
   grid: LifeGrid,
 ): { minX: number; maxX: number; minY: number; maxY: number } | null {
@@ -78,6 +108,13 @@ function getGridBounds(
   );
 }
 
+/**
+ * Draws the board on a canvas that fills its container, and lets the user
+ * paint, erase, select, stamp and pan with the pointer.
+ *
+ * Board `y` increases upward. The origin sits at the canvas center, shifted
+ * by `offsetX` and `offsetY`.
+ */
 function CanvasGrid({
   onHoverCoordinateChange,
   onContextCoordinateRequest,

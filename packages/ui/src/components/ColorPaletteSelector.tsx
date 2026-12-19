@@ -3,12 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { ToggleGroup } from '@wintermuted/ui-react';
 import type { ReactElement } from 'react';
 
+/** Props for {@link ColorPaletteSelector}. */
 interface Props {
+  /** The `id` of the palette that is currently selected. */
   selectedPaletteId: string;
+  /** Called when the user picks a palette, with the palette's `id`. */
   onPaletteChange: (paletteId: string) => void;
+  /** Whether the palette buttons are disabled. Defaults to `false`. */
   disabled?: boolean;
 }
 
+/** Lets the user pick a cell color palette from a list of swatches. */
 function ColorPaletteSelector({
   selectedPaletteId,
   onPaletteChange,

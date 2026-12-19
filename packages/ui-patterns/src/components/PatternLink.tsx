@@ -1,14 +1,23 @@
 import type { ReactElement, ReactNode } from 'react';
 
+/** Props for {@link PatternLink} and custom {@link PatternLinkRenderer}s. */
 export interface PatternLinkProps {
+  /** The URL the link opens. */
   href: string;
+  /** The CSS class for the link. */
   className?: string;
+  /** The link content. */
   children: ReactNode;
+  /** Called when the user clicks the link. */
   onClick?: () => void;
 }
 
+/**
+ * Renders a pattern link, so apps can swap the plain `<a>` for a router link.
+ */
 export type PatternLinkRenderer = (props: PatternLinkProps) => ReactNode;
 
+/** Shows a plain `<a>` link to a pattern. */
 export function PatternLink({ href, children, ...props }: PatternLinkProps): ReactElement {
   return (
     <a href={href} {...props}>

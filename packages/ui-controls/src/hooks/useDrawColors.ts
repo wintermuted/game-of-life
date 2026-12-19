@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GridControlsProps } from '../components/GridControls.types';
 
+/** The built-in draw colors offered in the color picker, as hex strings. */
 export const SYSTEM_DRAW_COLORS = [
   '#22c55e',
   '#39d353',
@@ -19,19 +20,41 @@ const PALETTE_ID_BY_SYSTEM_COLOR: Record<string, string> = {
   '#f97316': 'sunset',
 };
 
+/** The {@link GridControlsProps} that {@link useDrawColors} reads. */
 type DrawColorProps = Pick<
   GridControlsProps,
   'selectedDrawColor' | 'onDrawColorChange' | 'onPaletteChange'
 >;
 
+/** The draw color state and actions returned by {@link useDrawColors}. */
 export interface DrawColors {
+  /** The hex value in the custom color input; resets when the color changes. */
   customHexValue: string;
+  /** Sets the hex value in the custom color input without applying it. */
   setCustomHexValue: (value: string) => void;
+  /** The four custom color slots, as hex strings. */
   customColorSlots: string[];
+  /**
+   * Makes a color the draw color.
+   *
+   * Picking a system color that matches a palette also switches to that
+   * palette. Picking a custom color makes its slot the active slot.
+   *
+   * @param color - The hex color picked.
+   * @param group - The picker group, `'system'` or `'custom'`.
+   * @param index - The 0-based index of the color in its group.
+   */
   selectColor: (color: string, group: string, index: number) => void;
+  /** Makes a color the draw color and stores it in the active custom slot. */
   changeColor: (color: string) => void;
 }
 
+/**
+ * Returns the draw color picker state: the custom color input value and the
+ * custom color slots, kept in sync with the selected draw color.
+ *
+ * A selected color that isn't in a custom slot replaces the active slot.
+ */
 export function useDrawColors({
   selectedDrawColor,
   onDrawColorChange,

@@ -5,26 +5,51 @@ import { useTranslation } from 'react-i18next';
 import PatternPreview from './PatternPreview';
 import { PatternLink, type PatternLinkRenderer } from './PatternLink';
 
+/** A fork of a board, as listed in {@link BoardPopularityList}. */
 export interface BoardForkItem {
+  /** The fork's id, passed to `onOpenFork`. */
   id: string;
+  /** The fork's name. */
   name: string;
+  /** The name of the user who made the fork. */
   author: string;
+  /** The fork's cells, shown as a preview. */
   grid: LifeGrid;
+  /** The URL that opens the fork. */
   href: string;
+  /** When the fork was made, formatted for display. */
   forkedAt: string;
+  /** When the fork was last changed, formatted for display. */
   updatedAt: string;
+  /** The number of stars the fork has. */
   stars: number;
 }
 
+/** Props for {@link BoardPopularityList}. */
 export interface BoardPopularityListProps {
+  /**
+   * Which list to show.
+   *
+   * - `stars`: the users who starred the board.
+   * - `forks`: the board's forks.
+   */
   mode: 'stars' | 'forks';
+  /** The names of the users who starred the board. */
   starredByUsers: readonly string[];
+  /** The board's forks. */
   forks: readonly BoardForkItem[];
+  /** The palette for fork previews. Defaults to the default palette. */
   palette?: ColorPalette;
+  /** Called when the user opens a fork, with its id. */
   onOpenFork?: (id: string) => void;
+  /** Renders each fork's link. Defaults to {@link PatternLink}. */
   renderLink?: PatternLinkRenderer;
 }
 
+/**
+ * Shows who starred a board or the board's forks, or a message when there
+ * are none.
+ */
 export function BoardPopularityList({
   mode,
   starredByUsers,

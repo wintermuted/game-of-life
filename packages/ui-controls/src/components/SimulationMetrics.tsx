@@ -2,31 +2,55 @@ import { RankedBarList, StatCard } from '@wintermuted/ui-react';
 import { useTranslation } from 'react-i18next';
 import type { GameStats } from '@game-of-life/core';
 
+/** The number of cells of one color. */
 export interface SimulationColorCount {
+  /** The cell color, as a hex string. */
   color: string;
+  /** The number of cells. */
   count: number;
 }
 
+/** The number of experimental-rule births of one color. */
 export interface SimulationBirthCount extends SimulationColorCount {
+  /** How many of the births were decided by a tie break. */
   tieBreakCount: number;
 }
 
+/** Per-color counts for the current generation, shown as ranked bar lists. */
 export interface SimulationDiagnostics {
+  /** Live cells per color, in display order. */
   liveColorLeaderboard: readonly SimulationColorCount[];
+  /** The count that fills a whole bar in the live cells list. */
   maxLiveColorCount: number;
+  /** Overcrowding deaths caused by cells of another color, per color. */
   overcrowdingPressureLeaderboard: readonly SimulationColorCount[];
+  /** The count that fills a whole bar in the overcrowding list. */
   maxOvercrowdingPressureCount: number;
+  /** Births from experimental rules, per color. */
   experimentalBirthLeaderboard: readonly SimulationBirthCount[];
+  /** The count that fills a whole bar in the experimental births list. */
   maxExperimentalBirthCount: number;
+  /**
+   * Whether any experimental rule is on. When `false`, the experimental
+   * births list says the rules are off.
+   */
   hasExperimentalRulesEnabled: boolean;
 }
 
+/** Props for {@link SimulationMetrics}. */
 export interface SimulationMetricsProps {
+  /** The current generation number. */
   generation: number;
+  /** The live cell, birth and death totals. */
   stats: GameStats;
+  /** The per-color counts for the current generation. */
   diagnostics: SimulationDiagnostics;
 }
 
+/**
+ * Shows the generation, live cell, birth and death totals, and per-color
+ * live cell, overcrowding and experimental birth rankings.
+ */
 export function SimulationMetrics({
   generation,
   stats,

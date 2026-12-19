@@ -4,18 +4,31 @@ import { ColorPicker } from '@wintermuted/ui-react';
 import { SYSTEM_DRAW_COLORS, type DrawColors } from '../hooks/useDrawColors';
 import type { GridControlsProps } from './GridControls.types';
 
+/** Props for {@link DrawColorPicker}. */
 export interface DrawColorPickerProps extends Pick<
   GridControlsProps,
   'selectedPaletteId' | 'selectedDrawColor' | 'isGameRunning' | 'onCustomColorCommitted'
 > {
+  /**
+   * Where the picker is shown.
+   *
+   * - `play`: a compact trigger in the edit toolbar that opens to the right.
+   * - `edit`: a labeled picker that opens above.
+   */
   variant: 'play' | 'edit';
+  /** The hex value typed in the custom color input. */
   draftValue: DrawColors['customHexValue'];
+  /** Called when the user types in the custom color input. */
   onDraftChange: DrawColors['setCustomHexValue'];
+  /** The user's saved custom colors. */
   customColors: DrawColors['customColorSlots'];
+  /** Called when the user picks a system or custom color. */
   onSelect: DrawColors['selectColor'];
+  /** Called when the user changes the color with the custom color input. */
   onChange: DrawColors['changeColor'];
 }
 
+/** Lets the user pick the draw color from system and custom colors. */
 export function DrawColorPicker({
   variant,
   draftValue,

@@ -1,17 +1,29 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/** Props for {@link PatternMetadataBadges}. */
 export interface PatternMetadataBadgesProps {
+  /** The pattern category. */
   category: string;
+  /** The id of the pattern's ruleset, passed to `onRulesetSelect`. */
   rulesetId: string;
+  /** The ruleset name shown on its badge. */
   rulesetLabel: string;
+  /** The pattern tags. No tag row when empty. */
   tags: readonly string[];
+  /** Called when the user clicks the category badge, with the category. */
   onCategorySelect: (category: string) => void;
+  /** Called when the user clicks the ruleset badge, with the ruleset id. */
   onRulesetSelect: (rulesetId: string) => void;
+  /** Called when the user clicks a tag badge, with the tag. */
   onTagSelect: (tag: string) => void;
 }
 
 // DEDUPLICATE-LATER: ExplorePatternTable retains its cell-specific badge markup.
+/**
+ * Shows a pattern's category, ruleset and tags as badges the user can click
+ * to filter by them.
+ */
 export function PatternMetadataBadges({
   category,
   rulesetId,
