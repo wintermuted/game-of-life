@@ -45,6 +45,7 @@ describe('GitHub Pages app and Storybook staging', () => {
     const result = run(directory, destination);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(await fs.readFile(path.join(destination, 'index.html'), 'utf8'), 'demo');
+    assert.equal(await fs.readFile(path.join(destination, 'play.html'), 'utf8'), 'demo');
     assert.equal(
       await fs.readFile(path.join(destination, 'assets', 'demo.js'), 'utf8'),
       'demo code',
@@ -97,6 +98,10 @@ describe('GitHub Pages app and Storybook staging', () => {
       await fs.readFile(path.join(root, 'previews', 'pr-42', 'index.html'), 'utf8'),
       'demo',
     );
+    assert.equal(
+      await fs.readFile(path.join(root, 'previews', 'pr-42', 'play.html'), 'utf8'),
+      'demo',
+    );
   });
 
   test('rejects an incomplete Storybook build before changing the deployment directory', async (t) => {
@@ -109,6 +114,7 @@ describe('GitHub Pages app and Storybook staging', () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /ENOENT/);
     assert.equal(await fs.readFile(path.join(destination, 'index.html'), 'utf8'), 'existing demo');
+    await assert.rejects(fs.access(path.join(destination, 'play.html')), { code: 'ENOENT' });
     await assert.rejects(fs.access(path.join(destination, 'storybook')), { code: 'ENOENT' });
   });
 });
