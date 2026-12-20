@@ -126,7 +126,8 @@ jobs:
   accessibility:
     needs: changes
     if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/pixel-art-app') || contains(needs.changes.outputs.projects, '@game-of-life/storybook')
-    runs-on: ubuntu-latest
+    # Playwright 1.58 can't install Chromium's system dependencies on newer Ubuntu images.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
