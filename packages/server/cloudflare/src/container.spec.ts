@@ -31,7 +31,9 @@ function gate(): { wait: Promise<void>; release: () => void } {
   return { wait, release };
 }
 
-function fixture(options: { running?: boolean; revision?: string; image?: string } = {}): {
+function fixture(
+  options: { running?: boolean; revision?: string; image?: string; healthy?: () => boolean } = {},
+): {
   life: InstanceType<typeof LifeContainer>;
   starts: StartOptions[];
   events: string[];
@@ -79,6 +81,8 @@ function fixture(options: { running?: boolean; revision?: string; image?: string
         async fetch(request): Promise<Response> {
           if (new URL(request.url).pathname === '/health') {
             health.count++;
+            if (options.healthy)
+              return new Response(null, { status: options.healthy() ? 200 : 503 });
             probing.release();
             await readiness.wait;
             return new Response('ready');
@@ -194,5 +198,30 @@ test('concurrent cold requests share one start and wait for readiness before for
     assert.equal(request.headers.get('x-forwarded-host'), 'life.example.test');
     assert.equal(request.headers.get('x-forwarded-proto'), 'https');
     assert.equal(request.headers.get('x-life-ingress'), 'e'.repeat(43));
+  }
+});
+
+test('cold starts that take longer than 30 seconds still forward once ready', async (): Promise<void> => {
+  const realNow = Date.now;
+  let now = realNow();
+  const started = now;
+  Date.now = (): number => now;
+  Object.defineProperty(globalThis, 'scheduler', {
+    configurable: true,
+    value: {
+      async wait(milliseconds: number): Promise<void> {
+        now += milliseconds;
+      },
+    },
+  });
+  try {
+    const state = fixture({ healthy: () => now - started >= 60000 });
+    const response = await state.life.fetch(new Request('https://life.example.test/play'));
+    assert.equal(response.status, 200);
+    assert.equal(state.requests.length, 1);
+    assert.ok(state.health.count > 1);
+  } finally {
+    Date.now = realNow;
+    Reflect.deleteProperty(globalThis, 'scheduler');
   }
 });
