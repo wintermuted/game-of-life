@@ -9,86 +9,97 @@ import {
 } from '../src/domain';
 import { ArtworkFiles, CanvasFault, contentRevision } from './files';
 
+/** A saved artwork in a listing. */
 export interface ArtworkSummary {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-  revision: string;
+  /** The artwork id. */ id: string;
+  /** The display name. */ name: string;
+  /** The width, in pixels. */ width: number;
+  /** The height, in pixels. */ height: number;
+  /** The file revision, or for drafts the base revision (`''` if none). */ revision: string;
 }
 
+/** The readable artwork or drafts, sorted by name for saved artwork. */
 export interface ArtworkListing {
-  entries: ArtworkSummary[];
-  invalidKeys: string[];
+  /** The artwork that decoded. */ entries: ArtworkSummary[];
+  /** The ids of files that could not be read or decoded. */ invalidKeys: string[];
 }
 
+/** An artwork document with the revision it was read or saved at. */
 export interface StoredArtwork {
-  document: PixelDocument;
-  revision: string | null;
-  // Set when the write committed but follow-up cleanup (draft removal) did not.
-  warning?: string;
+  /** The artwork. */ document: PixelDocument;
+  /** The revision, or a draft's base revision (`null` if new). */ revision: string | null;
+  /** Set when the write committed but draft cleanup did not. */ warning?: string;
 }
 
+/** The server's view of one open canvas panel. */
 export interface PanelState {
-  instanceId: string;
-  token: string;
-  documentId: string | null;
-  dirty: boolean;
-  revision: string | null;
-  // The artwork id this panel holds the single writable lease for.
-  owns: string | null;
-  // Revision of the last draft text this panel wrote, so saves clear only that draft.
+  /** The panel's instance id, chosen by the agent. */ instanceId: string;
+  /** The bearer token that authorizes the panel's requests, 48 hex digits. */ token: string;
+  /** The artwork the panel shows, or `null` before one is chosen. */ documentId: string | null;
+  /** Whether the panel last reported unsaved edits. */ dirty: boolean;
+  /** The revision the panel reported editing from (`null` if new). */ revision: string | null;
+  /** The artwork id this panel holds the single writable lease for. */ owns: string | null;
+  /** The last draft this panel wrote, so saves clear only that draft. */
   lastDraft: { id: string; revision: string } | null;
-  lastSeen: number;
-  connections: number;
+  /** When the panel last authenticated or reported, in epoch milliseconds. */ lastSeen: number;
+  /** The number of open event-stream connections. */ connections: number;
 }
 
+/** An event sent to panels; `asset-changed` has `revision: null` when artwork is deleted. */
 export type ArtworkEvent =
   | { type: 'asset-changed'; id: string; revision: string | null; origin: string }
   | { type: 'drafts-changed' }
   | { type: 'pause'; requestId: string; id: string; connection: string }
   | { type: 'resume'; requestId: string };
 
+/** A registered event-stream connection. */
 export interface PanelConnection {
-  connection: string;
-  close: () => void;
+  /** The server-assigned id that pause acknowledgements quote. */ connection: string;
+  /** Unregisters the connection. Safe to call more than once. */ close: () => void;
 }
 
+/** Who is writing: an agent tool call or a panel's HTTP request. */
 export type WriteOrigin = { kind: 'agent' } | { kind: 'panel'; panel: PanelState };
 
+/** Settings for {@link ArtworkCoordinator}, mostly for tests. */
 interface Options {
-  now?: () => number;
-  staleAfterMs?: number;
-  pauseTimeoutMs?: number;
+  /** Returns the time, in epoch ms. Defaults to `Date.now`. */ now?: () => number;
+  /** How long a silent panel stays fresh, in ms. Defaults to 15,000. */ staleAfterMs?: number;
+  /** How long to await pause answers, in ms. Defaults to 3,000. */ pauseTimeoutMs?: number;
 }
 
+/** A pause request waiting for a panel's acknowledgements. */
 interface PendingPause {
-  panel: PanelState;
-  id: string;
-  // Each event-stream connection of the panel open at pause time must answer exactly
-  // once; any dirty answer wins, and a connection that drops first leaves state unknown.
+  /** The paused panel. */ panel: PanelState;
+  /** The artwork the agent is writing. */ id: string;
+  /** Connections open at pause time; each must answer once, and a dropped one fails it. */
   awaiting: Set<string>;
-  dirty: boolean;
+  /** Whether any answer so far was dirty or showed other artwork. */ dirty: boolean;
+  /** Called with the combined answer, or `null` if the panel's state is unknown. */
   resolve: (ack: { dirty: boolean; documentId: unknown } | null) => void;
 }
 
+/** An open event stream. */
 interface Stream {
-  panel: PanelState;
-  write: (event: ArtworkEvent) => void;
+  /** The panel it belongs to. */ panel: PanelState;
+  /** Sends an event down the stream. */ write: (event: ArtworkEvent) => void;
 }
 
 const REVISION_PATTERN = /^[a-f0-9]{32}$/;
 
+/** Returns whether a value is `null` (create-only) or a 32-digit lowercase hex revision. */
 function isRevision(value: unknown): value is string | null {
   return value === null || (typeof value === 'string' && REVISION_PATTERN.test(value));
 }
 
+/** Parses artwork file text, throwing `CanvasFault` `'invalid_artwork'` if its id differs. */
 function decodeDocument(text: string, id: string): PixelDocument {
   const document = parsePixelDocument(text);
   if (document.id !== id) throw new CanvasFault('invalid_artwork', 'File name and id differ.');
   return document;
 }
 
+/** Converts an error to a {@link CanvasFault}; unknown errors become `'internal_error'` (500). */
 function asFault(error: unknown): CanvasFault {
   if (error instanceof CanvasFault) return error;
   if (error instanceof PixelDocumentError)
@@ -100,16 +111,18 @@ function asFault(error: unknown): CanvasFault {
   );
 }
 
+/** Returns an error's message, or the value as text. */
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// The single coordinator through which canvas panels (HTTP) and agent actions read and
-// write. One serial queue orders every write, each artwork id has at most one writable
-// panel, and agent writes pause that panel and require a fresh clean acknowledgement.
+/**
+ * The single coordinator for panel (HTTP) and agent reads and writes. One serial queue orders
+ * writes, each artwork has at most one writable panel, and agent writes pause it for a clean ack.
+ */
 export class ArtworkCoordinator {
-  readonly files: ArtworkFiles;
-  readonly panels = new Map<string, PanelState>();
+  /** The artwork file store. */ readonly files: ArtworkFiles;
+  /** The open panels, by instance id. */ readonly panels = new Map<string, PanelState>();
   private readonly listeners = new Map<(event: ArtworkEvent) => void, string | null>();
   private readonly pauses = new Map<string, PendingPause>();
   private readonly streams = new Map<string, Stream>();
@@ -118,6 +131,7 @@ export class ArtworkCoordinator {
   private readonly pauseTimeoutMs: number;
   private queue: Promise<unknown> = Promise.resolve();
 
+  /** Creates a coordinator over a file store; options default to 15 s staleness, 3 s pauses. */
   constructor(
     files: ArtworkFiles,
     { now = Date.now, staleAfterMs = 15_000, pauseTimeoutMs = 3_000 }: Options = {},
@@ -136,12 +150,12 @@ export class ArtworkCoordinator {
     });
   }
 
-  // Read-then-write work outside artwork saves (such as exports) joins the same queue.
+  /** Runs read-then-write work outside artwork saves (such as exports) in the same queue. */
   exclusive<T>(work: () => Promise<T>): Promise<T> {
     return this.serial(work);
   }
 
-  // target limits delivery to one panel's event stream.
+  /** Adds an event listener and returns its unsubscribe; `target` limits it to one panel. */
   subscribe(listener: (event: ArtworkEvent) => void, target: string | null = null): () => void {
     this.listeners.set(listener, target);
     return () => this.listeners.delete(listener);
@@ -152,8 +166,7 @@ export class ArtworkCoordinator {
       if (target === null || panel === target) listener(event);
   }
 
-  // Registers one event-stream connection for a panel under a server-assigned id that
-  // pause acknowledgements must quote.
+  /** Registers a panel's event stream under an id that pause acknowledgements must quote. */
   connect(panel: PanelState, write: (event: ArtworkEvent) => void): PanelConnection {
     const connection = randomUUID();
     this.streams.set(connection, { panel, write });
@@ -175,6 +188,7 @@ export class ArtworkCoordinator {
     return { connection, close };
   }
 
+  /** Opens a panel, or returns the open one, moved to `documentId` if one is given. */
   openPanel(instanceId: string, documentId: string | null = null): PanelState {
     if (documentId !== null && !isValidDocumentId(documentId))
       throw new CanvasFault('invalid_id', 'documentId is malformed.');
@@ -198,6 +212,7 @@ export class ArtworkCoordinator {
     return panel;
   }
 
+  /** Closes a panel, failing its pending pauses as dirty, and returns how many stay open. */
   closePanel(instanceId: string): number {
     const panel = this.panels.get(instanceId);
     this.panels.delete(instanceId);
@@ -209,6 +224,7 @@ export class ArtworkCoordinator {
     return this.panels.size;
   }
 
+  /** Returns the panel a token belongs to and marks it seen; throws `unauthorized` (401). */
   authorize(instanceId: unknown, token: unknown): PanelState {
     const panel = typeof instanceId === 'string' ? this.panels.get(instanceId) : undefined;
     const expected = Buffer.from(panel?.token ?? '');
@@ -219,17 +235,18 @@ export class ArtworkCoordinator {
     return panel;
   }
 
+  /** Returns whether a panel has no event stream or has not been seen recently. */
   isStale(panel: PanelState): boolean {
     return panel.connections === 0 || this.now() - panel.lastSeen > this.staleAfterMs;
   }
 
+  /** Returns the panel holding the writable lease for an artwork, if any. */
   ownerOf(id: string): PanelState | undefined {
     for (const panel of this.panels.values()) if (panel.owns === id) return panel;
     return undefined;
   }
 
-  // A disconnected owner keeps its lease (its iframe may still hold unsaved edits) until
-  // its panel is closed, so nobody else can overwrite its draft.
+  /** A disconnected owner keeps its lease (it may hold unsaved edits) until its panel closes. */
   private claim(panel: PanelState, id: string): boolean {
     const owner = this.ownerOf(id);
     if (owner && owner !== panel) return false;
@@ -246,6 +263,7 @@ export class ArtworkCoordinator {
       );
   }
 
+  /** Records a panel's reported state and returns whether it holds the artwork's lease. */
   reportPanel(panel: PanelState, state: Record<string, unknown>): { writable: boolean } {
     const { documentId, dirty, revision } = state;
     if (!isValidDocumentId(documentId) || typeof dirty !== 'boolean' || !isRevision(revision))
@@ -255,6 +273,7 @@ export class ArtworkCoordinator {
     return { writable: this.claim(panel, documentId) };
   }
 
+  /** Records one connection's answer to a pause; throws `invalid_input` if unexpected. */
   acknowledgePause(panel: PanelState, input: Record<string, unknown>): void {
     const { requestId, dirty, documentId, connection } = input;
     const pending = typeof requestId === 'string' ? this.pauses.get(requestId) : undefined;
@@ -276,8 +295,7 @@ export class ArtworkCoordinator {
     pending.resolve({ dirty: pending.dirty, documentId: pending.id });
   }
 
-  // Pauses the owning panel's editing and waits for its current state, so an agent write
-  // cannot race an in-progress stroke the heartbeat has not reported yet.
+  /** Pauses the owner panel and waits for its state, so agent writes cannot race a stroke. */
   private async pauseOwner(id: string): Promise<(() => void) | null> {
     const owner = this.ownerOf(id);
     if (!owner) return null;
@@ -327,6 +345,7 @@ export class ArtworkCoordinator {
     return resume;
   }
 
+  /** Lists saved artwork sorted by name, then id. */
   async list(): Promise<ArtworkListing> {
     const entries: ArtworkSummary[] = [];
     const invalidKeys: string[] = [];
@@ -344,6 +363,7 @@ export class ArtworkCoordinator {
     return { entries, invalidKeys };
   }
 
+  /** Reads saved artwork; throws `CanvasFault` `not_found` (404) if it does not exist. */
   async read(id: string): Promise<StoredArtwork> {
     try {
       const text = await this.files.read(id);
@@ -354,6 +374,7 @@ export class ArtworkCoordinator {
     }
   }
 
+  /** Saves artwork still at `expectedRevision` (`null` creates); agents pause the owner. */
   save(input: unknown, expectedRevision: unknown, origin: WriteOrigin): Promise<StoredArtwork> {
     return this.serial(async () => {
       const document = assertPixelDocument(input);
@@ -406,6 +427,7 @@ export class ArtworkCoordinator {
     }
   }
 
+  /** Deletes artwork still at `expectedRevision`; does nothing if it is already gone. */
   remove(id: string, expectedRevision: unknown, panel: PanelState): Promise<void> {
     return this.serial(async () => {
       if (this.ownerOf(id) && this.ownerOf(id) !== panel)
@@ -419,6 +441,7 @@ export class ArtworkCoordinator {
     });
   }
 
+  /** Lists panel drafts, each with its base revision. */
   async listDrafts(): Promise<ArtworkListing> {
     const entries: ArtworkSummary[] = [];
     const invalidKeys: string[] = [];
@@ -434,6 +457,7 @@ export class ArtworkCoordinator {
     return { entries, invalidKeys };
   }
 
+  /** Reads a draft with its base revision; throws `CanvasFault` `not_found` (404) if none. */
   async readDraft(id: string): Promise<StoredArtwork> {
     try {
       const text = await this.files.read(id, true);
@@ -450,6 +474,7 @@ export class ArtworkCoordinator {
     }
   }
 
+  /** Writes a panel's recovery draft; throws `not_owner` (423) without the artwork's lease. */
   saveDraft(panel: PanelState, input: unknown, baseRevision: unknown): Promise<void> {
     return this.serial(async () => {
       const document = assertPixelDocument(input);
@@ -463,6 +488,7 @@ export class ArtworkCoordinator {
     });
   }
 
+  /** Deletes an artwork's draft; throws `not_owner` (423) without the artwork's lease. */
   clearDraft(panel: PanelState, id: string): Promise<void> {
     return this.serial(async () => {
       this.requireLease(panel, id);

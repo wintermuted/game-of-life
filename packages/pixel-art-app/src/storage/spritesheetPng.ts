@@ -7,6 +7,15 @@ const IDAT = 0x49444154;
 const IEND = 0x49454e44;
 const ACTL = 0x6163544c;
 
+/**
+ * Reads the size of a static PNG from its header and checks its chunks, without decoding
+ * its pixels.
+ *
+ * @param bytes - The file bytes, at most 8 MB.
+ * @returns The width and height, in pixels.
+ * @throws `Error` with a user-facing message if the file is over 8 MB, is not a well-formed
+ * PNG, is animated, or is over 4,096 pixels on a side or 4,194,304 pixels in total.
+ */
 export function inspectStaticPng(bytes: ArrayBuffer): { width: number; height: number } {
   if (bytes.byteLength > MAX_FILE_BYTES) throw new Error('Choose a PNG no larger than 8 MB.');
   const signature = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, PNG_SIGNATURE.length));
@@ -44,6 +53,13 @@ export function inspectStaticPng(bytes: ArrayBuffer): { width: number; height: n
   throw new Error(invalid);
 }
 
+/**
+ * Decodes a static PNG spritesheet into RGBA pixels, after checking it like
+ * {@link inspectStaticPng}.
+ *
+ * @throws `Error` with a user-facing message if the file is too large, is not a static PNG,
+ * or cannot be decoded.
+ */
 export async function decodeSpritesheet(file: Blob): Promise<ImageData> {
   if (file.size > MAX_FILE_BYTES) throw new Error('Choose a PNG no larger than 8 MB.');
   const { width, height } = inspectStaticPng(await file.arrayBuffer());

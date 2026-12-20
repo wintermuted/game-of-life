@@ -1,6 +1,8 @@
 import { PixelDocument, PixelImage, assertPixelDocument, frameImage } from './document';
 
+/** The scales at which artwork can be exported, as output pixels per artwork pixel. */
 export const PNG_SCALES = [1, 2, 4, 8] as const;
+/** An export scale: one of {@link PNG_SCALES}. */
 export type PngScale = (typeof PNG_SCALES)[number];
 
 const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -15,16 +17,19 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
+/** Returns whether a value is one of the {@link PNG_SCALES}. */
 export function isPngScale(value: unknown): value is PngScale {
   return PNG_SCALES.includes(value as PngScale);
 }
 
+/** Returns the CRC-32 checksum of some bytes, as PNG chunks use. */
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** Returns the Adler-32 checksum of some bytes, as zlib streams end with. */
 function adler32(bytes: Uint8Array): number {
   let a = 1;
   let b = 0;
@@ -35,11 +40,15 @@ function adler32(bytes: Uint8Array): number {
   return ((b << 16) | a) >>> 0;
 }
 
+/** Returns the four big-endian bytes of an unsigned 32-bit number. */
 function uint32(value: number): number[] {
   return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
 }
 
-// Uncompressed (stored) deflate keeps the encoder dependency-free and deterministic.
+/**
+ * Wraps data in a zlib stream of uncompressed (stored) deflate blocks, which keeps the
+ * encoder dependency-free and deterministic.
+ */
 function zlibStore(data: Uint8Array): Uint8Array {
   const blocks = Math.max(1, Math.ceil(data.length / MAX_STORED_BLOCK));
   const output = new Uint8Array(2 + blocks * 5 + data.length + 4);
@@ -61,6 +70,7 @@ function zlibStore(data: Uint8Array): Uint8Array {
   return output;
 }
 
+/** Builds a PNG chunk: length, four-character type, data and CRC. */
 function chunk(type: string, data: Uint8Array): Uint8Array {
   const typed = new Uint8Array(4 + data.length);
   for (let index = 0; index < 4; index++) typed[index] = type.charCodeAt(index);
@@ -72,6 +82,12 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   return output;
 }
 
+/**
+ * Converts an image to RGBA bytes, enlarging each pixel to a `scale` by `scale` block.
+ *
+ * @returns Four bytes per output pixel, row by row. Transparent pixels are all zeros and
+ * colored pixels are fully opaque.
+ */
 export function rasterizeRgba(image: PixelImage, scale: PngScale): Uint8Array {
   const width = image.width * scale;
   const height = image.height * scale;
@@ -91,7 +107,16 @@ export function rasterizeRgba(image: PixelImage, scale: PngScale): Uint8Array {
   return rgba;
 }
 
-// Encodes one frame (the first by default) of an artwork.
+/**
+ * Encodes one frame of an artwork as an uncompressed RGBA PNG file.
+ *
+ * @param input - The artwork. It is validated first.
+ * @param scale - The output pixels per artwork pixel. Defaults to `1`.
+ * @param frameIndex - The 0-based frame to encode. Defaults to `0`.
+ * @returns The bytes of the PNG file.
+ * @throws `Error` if `scale` is not one of {@link PNG_SCALES}.
+ * @throws `RangeError` if the frame does not exist.
+ */
 export function encodePng(input: PixelDocument, scale: PngScale = 1, frameIndex = 0): Uint8Array {
   if (!isPngScale(scale)) throw new Error(`PNG scale must be one of ${PNG_SCALES.join(', ')}`);
   const document = assertPixelDocument(input);
@@ -118,6 +143,10 @@ export function encodePng(input: PixelDocument, scale: PngScale = 1, frameIndex 
   return output;
 }
 
+/**
+ * Returns a download file name for a PNG export, such as `my-sprite@4x.png`. The name is
+ * slugged to lowercase letters, digits and hyphens, or `pixel-art` if nothing is left.
+ */
 export function pngFileName(document: Pick<PixelDocument, 'name'>, scale: PngScale): string {
   const base = document.name
     .toLowerCase()

@@ -11,30 +11,47 @@ const DOCUMENT_PREFIX = `${PREFIX}doc:`;
 const DRAFT_PREFIX = `${PREFIX}draft:`;
 const REVISION_PATTERN = /^[a-z0-9-]{1,80}$/;
 
+/** A saved artwork's summary in a listing. */
 export interface LibraryEntry {
+  /** The artwork id. */
   id: string;
+  /** The display name. */
   name: string;
+  /** The width, in pixels. */
   width: number;
+  /** The height, in pixels. */
   height: number;
 }
 
+/** A listing of saved artwork or drafts. */
 export interface LibraryListing {
+  /** The entries that decoded, sorted by name, then id. */
   entries: LibraryEntry[];
+  /** The full storage keys of entries that could not be read or decoded. */
   invalidKeys: string[];
 }
 
+/** A document with the revision used to detect conflicting writes. */
 export interface RevisionedDocument {
+  /** The artwork. */
   document: PixelDocument;
-  // For saved artwork: its current revision. For drafts: the saved revision the edits started from.
+  /**
+   * For saved artwork: its current revision. For drafts: the saved revision the edits
+   * started from, or `null` if the artwork was never saved.
+   */
   revision: string | null;
 }
 
+/** The outcome of a storage operation, which never throws. */
 export type StorageResult<T> = { ok: true; value: T } | { ok: false; error: string; code?: string };
 
+/** An error thrown when a write would overwrite or delete newer artwork. */
 export class StorageConflictError extends Error {
+  /** The failure code reported in {@link StorageResult}, always `'conflict'`. */
   readonly code = 'conflict';
 }
 
+/** Returns a user-facing message for a storage or validation error. */
 function describe(error: unknown): string {
   if (error instanceof PixelDocumentError) return error.errors.join('; ');
   if (error instanceof DOMException && /quota/i.test(error.name))
@@ -42,6 +59,7 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Runs storage work, returning its value or a failure with `code` set for conflicts. */
 function attempt<T>(work: () => T): StorageResult<T> {
   try {
     return { ok: true, value: work() };
@@ -54,14 +72,24 @@ function attempt<T>(work: () => T): StorageResult<T> {
   }
 }
 
+/** Returns a new random revision, such as `r-lx2k9c1a-4f7h2k9p`. */
 function newRevision(): string {
   return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** Returns the stored text for a document and its revision. */
 function encode(entry: RevisionedDocument): string {
   return `{"revision":${JSON.stringify(entry.revision)},"document":${serializePixelDocument(entry.document)}}`;
 }
 
+/**
+ * Parses and validates stored text.
+ *
+ * @param text - The stored text, or `null` if the key is missing.
+ * @param id - The id the document must have.
+ * @throws `Error` if the text is missing, too large, malformed or for another id, or
+ * `PixelDocumentError` if the document is invalid.
+ */
 function decode(text: string | null, id: string): RevisionedDocument {
   if (text === null) throw new Error(`No stored artwork with id ${id}`);
   if (text.length > MAX_DOCUMENT_JSON_LENGTH + 200) throw new Error('Stored artwork is too large');
@@ -76,13 +104,19 @@ function decode(text: string | null, id: string): RevisionedDocument {
   return { document: valid, revision };
 }
 
+/**
+ * Saved artwork and drafts kept in browser storage under `pixel-art:v1:doc:<id>` and
+ * `pixel-art:v1:draft:<id>`. Methods never throw; they return a {@link StorageResult}.
+ */
 export class LocalPixelLibrary {
   private readonly storage: Storage;
 
+  /** Creates a library over a storage area, such as `localStorage`. */
   constructor(storage: Storage) {
     this.storage = storage;
   }
 
+  /** Creates a library over `window.localStorage`, or returns why it is unavailable. */
   static fromWindow(): LocalPixelLibrary | { ok: false; error: string } {
     try {
       return new LocalPixelLibrary(window.localStorage);
@@ -91,15 +125,24 @@ export class LocalPixelLibrary {
     }
   }
 
+  /** Lists saved artwork. */
   list(): StorageResult<LibraryListing> {
     return this.listPrefix(DOCUMENT_PREFIX);
   }
 
+  /** Loads saved artwork with its revision. */
   load(id: string): StorageResult<RevisionedDocument> {
     return attempt(() => decode(this.storage.getItem(`${DOCUMENT_PREFIX}${id}`), id));
   }
 
-  // expectedRevision null means create-only; otherwise it must match the stored revision.
+  /**
+   * Saves artwork under a new revision, failing with code `'conflict'` if the stored
+   * revision is not `expectedRevision`.
+   *
+   * @param document - The artwork to save.
+   * @param expectedRevision - The revision the edits started from, or `null` to only create
+   * new artwork.
+   */
   save(
     document: PixelDocument,
     expectedRevision: string | null,
@@ -122,6 +165,10 @@ export class LocalPixelLibrary {
     });
   }
 
+  /**
+   * Deletes saved artwork if it is still at `expectedRevision`, failing with code
+   * `'conflict'` otherwise. Succeeds if the artwork does not exist.
+   */
   remove(id: string, expectedRevision: string | null): StorageResult<void> {
     return attempt(() => {
       const key = `${DOCUMENT_PREFIX}${id}`;
@@ -133,6 +180,12 @@ export class LocalPixelLibrary {
     });
   }
 
+  /**
+   * Saves unsaved edits as the artwork's draft, replacing any earlier draft.
+   *
+   * @param document - The edited artwork.
+   * @param baseRevision - The saved revision the edits started from, or `null` if new.
+   */
   saveDraft(document: PixelDocument, baseRevision: string | null): StorageResult<void> {
     return attempt(() =>
       this.storage.setItem(
@@ -142,14 +195,17 @@ export class LocalPixelLibrary {
     );
   }
 
+  /** Lists drafts. */
   listDrafts(): StorageResult<LibraryListing> {
     return this.listPrefix(DRAFT_PREFIX);
   }
 
+  /** Loads a draft with the revision its edits started from. */
   loadDraft(id: string): StorageResult<RevisionedDocument> {
     return attempt(() => decode(this.storage.getItem(`${DRAFT_PREFIX}${id}`), id));
   }
 
+  /** Deletes an artwork's draft, if any. */
   clearDraft(id: string): StorageResult<void> {
     return attempt(() => this.storage.removeItem(`${DRAFT_PREFIX}${id}`));
   }

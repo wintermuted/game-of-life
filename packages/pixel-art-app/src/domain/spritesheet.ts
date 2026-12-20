@@ -10,43 +10,70 @@ import {
   normalizeName,
 } from './documentLimits';
 
+/** The largest width or height, in pixels, of a spritesheet that can be edited as a bitmap. */
 export const MAX_EDITABLE_SHEET_SIDE = 512;
+/** The most named animations one spritesheet can have. */
 export const MAX_SHEET_ANIMATIONS = 32;
 
+/** How a spritesheet is divided into equally sized cells, all in pixels. */
 export interface SheetGridSettings {
+  /** The width of each cell, from 1 to 128. */
   width: number;
+  /** The height of each cell, from 1 to 128. */
   height: number;
+  /** The space left of the first column and right of the last, from 0 to 4,096. */
   marginX: number;
+  /** The space above the first row and below the last, from 0 to 4,096. */
   marginY: number;
+  /** The space between columns, from 0 to 4,096. */
   gapX: number;
+  /** The space between rows, from 0 to 4,096. */
   gapY: number;
 }
 
+/** A spritesheet grid with the cell counts that fit a particular sheet. */
 export interface SheetGrid extends SheetGridSettings {
+  /** The number of whole cells in each row. */
   columns: number;
+  /** The number of whole cells in each column. */
   rows: number;
+  /** The width left over inside the margins after the last column, in pixels. */
   unusedX: number;
+  /** The height left over inside the margins after the last row, in pixels. */
   unusedY: number;
 }
 
+/** Frames sliced from a spritesheet image. */
 export interface SheetSelection {
+  /** The frames, in cell order, each with {@link DEFAULT_FRAME_DELAY_MS}. */
   frames: PixelFrame[];
+  /** Whether any pixel was partly transparent, and so was rounded to opaque or transparent. */
   hasPartialAlpha: boolean;
 }
 
+/** A named animation that plays a run of spritesheet cells. */
 export interface SheetAnimation {
+  /** The normalized display name, unique within the sheet ignoring case. */
   name: string;
+  /** The first cell, 1-based. */
   first: number;
+  /** The last cell, 1-based and inclusive. */
   last: number;
+  /** How long each frame shows, in milliseconds, from 0 to {@link MAX_FRAME_DELAY_MS}. */
   delayMs: number;
+  /** How many times the animation plays, up to {@link MAX_PLAYS}; `0` loops forever. */
   plays: number;
 }
 
+/** The spritesheet layout stored with a sheet document. */
 export interface SheetMetadata {
+  /** How the sheet is divided into cells. */
   grid: SheetGridSettings;
+  /** The named animations, at most {@link MAX_SHEET_ANIMATIONS}. */
   animations: readonly SheetAnimation[];
 }
 
+/** Returns whether an image is small enough to edit as a spritesheet bitmap. */
 export function canEditSheet({ width, height }: Pick<PixelImage, 'width' | 'height'>): boolean {
   return (
     isValidDimension(width, MAX_EDITABLE_SHEET_SIDE) &&
@@ -54,6 +81,14 @@ export function canEditSheet({ width, height }: Pick<PixelImage, 'width' | 'heig
   );
 }
 
+/**
+ * Fits grid settings to a spritesheet and counts the whole cells.
+ *
+ * @param sheetWidth - The sheet width, in pixels.
+ * @param sheetHeight - The sheet height, in pixels.
+ * @param settings - The cell size, margins and gaps.
+ * @throws `Error` if a setting is out of range or no whole cell fits.
+ */
 export function makeSheetGrid(
   sheetWidth: number,
   sheetHeight: number,
@@ -83,7 +118,10 @@ export function makeSheetGrid(
   };
 }
 
-// Cell numbers are one-based so the preview and form use the same numbering.
+/**
+ * Returns the top-left pixel of a cell. Cell numbers are 1-based, row by row, so the
+ * preview and form use the same numbering.
+ */
 export function sheetCell(grid: SheetGrid, cell: number): { x: number; y: number } {
   return {
     x: grid.marginX + ((cell - 1) % grid.columns) * (grid.width + grid.gapX),
@@ -91,6 +129,10 @@ export function sheetCell(grid: SheetGrid, cell: number): { x: number; y: number
   };
 }
 
+/**
+ * Returns the 1-based number of the cell that contains a sheet pixel, or `null` if the
+ * pixel is in a margin or gap or outside the grid.
+ */
 export function sheetCellAt(grid: SheetGrid, x: number, y: number): number | null {
   const localX = x - grid.marginX;
   const localY = y - grid.marginY;
@@ -110,6 +152,16 @@ export function sheetCellAt(grid: SheetGrid, x: number, y: number): number | nul
   return row * grid.columns + column + 1;
 }
 
+/**
+ * Slices a run of cells from decoded sheet pixels into frames. Pixels with alpha under 128
+ * become transparent and the rest opaque.
+ *
+ * @param image - The decoded RGBA sheet pixels.
+ * @param grid - The grid fitted to the sheet.
+ * @param first - The first cell, 1-based.
+ * @param last - The last cell, 1-based and inclusive.
+ * @throws `Error` if the cells are out of order or range, or are more frames than fit.
+ */
 export function sliceSheet(
   image: Pick<ImageData, 'width' | 'data'>,
   grid: SheetGrid,
@@ -127,6 +179,12 @@ export function sliceSheet(
   return { frames, hasPartialAlpha };
 }
 
+/**
+ * Returns the 1-based cell numbers from `first` to `last`, inclusive.
+ *
+ * @throws `Error` if the cells are out of order or range, or are more frames than
+ * {@link maxFramesFor} allows at the cell size.
+ */
 function sheetRange(grid: SheetGrid, first: number, last: number): number[] {
   if (
     !Number.isInteger(first) ||
@@ -145,6 +203,12 @@ function sheetRange(grid: SheetGrid, first: number, last: number): number[] {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+/**
+ * Reads a rectangle of RGBA pixels as a frame. Pixels with alpha under 128 become
+ * transparent and the rest opaque.
+ *
+ * @returns The frame, and whether any pixel was partly transparent.
+ */
 function readSheetRegion(
   image: Pick<ImageData, 'width' | 'data'>,
   startX: number,
@@ -166,10 +230,20 @@ function readSheetRegion(
   return { frame: { pixels, delayMs: DEFAULT_FRAME_DELAY_MS }, hasPartialAlpha };
 }
 
+/**
+ * Reads a whole decoded sheet as one frame, like {@link sliceSheet} does for cells.
+ *
+ * @returns The frame, and whether any pixel was partly transparent.
+ */
 export function readSheetBitmap(image: ImageData): { frame: PixelFrame; hasPartialAlpha: boolean } {
   return readSheetRegion(image, 0, 0, image.width, image.height);
 }
 
+/**
+ * Cuts an animation's cells out of a sheet bitmap, each frame with the animation's delay.
+ *
+ * @throws `Error` if the animation's cells are out of order or range, or too many.
+ */
 export function sheetAnimationFrames(
   image: PixelImage,
   grid: SheetGrid,
@@ -186,6 +260,14 @@ export function sheetAnimationFrames(
   });
 }
 
+/**
+ * Returns a value as a plain object with only allowed keys.
+ *
+ * @param value - The value to check.
+ * @param keys - The allowed keys. Missing keys are not an error.
+ * @param label - The name used in error messages.
+ * @throws `Error` if the value is not a plain object or has a key outside `keys`.
+ */
 function readRecord(value: unknown, keys: string[], label: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new Error(`${label} must be an object.`);
@@ -195,6 +277,11 @@ function readRecord(value: unknown, keys: string[], label: string): Record<strin
   return record;
 }
 
+/**
+ * Checks a raw value as a spritesheet animation that fits a grid.
+ *
+ * @throws `Error` with a user-facing message if any field is missing or invalid.
+ */
 export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimation {
   const { name, first, last, delayMs, plays } = readRecord(
     value,
@@ -218,6 +305,16 @@ export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimat
   return { name, first, last, delayMs, plays };
 }
 
+/**
+ * Checks raw spritesheet metadata against a sheet of a given size.
+ *
+ * @param value - The raw `sheet` field of a document.
+ * @param width - The sheet width, in pixels.
+ * @param height - The sheet height, in pixels.
+ * @returns The metadata, with only the grid settings (not the fitted counts).
+ * @throws `Error` with a user-facing message if the grid or any animation is invalid, there
+ * are too many animations or two share a name ignoring case.
+ */
 export function readSheetMetadata(value: unknown, width: number, height: number): SheetMetadata {
   const { grid, animations } = readRecord(value, ['grid', 'animations'], 'Spritesheet');
   const {

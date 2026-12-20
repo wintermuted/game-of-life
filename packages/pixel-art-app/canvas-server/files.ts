@@ -5,17 +5,31 @@ import { link, lstat, mkdir, open, readdir, realpath, rename, unlink } from 'nod
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { MAX_DOCUMENT_JSON_LENGTH, isValidDocumentId } from '../src/domain';
 
+/** The worktree-relative directory that holds artwork documents and exports. */
 export const ARTWORK_DIRECTORY = 'pixel-art';
+/** The directory inside {@link ARTWORK_DIRECTORY} that holds unsaved panel drafts. */
 export const DRAFT_DIRECTORY = '.drafts';
 const SUFFIX = '.pixel.json';
+/** The largest artwork or draft file read or written, in UTF-8 bytes. */
 export const MAX_FILE_BYTES = MAX_DOCUMENT_JSON_LENGTH + 4096;
+/** The largest export file written, in bytes (32 MiB). */
 export const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
 const EXPORT_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}@[1248]x\.gif$/;
 
+/** An expected canvas server failure, reported to callers with a stable code and HTTP status. */
 export class CanvasFault extends Error {
+  /** The machine-readable failure code, such as `'conflict'` or `'invalid_id'`. */
   readonly code: string;
+  /** The HTTP status to respond with. */
   readonly status: number;
 
+  /**
+   * Creates a fault.
+   *
+   * @param code - The machine-readable failure code.
+   * @param message - The human-readable explanation.
+   * @param status - The HTTP status. Defaults to `400`.
+   */
   constructor(code: string, message: string, status = 400) {
     super(message);
     this.name = 'CanvasFault';
@@ -24,26 +38,40 @@ export class CanvasFault extends Error {
   }
 }
 
+/** Returns a file's revision: the first 32 lowercase hex digits of its SHA-256 hash. */
 export function contentRevision(text: string): string {
   return createHash('sha256').update(text).digest('hex').slice(0, 32);
 }
 
+/** Returns whether a path is the base directory or inside it. */
 function isInside(base: string, candidate: string): boolean {
   const inside = relative(base, candidate);
   return inside === '' || (!inside.startsWith('..') && !isAbsolute(inside));
 }
 
+/** Returns a Node.js file system error's code, such as `'ENOENT'`, if it has one. */
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException | undefined)?.code;
 }
 
-// Every path is re-derived from validated ids and re-checked against the real
-// worktree path on each operation, so swapping a directory for a symlink or
-// junction between calls cannot redirect reads or writes outside the worktree.
+/**
+ * Reads and writes artwork, draft and export files under a worktree.
+ *
+ * Every path is re-derived from validated ids and re-checked against the real
+ * worktree path on each operation, so swapping a directory for a symlink or
+ * junction between calls cannot redirect reads or writes outside the worktree.
+ */
 export class ArtworkFiles {
+  /** The absolute worktree path. */
   readonly root: string;
+  /** The absolute path of the artwork directory inside `root`. */
   readonly directory: string;
 
+  /**
+   * Creates a file store. No files are touched until a method is called.
+   *
+   * @param root - The worktree path, resolved against the current directory.
+   */
   constructor(root: string) {
     this.root = resolve(root);
     this.directory = join(this.root, ARTWORK_DIRECTORY);
@@ -93,6 +121,13 @@ export class ArtworkFiles {
     return path;
   }
 
+  /**
+   * Lists the valid ids of saved artwork or drafts, sorted. Returns `[]` if the directory
+   * does not exist.
+   *
+   * @param draft - Whether to list drafts instead of saved artwork.
+   * @throws `CanvasFault` `'unsafe_path'` if a directory is a link or outside the worktree.
+   */
   async listIds(draft: boolean): Promise<string[]> {
     const base = await this.base(draft, false);
     if (!base) return [];
@@ -104,6 +139,16 @@ export class ArtworkFiles {
       .sort();
   }
 
+  /**
+   * Reads an artwork or draft file as text.
+   *
+   * @param id - The artwork id.
+   * @param draft - Whether to read the draft instead of the saved artwork. Defaults to `false`.
+   * @returns The file text, or `null` if the file does not exist.
+   * @throws `CanvasFault` `'invalid_id'` if the id is malformed, `'unsafe_path'` if the path
+   * is a link or changes while opened, or `'too_large'` if the file exceeds
+   * {@link MAX_FILE_BYTES}.
+   */
   async read(id: string, draft = false): Promise<string | null> {
     const path = await this.target(id, draft, false);
     if (!path) return null;
@@ -126,11 +171,23 @@ export class ArtworkFiles {
     }
   }
 
-  // Writes go to a flushed sibling temp file that is then renamed (or hard-linked for
-  // create-only) into place, so readers never observe a partial file. Node has no
-  // openat/O_NOFOLLOW for directories, so the containing directory's identity is pinned
-  // and re-verified around every step: if it is swapped for a link or junction, the temp
-  // file is removed before any content is written and the write fails.
+  /**
+   * Writes an artwork or draft file atomically, creating directories as needed.
+   *
+   * Writes go to a flushed sibling temp file that is then renamed (or hard-linked for
+   * create-only) into place, so readers never observe a partial file. Node has no
+   * openat/O_NOFOLLOW for directories, so the containing directory's identity is pinned
+   * and re-verified around every step: if it is swapped for a link or junction, the temp
+   * file is removed before any content is written and the write fails.
+   *
+   * @param id - The artwork id.
+   * @param text - The file contents.
+   * @param mode - `'create'` to fail if the file exists, or `'replace'` to overwrite it.
+   * @param draft - Whether to write the draft instead of the saved artwork. Defaults to `false`.
+   * @throws `CanvasFault` `'too_large'` if the text exceeds {@link MAX_FILE_BYTES},
+   * `'conflict'` (409) if creating and the file exists, `'invalid_id'` if the id is
+   * malformed, or `'unsafe_path'` if a path is a link or changes during the write.
+   */
   async write(id: string, text: string, mode: 'create' | 'replace', draft = false): Promise<void> {
     if (Buffer.byteLength(text) > MAX_FILE_BYTES)
       throw new CanvasFault('too_large', 'Artwork is too large to save.');
@@ -138,8 +195,21 @@ export class ArtworkFiles {
     await this.commit(path, id, text, mode, `Artwork ${id} already exists; not overwriting it.`);
   }
 
-  // Exports (GIFs) sit beside artwork but never use the .pixel.json suffix, so they are
-  // invisible to listing and can never be mistaken for an artwork document.
+  /**
+   * Writes an export file atomically into the artwork directory, like `write`.
+   *
+   * Exports (GIFs) sit beside artwork but never use the .pixel.json suffix, so they are
+   * invisible to listing and can never be mistaken for an artwork document.
+   *
+   * @param fileName - The file name, such as `cat-walk@4x.gif`: a lowercase slug of up to
+   * 80 characters, `@`, a scale of 1, 2, 4 or 8, and `x.gif`.
+   * @param bytes - The file contents.
+   * @param mode - `'create'` to fail if the file exists, or `'replace'` to overwrite it.
+   * @returns The worktree-relative path, such as `pixel-art/cat-walk@4x.gif`.
+   * @throws `CanvasFault` `'invalid_input'` if the file name is malformed, `'too_large'` if
+   * the bytes exceed {@link MAX_EXPORT_BYTES}, `'conflict'` (409) if creating and the file
+   * exists, or `'unsafe_path'` if a path is a link or changes during the write.
+   */
   async writeExport(
     fileName: string,
     bytes: Uint8Array,
@@ -201,7 +271,7 @@ export class ArtworkFiles {
     }
   }
 
-  // Content is written only after the new temp file is proven to sit in the pinned directory.
+  /** Content is written only after the new temp file is proven to sit in the pinned directory. */
   private async fillTemp(
     handle: FileHandle,
     directory: string,
@@ -243,6 +313,14 @@ export class ArtworkFiles {
       throw new CanvasFault('unsafe_path', 'The artwork directory changed during the write.');
   }
 
+  /**
+   * Deletes an artwork or draft file. Does nothing if it does not exist.
+   *
+   * @param id - The artwork id.
+   * @param draft - Whether to delete the draft instead of the saved artwork. Defaults to `false`.
+   * @throws `CanvasFault` `'invalid_id'` if the id is malformed, or `'unsafe_path'` if the
+   * path is a link.
+   */
   async remove(id: string, draft = false): Promise<void> {
     const path = await this.target(id, draft, false);
     if (!path) return;

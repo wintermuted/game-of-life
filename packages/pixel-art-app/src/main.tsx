@@ -9,8 +9,11 @@ import { LocalPixelLibrary } from './storage/localLibrary';
 
 const THEME_KEY = 'pixel-art:theme';
 
+/**
+ * Returns a store kept in memory for this tab, which keeps the editor usable (with JSON
+ * export) when `localStorage` is blocked.
+ */
 function unavailableStore(): BrowserArtworkStore {
-  // Keeps the editor usable (with JSON export) when localStorage is blocked.
   const memory = new Map<string, string>();
   const storage: Storage = {
     get length() {

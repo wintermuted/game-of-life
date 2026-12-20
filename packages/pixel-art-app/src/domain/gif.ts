@@ -1,11 +1,18 @@
 import { PixelDocument, PixelImage, frameImage, isPixelColor, isValidDimension } from './document';
 import { PngScale, isPngScale, PNG_SCALES } from './png';
 
-// Palette index 0 is reserved for transparency, leaving 255 slots for opaque colors.
+/**
+ * The most opaque colors a GIF can use across all frames. Palette index 0 is reserved for
+ * transparency, leaving 255 slots.
+ */
 export const MAX_GIF_COLORS = 255;
+/** The shortest frame delay written to a GIF, in milliseconds; browsers slow anything shorter. */
 export const MIN_GIF_DELAY_MS = 20;
+/** The longest frame delay a GIF can store, in milliseconds. */
 export const MAX_GIF_DELAY_MS = 655_350;
+/** The default GIF frame delay, in milliseconds. */
 export const DEFAULT_GIF_DELAY_MS = 100;
+/** The most frames one GIF can have. */
 export const MAX_GIF_FRAMES = 256;
 
 const TRANSPARENT_INDEX = 0;
@@ -14,34 +21,49 @@ const MAX_SUB_BLOCK = 255;
 // Restore-to-background so transparent areas never show the previous frame.
 const DISPOSE_TO_BACKGROUND = 2;
 
+/** One frame of a GIF to encode. */
 export interface GifFrame {
+  /** The frame's image. Every frame of a GIF must have the same size. */
   image: PixelImage;
+  /** How long the frame shows, in milliseconds. It is stored in 10 ms units, at least 20 ms. */
   delayMs: number;
 }
 
+/** Settings for {@link encodeGif}. */
 export interface GifOptions {
+  /** The output pixels per artwork pixel. Defaults to `1`. */
   scale?: PngScale;
-  // How many times the animation plays; 0 loops forever.
+  /** How many times it plays, from `0` to `65536`; `0` loops forever. Defaults to `0`. */
   plays?: number;
-  // Stops encoding once the output passes this many bytes, bounding memory use.
+  /** The output size, in bytes, at which encoding stops, bounding memory use. Defaults to none. */
   maxBytes?: number;
 }
 
+/** An error thrown when frames can't be encoded as a GIF. */
 export class GifEncodeError extends Error {
+  /** Creates an error with a user-facing message. */
   constructor(message: string) {
     super(message);
     this.name = 'GifEncodeError';
   }
 }
 
+/** An error thrown when an encoded GIF would pass its `maxBytes` limit. */
 export class GifTooLargeError extends GifEncodeError {
+  /** Creates an error that names the byte limit that was passed. */
   constructor(maxBytes: number) {
     super(`The GIF would be larger than ${maxBytes} bytes.`);
     this.name = 'GifTooLargeError';
   }
 }
 
-// GIF delays are stored in 10 ms units; browsers slow anything under 20 ms.
+/**
+ * Converts a frame delay to the 10 ms units GIFs store, clamped from
+ * {@link MIN_GIF_DELAY_MS} to {@link MAX_GIF_DELAY_MS}, since browsers slow anything under
+ * 20 ms.
+ *
+ * @throws `GifEncodeError` if the delay is negative or not finite.
+ */
 export function gifDelayUnits(delayMs: number): number {
   if (!Number.isFinite(delayMs) || delayMs < 0)
     throw new GifEncodeError('Frame delay must be a non-negative number of milliseconds.');
@@ -49,10 +71,12 @@ export function gifDelayUnits(delayMs: number): number {
   return Math.round(clamped / 10);
 }
 
+/** A growable byte buffer for writing a GIF file. */
 class ByteWriter {
   private buffer = new Uint8Array(1024);
   private length = 0;
 
+  /** The number of bytes written so far. */
   get size(): number {
     return this.length;
   }
@@ -66,31 +90,41 @@ class ByteWriter {
     this.buffer = next;
   }
 
+  /** Writes the low 8 bits of a number. */
   byte(value: number): void {
     this.reserve(1);
     this.buffer[this.length++] = value & 0xff;
   }
 
+  /** Writes the low 16 bits of a number, little-endian. */
   uint16(value: number): void {
     this.byte(value);
     this.byte(value >>> 8);
   }
 
+  /** Writes one byte per character, which must be ASCII. */
   ascii(text: string): void {
     for (let index = 0; index < text.length; index++) this.byte(text.charCodeAt(index));
   }
 
+  /** Writes the low 8 bits of each value. */
   append(values: ArrayLike<number>): void {
     this.reserve(values.length);
     for (let index = 0; index < values.length; index++)
       this.buffer[this.length++] = values[index] & 0xff;
   }
 
+  /** Returns a copy of the bytes written so far. */
   toUint8Array(): Uint8Array {
     return this.buffer.slice(0, this.length);
   }
 }
 
+/**
+ * Returns the GIF palette index (from `1`) of every color in the images, in first-use order.
+ *
+ * @throws `GifEncodeError` if the images use more than {@link MAX_GIF_COLORS} colors.
+ */
 function buildPalette(images: readonly PixelImage[]): Map<string, number> {
   const palette = new Map<string, number>();
   for (const image of images)
@@ -105,12 +139,14 @@ function buildPalette(images: readonly PixelImage[]): Map<string, number> {
   return palette;
 }
 
+/** Returns the fewest bits (at least 1) whose color table holds `colorCount` entries. */
 function tableBits(colorCount: number): number {
   let bits = 1;
   while (1 << bits < colorCount) bits++;
   return bits;
 }
 
+/** Returns an image's palette indexes, row by row, enlarged by `scale` in each direction. */
 function indexFrame(image: PixelImage, palette: Map<string, number>, scale: number): Uint8Array {
   const width = image.width * scale;
   const height = image.height * scale;
@@ -127,6 +163,13 @@ function indexFrame(image: PixelImage, palette: Map<string, number>, scale: numb
   return indices;
 }
 
+/**
+ * Compresses palette indexes into a GIF LZW code stream, not yet split into sub-blocks.
+ *
+ * @param indices - The palette indexes, at least one, each less than `2 ** minCodeSize`.
+ * @param minCodeSize - The GIF minimum code size, in bits, from 2 to 8.
+ * @returns The packed codes, least significant bit first.
+ */
 export function lzwCompress(indices: Uint8Array, minCodeSize: number): Uint8Array {
   const clearCode = 1 << minCodeSize;
   const endCode = clearCode + 1;
@@ -173,6 +216,7 @@ export function lzwCompress(indices: Uint8Array, minCodeSize: number): Uint8Arra
   return Uint8Array.from(output);
 }
 
+/** Writes data as GIF sub-blocks of up to 255 bytes each, followed by a block terminator. */
 function writeSubBlocks(writer: ByteWriter, data: Uint8Array): void {
   for (let offset = 0; offset < data.length; offset += MAX_SUB_BLOCK) {
     const block = data.subarray(offset, offset + MAX_SUB_BLOCK);
@@ -182,6 +226,7 @@ function writeSubBlocks(writer: ByteWriter, data: Uint8Array): void {
   writer.byte(0);
 }
 
+/** Returns whether an image has valid dimensions and one valid pixel per position. */
 function validImage(image: PixelImage): boolean {
   return (
     isValidDimension(image.width) &&
@@ -191,6 +236,12 @@ function validImage(image: PixelImage): boolean {
   );
 }
 
+/**
+ * Returns the images of GIF frames after checking them.
+ *
+ * @throws `GifEncodeError` if there are no frames or more than {@link MAX_GIF_FRAMES}, or
+ * if any image is invalid or differs in size from the first.
+ */
 function validateFrames(frames: readonly GifFrame[]): PixelImage[] {
   if (frames.length === 0) throw new GifEncodeError('A GIF needs at least one frame.');
   if (frames.length > MAX_GIF_FRAMES)
@@ -204,7 +255,7 @@ function validateFrames(frames: readonly GifFrame[]): PixelImage[] {
   return images;
 }
 
-// Every frame of one artwork, with its own delays.
+/** Returns every frame of one artwork as GIF frames, with their own delays. */
 export function documentGifFrames(document: PixelDocument): GifFrame[] {
   return document.frames.map((frame, index) => ({
     image: frameImage(document, index),
@@ -212,7 +263,12 @@ export function documentGifFrames(document: PixelDocument): GifFrame[] {
   }));
 }
 
-// Every frame of several artworks in order, all with one shared delay.
+/**
+ * Returns every frame of several artworks in order as GIF frames, all with one shared delay.
+ *
+ * @param documents - The artworks, in playback order.
+ * @param delayMs - The delay for every frame, in milliseconds.
+ */
 export function sequenceGifFrames(
   documents: readonly PixelDocument[],
   delayMs: number,
@@ -222,6 +278,14 @@ export function sequenceGifFrames(
   );
 }
 
+/**
+ * Encodes frames as an animated GIF89a file with a transparent background.
+ *
+ * @returns The bytes of the GIF file.
+ * @throws `GifEncodeError` if the options or frames are invalid, or the frames use too many
+ * colors.
+ * @throws `GifTooLargeError` if the output passes `options.maxBytes`.
+ */
 export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {}): Uint8Array {
   const { scale = 1, plays = 0, maxBytes = Infinity } = options;
   if (!isPngScale(scale))
@@ -280,6 +344,10 @@ export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {})
   return writer.toUint8Array();
 }
 
+/**
+ * Returns a file name for a GIF export, such as `my-sprite@4x.gif`. The name is slugged to
+ * lowercase letters, digits and hyphens, or `pixel-art` if nothing is left.
+ */
 export function gifFileName(name: string, scale: PngScale): string {
   const base = name
     .toLowerCase()
