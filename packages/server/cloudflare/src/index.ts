@@ -8,12 +8,20 @@ interface Env extends RuntimeEnv {
   LIFE: DurableObjectNamespace<LifeContainer>;
 }
 const idleMs = 120000;
+/**
+ * The time, in milliseconds, that a request waits for a starting container to report ready.
+ *
+ * Cold starts, including the first start after a deploy, take more than 30 seconds. This stays
+ * below the 2-minute request timeout of the hosted readiness check.
+ */
+const readinessMs = 90000;
 
 /**
  * A Durable Object that runs the app container, starts or restarts it with the current
  * configuration, and forwards requests to it on port 3000.
  *
- * The container stops after 2 minutes without activity.
+ * A request that starts the container waits up to 90 seconds for it to become ready. The
+ * container stops after 2 minutes without activity.
  */
 export class LifeContainer extends DurableObject<Env> {
   private starting?: Promise<void>;
@@ -77,7 +85,7 @@ export class LifeContainer extends DurableObject<Env> {
       await this.ctx.storage.put('configRevision', this.env.CONFIG_REVISION);
     }
     await container.setInactivityTimeout(idleMs);
-    const deadline = Date.now() + 30000;
+    const deadline = Date.now() + readinessMs;
     while (Date.now() < deadline) {
       try {
         const probe = forwardRequest(
