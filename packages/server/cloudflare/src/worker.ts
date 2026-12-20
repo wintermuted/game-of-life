@@ -1,9 +1,12 @@
 import { containerEnvironment, type RuntimeEnv } from './config.js';
 
+/** The bindings of the Worker. */
 interface WorkerEnv extends RuntimeEnv {
+  /** The namespace of the Durable Object that runs the app container. */
   LIFE: { getByName(name: string): { fetch(request: Request): Promise<Response> } };
 }
 
+/** Returns an uncached `503` JSON response saying the service is unavailable. */
 export function unavailable(): Response {
   return Response.json(
     { error: 'Game of Life service unavailable.' },
@@ -14,6 +17,15 @@ export function unavailable(): Response {
   );
 }
 
+/**
+ * Handles a public request by forwarding it to the single `life` container Durable Object.
+ *
+ * Requests for another origin or `/health` get `404`. Responses are marked `no-store` and get an
+ * HSTS header.
+ *
+ * @returns The container's response, or a `503` response if the configuration is invalid or
+ * routing fails.
+ */
 export async function workerFetch(request: Request, env: WorkerEnv): Promise<Response> {
   try {
     const values = containerEnvironment(env);

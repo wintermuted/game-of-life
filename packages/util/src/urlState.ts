@@ -1,8 +1,6 @@
 import { createLifeGrid, isLiveCell, LifeGrid } from '@game-of-life/core';
 
-/**
- * Encodes a LifeGrid to a base64 string for use in URL parameters
- */
+/** Encodes a {@link LifeGrid} as base64 JSON for use in URL parameters. */
 export function encodeGridToBase64(grid: LifeGrid): string {
   const jsonString = JSON.stringify(grid);
   // Use btoa for base64 encoding in the browser
@@ -10,8 +8,13 @@ export function encodeGridToBase64(grid: LifeGrid): string {
 }
 
 /**
- * Decodes a base64 string from URL parameter back to a LifeGrid
- * Returns null if the string is invalid
+ * Decodes a base64 string from a URL parameter back to a {@link LifeGrid}.
+ *
+ * Accepts cell values that are hex colors or legacy `true` values, which get
+ * {@link DEFAULT_LIVE_CELL_COLOR}. Logs an error to the console when decoding or parsing fails.
+ *
+ * @returns The grid, or `null` if the string is not base64-encoded JSON of an object or a cell
+ * value is invalid.
  */
 export function decodeBase64ToGrid(base64String: string): LifeGrid | null {
   try {
@@ -43,7 +46,9 @@ export function decodeBase64ToGrid(base64String: string): LifeGrid | null {
 }
 
 /**
- * Gets the current grid pattern from URL query parameter
+ * Returns the grid encoded in the current page URL's `pattern` query parameter.
+ *
+ * @returns The grid, or `null` if the parameter is missing or invalid.
  */
 export function getGridFromURL(): LifeGrid | null {
   const params = new URLSearchParams(window.location.search);
@@ -57,7 +62,9 @@ export function getGridFromURL(): LifeGrid | null {
 }
 
 /**
- * Updates the URL with the current grid pattern without reloading the page
+ * Sets the URL's `pattern` query parameter to a grid without reloading the page.
+ *
+ * Pushes a new browser history entry.
  */
 export function updateURLWithGrid(grid: LifeGrid): void {
   const base64Pattern = encodeGridToBase64(grid);

@@ -3,13 +3,38 @@ import type { Settings } from './config.js';
 import type { Session } from './store.js';
 import { activeExpiry, AuthorityUnavailable } from './protocol.js';
 
+/**
+ * Why the BFF reports on an idle session to the identity provider.
+ *
+ * - `read`: checks the idle state without extending it.
+ * - `activity`: reports user activity, which extends the session outside its final minute.
+ * - `continue`: the user chose to stay signed in after the idle warning.
+ */
 export type SessionIntent = 'read' | 'activity' | 'continue';
+/** The idle state of a provider session, as sent to the browser. */
 export interface IdleSession {
+  /** When the session expires from inactivity, in milliseconds since the epoch. */
   expiresAt: number;
+  /** The provider's current time, in milliseconds since the epoch. */
   serverNow: number;
+  /** Whether the session is in its final minute, when the user must choose to continue it. */
   warning: boolean;
 }
 
+/**
+ * Posts a Player Character extension grant (`urn:wintermuted:params:oauth:grant-type:<name>`)
+ * with the app's client credentials.
+ *
+ * @param settings - The BFF's settings.
+ * @param fetcher - The `fetch` to call the provider with.
+ * @param name - The grant type's last segment, such as `session-renewal`.
+ * @param parameters - Extra form fields to send.
+ * @param endpoint - The URL to post to. Defaults to the issuer's token endpoint.
+ * @returns The JSON response, or `undefined` if the provider answered `invalid_grant` because the
+ * session ended.
+ * @throws `AuthorityUnavailable` if the request fails or the provider answers with any other
+ * error or a response that is not a JSON object.
+ */
 async function grant(
   settings: Settings,
   fetcher: typeof fetch,
@@ -60,6 +85,19 @@ async function grant(
   }
 }
 
+/**
+ * Reads or extends a session's idle state at the provider's session activity endpoint.
+ *
+ * @param config - The provider's discovered configuration, which must advertise the issuer's
+ * `/oauth2/session-activity` endpoint.
+ * @param settings - The BFF's settings.
+ * @param fetcher - The `fetch` to call the provider with.
+ * @param session - The session whose access token is reported on.
+ * @param intent - Why the session is reported on.
+ * @returns The idle state, or `undefined` if the provider session has ended.
+ * @throws `AuthorityUnavailable` if the activity endpoint is missing or untrusted.
+ * @throws `AuthorityUnavailable` if the provider returns inconsistent idle times.
+ */
 export async function sessionActivity(
   config: oidc.Configuration,
   settings: Settings,
@@ -99,6 +137,21 @@ export async function sessionActivity(
   return { expiresAt: expires * 1000, serverNow: now * 1000, warning };
 }
 
+/**
+ * Checks that a session's access token is still active, and renews it when it expires within
+ * 2 minutes.
+ *
+ * Updates `session.expires`, and `session.accessToken` when the token is renewed, in place. The
+ * caller must save the changed session.
+ *
+ * @param config - The provider's discovered configuration.
+ * @param settings - The BFF's settings.
+ * @param fetcher - The `fetch` to call the provider with.
+ * @param session - The session to check. Mutated as described above.
+ * @returns `true` if the session may continue, `false` if the provider session has ended.
+ * @throws `AuthorityUnavailable` if the provider returns an inconsistent replacement token or
+ * expiry.
+ */
 export async function authorizeSession(
   config: oidc.Configuration,
   settings: Settings,

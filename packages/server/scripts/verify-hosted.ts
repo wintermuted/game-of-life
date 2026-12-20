@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { approvedOrigin } from '../cloudflare/src/release.js';
 
+/**
+ * Checks anonymous HTTPS readiness of the hosted app at the approved origin.
+ *
+ * The pages must load as uncached HTML with HSTS, `/health` and `/.env` must be `404`, and the
+ * anonymous session must be `401` with a CSRF token and a secure, HTTP-only, `Lax`, host-only
+ * `__Host-life_csrf` cookie. Redirects are errors, and each request times out after 2 minutes.
+ *
+ * @param fetcher - The `fetch` implementation. Defaults to the global `fetch`.
+ * @throws `AssertionError` if any check fails.
+ */
 export async function verifyHosted(fetcher: typeof fetch = fetch): Promise<void> {
   async function request(path: string): Promise<Response> {
     return fetcher(approvedOrigin + path, {

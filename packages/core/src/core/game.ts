@@ -15,6 +15,10 @@ import { createLiveCell, getCellColor, isLiveCell } from './cells';
 // Any live cell with more than three live neighbours dies, as if by overpopulation.
 // Any dead cell with exactly three live neighbours becomes a live cell, as if by reproduction.
 
+/**
+ * The toggleable rules of Conway's Game of Life (B3/S23), with the HighLife and experimental
+ * species competition rules turned off.
+ */
 export const DEFAULT_RULES: GameRules = {
   survival2: {
     id: 'survival2',
@@ -70,6 +74,11 @@ export const DEFAULT_RULES: GameRules = {
   },
 };
 
+/**
+ * Returns a copy of a rule set that has its own rule objects and life-like profile arrays.
+ *
+ * Rules missing from `rules` are copied from {@link DEFAULT_RULES}.
+ */
 function cloneRules(rules: GameRules): GameRules {
   const entries = Object.entries(DEFAULT_RULES) as Array<[GameRuleKey, GameRule]>;
   const nextRules = Object.fromEntries(
@@ -86,6 +95,7 @@ function cloneRules(rules: GameRules): GameRules {
   return nextRules;
 }
 
+/** The standard Conway's Game of Life ruleset, B3/S23. */
 export const STANDARD_RULESET: GameRulesetDefinition = {
   id: 'standard',
   name: "Conway's Game of Life",
@@ -94,6 +104,7 @@ export const STANDARD_RULESET: GameRulesetDefinition = {
   rules: cloneRules(DEFAULT_RULES),
 };
 
+/** The HighLife ruleset, B36/S23, which adds births on six live neighbors. */
 export const HIGHLIFE_RULESET: GameRulesetDefinition = {
   id: 'highlife',
   name: 'HighLife',
@@ -108,9 +119,10 @@ export const HIGHLIFE_RULESET: GameRulesetDefinition = {
   },
 };
 
-// Backward-compatible alias for earlier references.
+/** A backward-compatible alias of {@link HIGHLIFE_RULESET} for earlier references. */
 export const HIGHLIFE_RULESET_STUB = HIGHLIFE_RULESET;
 
+/** The Day & Night ruleset, B3678/S34678, played through a life-like profile. */
 export const DAY_AND_NIGHT_RULESET: GameRulesetDefinition = {
   id: 'day-and-night',
   name: 'Day & Night',
@@ -125,6 +137,7 @@ export const DAY_AND_NIGHT_RULESET: GameRulesetDefinition = {
   },
 };
 
+/** The Life without Death ruleset, B3/S012345678, in which live cells never die. */
 export const LIFE_WITHOUT_DEATH_RULESET: GameRulesetDefinition = {
   id: 'life-without-death',
   name: 'Life without Death',
@@ -139,6 +152,7 @@ export const LIFE_WITHOUT_DEATH_RULESET: GameRulesetDefinition = {
   },
 };
 
+/** The named rulesets players can choose from, with the standard ruleset first. */
 export const RULESETS: GameRulesetDefinition[] = [
   STANDARD_RULESET,
   HIGHLIFE_RULESET,
@@ -150,6 +164,18 @@ export const RULESETS: GameRulesetDefinition[] = [
 // Death occurs implicitly when survival conditions aren't met.
 // This rule is included for UI completeness but doesn't affect execution.
 
+/**
+ * Returns the next generation of a grid without changing it.
+ *
+ * When `rules.lifeLikeProfile` is set, its birth and survival neighbor counts replace the
+ * `survival2`, `survival3`, `birth3` and `birth6` toggles. A surviving cell keeps its color. A new
+ * cell takes the most common color among its live neighbors, subject to the experimental species
+ * competition rules, which can block a birth or pick a color at random.
+ *
+ * @param grid - The current live cells.
+ * @param rules - The rules to apply. Defaults to {@link DEFAULT_RULES}.
+ * @returns A new grid with the live cells of the next generation.
+ */
 export function calculateNextGeneration(
   grid: LifeGrid,
   rules: GameRules = DEFAULT_RULES,
@@ -196,6 +222,12 @@ export function calculateNextGeneration(
   return nextGrid;
 }
 
+/**
+ * Returns the live cell count of the next grid and the number of cells born and died between
+ * two generations.
+ *
+ * Cells that stay alive but change color are not counted as births or deaths.
+ */
 export function calculateStats(previousGrid: LifeGrid, nextGrid: LifeGrid): GameStats {
   const previousCells = Object.keys(previousGrid);
   const nextCells = Object.keys(nextGrid);
@@ -211,10 +243,28 @@ export function calculateStats(previousGrid: LifeGrid, nextGrid: LifeGrid): Game
   return { liveCells, births, deaths };
 }
 
+/**
+ * Returns the next generation of a grid; the same as {@link calculateNextGeneration}.
+ *
+ * @param grid - The current live cells.
+ * @param rules - The rules to apply. Defaults to {@link DEFAULT_RULES}.
+ */
 function gameOfLife(grid: LifeGrid, rules?: GameRules): LifeGrid {
   return calculateNextGeneration(grid, rules);
 }
 
+/**
+ * Returns the color for a cell being born at a coordinate, or `null` if the birth is blocked.
+ *
+ * The color is the most common among the cell's live neighbors; on a tie, the color that reached
+ * the top count first in {@link getNeighborCoordinates} order wins. When species competition
+ * birth is on and the neighbors have more than one color, the birth is blocked unless dominant
+ * birth is also on. With dominant birth, a tie for the most common color blocks the birth unless
+ * tie-break birth is on, which picks one of the tied colors at random.
+ *
+ * @returns The birth color, {@link DEFAULT_LIVE_CELL_COLOR} when there are no live neighbors, or
+ * `null` when species competition blocks the birth.
+ */
 function getBirthColor(coordinate: string, grid: LifeGrid, rules: GameRules): string | null {
   const liveNeighborColors = getNeighborCoordinates(coordinate)
     .map((neighborCoordinate) => grid[neighborCoordinate])

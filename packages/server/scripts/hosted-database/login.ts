@@ -2,6 +2,17 @@ import type { Client } from 'pg';
 import { verifyIsolation } from './checks.js';
 import { validatePasswords, type LoginPasswords } from './credentials.js';
 
+/**
+ * Enables `LOGIN` with new SCRAM passwords on `life_migrator` and `life_runtime`, in one
+ * transaction under the migrations advisory lock.
+ *
+ * Isolation is checked before and after the change, and the transaction is rolled back on any
+ * failure. Fails if the roles already have `LOGIN`, so it is not safe to call twice.
+ *
+ * @param client - A client connected as `life_bootstrap`.
+ * @param passwords - The admin password and the new role passwords.
+ * @throws `Error` if the passwords are invalid or an isolation check fails.
+ */
 export async function initializeLogin(client: Client, passwords: LoginPasswords): Promise<void> {
   validatePasswords(passwords);
   await client.query('BEGIN');

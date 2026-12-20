@@ -7,16 +7,25 @@ import { gosperGliderGun, simkinGliderGun } from './guns';
 import { highLifeReplicator } from './replicators';
 import { dayAndNightSeed, lifeWithoutDeathSeed } from './alternativeRules';
 
+/** A pattern in the built-in catalog, with its cells and display metadata. */
 export interface Pattern {
+  /** The pattern's display name. */
   name: string;
+  /** The catalog group the pattern belongs to, such as `Still Life` or `Oscillator`. */
   category: string;
+  /** The pattern's live cells, relative to the pattern's own origin. */
   grid: LifeGrid;
+  /** The ID of the ruleset the pattern is meant for. When omitted, the standard ruleset. */
   rulesetId?: string;
+  /** Short labels for the pattern, such as `period-12`. When omitted, there are none. */
   tags?: string[];
+  /** A sentence or two about the pattern. When omitted, none is shown. */
   description?: string;
+  /** A link to more information about the pattern. When omitted, no link is shown. */
   referenceUrl?: string;
 }
 
+/** The built-in pattern catalog, grouped by category. */
 export const patterns: Pattern[] = [
   // Still Lifes
   {

@@ -31,7 +31,7 @@ export type {
   ForkOriginRecord,
   SeedCatalogPattern,
   StoredProfileUser,
-} from './browserStorage';
+} from './browserStorageRecords';
 export {
   requestAccountBoards,
   AccountBoardError,

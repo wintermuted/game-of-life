@@ -13,32 +13,62 @@ const ruleKeys = [
   'experimentalSpeciesCompetitionTieBreakBirth',
   'death',
 ] as const;
+/** One rule toggle of a board, as the app stores it. */
 interface Rule {
+  /** The rule's identifier. */
   id: string;
+  /** The rule's display name. */
   name: string;
+  /** The rule's display description. */
   description: string;
+  /** Whether the rule is applied. */
   enabled: boolean;
 }
+/** The user-editable content of a saved board. */
 export interface BoardSnapshot {
+  /** The board's title, trimmed and never empty. */
   title: string;
+  /** The live cells, mapping `"x,y"` integer coordinates to a `#rrggbb` color. */
   grid: Record<string, string>;
+  /**
+   * The board's rule toggles by key, and an optional life-like profile with the neighbor counts
+   * (0 to 8) that cause birth and survival.
+   */
   rules: Record<(typeof ruleKeys)[number], Rule> & {
     lifeLikeProfile?: { birth: number[]; survival: number[] };
   };
+  /** Whether the board's rules are locked against changes. */
   rulesLocked: boolean;
 }
+/** A saved board, with its identity and version. */
 export interface BoardRecord extends BoardSnapshot {
+  /** The board's UUID. */
   id: string;
+  /** The board's revision, starting at `1` and increased by each update. */
   revision: number;
+  /** When the board was last saved, as an ISO 8601 timestamp. */
   updatedAt: string;
 }
+/** A board row as read from the `boards` table. */
 interface BoardRow {
+  /** The board's UUID. */
   id: string;
+  /** The board's content. */
   snapshot: BoardSnapshot;
+  /** The board's revision. */
   revision: number;
+  /** When the board was last saved. */
   updatedAt: Date;
 }
+/** A rejected board request, with the HTTP status and error code to answer it with. */
 export class BoardRequestError extends Error {
+  /**
+   * Creates a board error.
+   *
+   * @param status - The HTTP status code to send, such as `400`, `404` or `409`.
+   * @param code - The error code sent to the client and used as the message, such as
+   * `invalid_board` or `revision_conflict`.
+   */
   constructor(
     readonly status: number,
     readonly code: string,
@@ -46,17 +76,26 @@ export class BoardRequestError extends Error {
     super(code);
   }
 }
+/** Returns whether a value is a plain object rather than `null`, an array or a primitive. */
 function object(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
+/** Returns whether an object has no keys outside an allowed list. Missing keys are allowed. */
 function exact(value: Record<string, unknown>, keys: readonly string[]): boolean {
   return Object.keys(value).every((key) => keys.includes(key));
 }
+/** Returns whether a value is an array of neighbor counts, each an integer from 0 to 8. */
 function neighbors(value: unknown): value is number[] {
   return (
     Array.isArray(value) && value.every((item) => Number.isInteger(item) && item >= 0 && item <= 8)
   );
 }
+/**
+ * Validates a rule toggle from a request body.
+ *
+ * @returns A copy of the rule with only its known fields.
+ * @throws `BoardRequestError` with status `400` and code `invalid_board` if the rule is invalid.
+ */
 function rule(value: unknown): Rule {
   if (
     !object(value) ||
@@ -69,6 +108,14 @@ function rule(value: unknown): Rule {
     throw new BoardRequestError(400, 'invalid_board');
   return { id: value.id, name: value.name, description: value.description, enabled: value.enabled };
 }
+/**
+ * Validates and normalizes a board snapshot from a request body.
+ *
+ * @param value - The untrusted snapshot.
+ * @returns A copy with only known fields and a trimmed title.
+ * @throws `BoardRequestError` with status `400` and code `invalid_board` if any field is missing,
+ * unknown or invalid, such as a non-integer cell coordinate or a color that is not `#rrggbb`.
+ */
 export function snapshot(value: unknown): BoardSnapshot {
   if (
     !object(value) ||
@@ -122,6 +169,7 @@ export function snapshot(value: unknown): BoardSnapshot {
   }
   return { title: value.title.trim(), grid, rules, rulesLocked: value.rulesLocked };
 }
+/** Returns the API form of a board row, with its timestamp as an ISO 8601 string. */
 function record(row: BoardRow): BoardRecord {
   return {
     ...row.snapshot,
@@ -131,8 +179,15 @@ function record(row: BoardRow): BoardRecord {
   };
 }
 const columns = 'id,snapshot,revision,updated_at AS "updatedAt"';
+/** Reads and writes a user's saved boards in PostgreSQL. Deleted boards are kept as tombstones. */
 export class BoardStore {
+  /**
+   * Creates a board store.
+   *
+   * @param db - The database pool that holds the `boards` table.
+   */
   constructor(readonly db: Pool) {}
+  /** Returns a user's boards without their content, most recently saved first. */
   async list(userId: string): Promise<Omit<BoardRecord, 'grid' | 'rules' | 'rulesLocked'>[]> {
     const result = await this.db.query<{
       id: string;
@@ -146,6 +201,11 @@ export class BoardStore {
     );
     return result.rows.map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() }));
   }
+  /**
+   * Returns one of a user's boards.
+   *
+   * @throws `BoardRequestError` with status `404` if the user has no such board, or it was deleted.
+   */
   async get(userId: string, id: string): Promise<BoardRecord> {
     const result = await this.db.query<BoardRow>(
       `SELECT ${columns} FROM boards WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL`,
@@ -154,6 +214,19 @@ export class BoardStore {
     if (!result.rows[0]) throw new BoardRequestError(404, 'board_not_found');
     return record(result.rows[0]);
   }
+  /**
+   * Creates a board, or updates one if its revision is current.
+   *
+   * @param userId - The owner's app user ID.
+   * @param data - The validated board content.
+   * @param id - The board to update. Leave it out to create a board with a new UUID.
+   * @param revision - The revision the client last saw, required when `id` is given.
+   * @returns The saved board, with its revision increased when it was updated.
+   * @throws `BoardRequestError` with status `404` if the board to update doesn't exist or was
+   * deleted.
+   * @throws `BoardRequestError` with status `409` and code `revision_conflict` if `revision` is not
+   * the board's current revision.
+   */
   async save(
     userId: string,
     data: BoardSnapshot,
@@ -176,6 +249,19 @@ export class BoardStore {
     await this.get(userId, id);
     throw new BoardRequestError(409, 'revision_conflict');
   }
+  /**
+   * Deletes a board's content and marks it deleted, if its revision is current.
+   *
+   * Deleting a deleted board again with the same revision succeeds.
+   *
+   * @param userId - The owner's app user ID.
+   * @param id - The board to delete.
+   * @param revision - The revision the client last saw.
+   * @throws `BoardRequestError` with status `404` if the board doesn't exist or `revision` doesn't
+   * match a board that is already deleted.
+   * @throws `BoardRequestError` with status `409` and code `revision_conflict` if `revision` is not
+   * the board's current revision.
+   */
   async remove(userId: string, id: string, revision: number): Promise<{ deleted: true }> {
     const result = await this.db.query(
       `UPDATE boards SET snapshot=NULL,deleted_at=COALESCE(deleted_at,clock_timestamp())
@@ -186,6 +272,20 @@ export class BoardStore {
     await this.get(userId, id);
     throw new BoardRequestError(409, 'revision_conflict');
   }
+  /**
+   * Creates a board from a local board the user imports, once per import key.
+   *
+   * Repeating an import with the same key and content returns the board it created.
+   *
+   * @param userId - The owner's app user ID.
+   * @param key - The client's key for the imported board, as 64 lowercase hex characters.
+   * @param data - The validated board content.
+   * @returns The board the import created.
+   * @throws `BoardRequestError` with status `409` and code `import_conflict` if the key was already
+   * used with different content.
+   * @throws `BoardRequestError` with status `410` and code `import_deleted` if the board this key
+   * created was deleted.
+   */
   async import(userId: string, key: string, data: BoardSnapshot): Promise<BoardRecord> {
     const canonical = JSON.stringify(data, (_key, value: unknown): unknown =>
       object(value)
@@ -216,9 +316,20 @@ export class BoardStore {
   }
 }
 
-// Request safety boundary, not a board/cell quota: permits a 100k-cell colored snapshot
-// with several-fold headroom while bounding buffering/JSON parsing on the local BFF.
+/**
+ * The largest board request body accepted, in bytes (8 MiB).
+ *
+ * This is a request safety boundary, not a board or cell quota: it permits a 100k-cell colored
+ * snapshot with several-fold headroom while bounding buffering and JSON parsing on the local BFF.
+ */
 export const MAX_BOARD_REQUEST_BYTES = 8 * 1024 * 1024;
+/**
+ * Reads and parses a board request's JSON body.
+ *
+ * @throws `BoardRequestError` with status `400` and code `invalid_board` if the body is not JSON.
+ * @throws `BoardRequestError` with status `413` and code `request_too_large` if the body is larger
+ * than {@link MAX_BOARD_REQUEST_BYTES}.
+ */
 async function readBody(request: IncomingMessage): Promise<unknown> {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json')
     throw new BoardRequestError(400, 'invalid_board');
@@ -241,6 +352,32 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
     throw new BoardRequestError(400, 'invalid_board');
   }
 }
+/**
+ * Handles a request under `/api/boards` for the signed-in user, and answers it with JSON.
+ *
+ * Every request needs an `X-CSRF-Token` header that matches the session, and `POST`, `PUT` and
+ * `DELETE` also need a same-origin `Origin` header. The routes are:
+ *
+ * - `GET /api/boards`: lists the user's boards.
+ * - `POST /api/boards` with `{ snapshot }`: creates a board and answers `201`.
+ * - `POST /api/boards/import` with `{ snapshot, importKey }`: imports a local board.
+ * - `GET /api/boards/:id`: returns a board.
+ * - `PUT /api/boards/:id` with `{ snapshot, revision }`: updates a board.
+ * - `DELETE /api/boards/:id` with `{ revision }`: deletes a board.
+ *
+ * @param request - The incoming request.
+ * @param response - The response to answer on success.
+ * @param origin - The app's origin, which mutating requests must come from.
+ * @param boards - The store that holds the boards.
+ * @param admit - Returns the signed-in user's session, or `undefined` if there is none.
+ * @throws `BoardRequestError` with status `401` and code `session_ended` if there is no session.
+ * @throws `BoardRequestError` with status `403` and code `session_changed` if the CSRF token or
+ * origin doesn't match.
+ * @throws `BoardRequestError` with status `404` and code `board_not_found` if the path doesn't name
+ * a board UUID.
+ * @throws `BoardRequestError` with status `400` and code `invalid_board` if the body is invalid.
+ * @throws `BoardRequestError` with status `405` and code `method_not_allowed` for other methods.
+ */
 export async function boardRequest(
   request: IncomingMessage,
   response: ServerResponse,

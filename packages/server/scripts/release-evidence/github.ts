@@ -10,7 +10,22 @@ import {
   type EvidenceOrigin,
 } from './contracts.js';
 
+/**
+ * Reads release evidence from the GitHub REST API with repository-scoped tokens.
+ *
+ * Only the consumer and provider repositories can be read. Requests time out after 15 seconds,
+ * don't follow redirects automatically and have fixed response size limits.
+ */
 export class EvidenceGitHub {
+  /**
+   * Creates a client with a token for each canonical repository.
+   *
+   * @param tokens - The GitHub tokens for the consumer and provider repositories.
+   * @param fetcher - The `fetch` implementation. Defaults to the global `fetch`.
+   * @param testTime - The fixed current time for tests, in milliseconds since the Unix epoch.
+   * Defaults to the real current time on each check.
+   * @throws `Error` if either token is empty.
+   */
   constructor(
     private readonly tokens: { consumer: string; provider: string },
     private readonly fetcher: typeof fetch = fetch,
@@ -68,6 +83,14 @@ export class EvidenceGitHub {
     return Buffer.concat(chunks);
   }
 
+  /**
+   * Reads a JSON API resource of a canonical repository with that repository's token.
+   *
+   * @param repository - The repository, in `owner/name` form.
+   * @param path - The path and query after `/repos/{repository}/`, with no leading `/` or `..`.
+   * @returns The parsed JSON response, at most 1 MiB.
+   * @throws `Error` if the repository or path isn't permitted, or the request fails.
+   */
   async metadata(repository: string, path: string): Promise<unknown> {
     requireEvidence(
       /^wintermuted\/(game-of-life|player-character)$/.test(repository) &&
@@ -82,6 +105,14 @@ export class EvidenceGitHub {
     return parseJson((await this.bytes(response, 1024 * 1024)).toString('utf8'));
   }
 
+  /**
+   * Checks that a run's actor is a user who still has write, maintain or admin permission on a
+   * repository.
+   *
+   * @param repository - The repository, in `owner/name` form.
+   * @param actorValue - The run's `actor` object from the GitHub API.
+   * @throws `Error` if the actor is not a user or lacks write authority.
+   */
   async authority(repository: string, actorValue: unknown): Promise<void> {
     const actor = object(actorValue);
     requireEvidence(
@@ -103,6 +134,15 @@ export class EvidenceGitHub {
     );
   }
 
+  /**
+   * Fetches a workflow run and its workflow, and verifies them with {@link verifyRun} and the
+   * dispatcher's current write authority.
+   *
+   * @param expected - The run the evidence must come from.
+   * @param branch - The branch the run must have used.
+   * @param fresh - Whether the run must be recent. Defaults to `true`.
+   * @returns The verified run.
+   */
   async successfulRun(
     expected: EvidenceOrigin,
     branch: string,
@@ -120,6 +160,19 @@ export class EvidenceGitHub {
     return checked;
   }
 
+  /**
+   * Downloads and parses the evidence report of a verified, fresh workflow run.
+   *
+   * The run must have exactly one unexpired artifact with the given name, created during the
+   * run. A redirect to signed storage is followed without the GitHub token, and the downloaded
+   * archive must match the artifact's SHA-256 digest.
+   *
+   * @param expected - The run the evidence must come from.
+   * @param branch - The branch the run must have used.
+   * @param artifactName - The name of the evidence artifact.
+   * @returns The parsed `evidence.json` from the artifact.
+   * @throws `Error` if the run, artifact, redirect, size or digest checks fail.
+   */
   async report(expected: EvidenceOrigin, branch: string, artifactName: string): Promise<unknown> {
     const run = await this.successfulRun(expected, branch);
     const listing = object(
@@ -178,6 +231,11 @@ export class EvidenceGitHub {
     return artifactJson(bytes);
   }
 
+  /**
+   * Checks that a run is still the latest `workflow_dispatch` run of its workflow on a branch.
+   *
+   * @throws `Error` if a later dispatch exists or the listing is empty.
+   */
   async latestDispatch(expected: EvidenceOrigin, branch: string): Promise<void> {
     const listing = object(
       await this.metadata(
@@ -194,6 +252,12 @@ export class EvidenceGitHub {
     );
   }
 
+  /**
+   * Checks that a provider run on `main` actually deployed, through a successful `deploy` job
+   * with a successful `Build and deploy the approved release` step. The run need not be fresh.
+   *
+   * @throws `Error` if the run, its jobs or the deploy step can't be verified.
+   */
   async providerDeployment(expected: EvidenceOrigin): Promise<void> {
     const run = await this.successfulRun(expected, 'main', false);
     const listing = object(

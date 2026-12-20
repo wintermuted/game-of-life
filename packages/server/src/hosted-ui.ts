@@ -2,13 +2,24 @@ import { readFile, readdir, realpath } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { extname, join, sep } from 'node:path';
 
+/** A packaged UI file held in memory. */
 interface Asset {
+  /** The file's bytes. */
   content: Buffer;
+  /** The file's `Content-Type` header value. */
   type: string;
 }
 
+/**
+ * Answers a request for a packaged UI path, with a `Content-Security-Policy` for the app.
+ *
+ * Paths without a file extension get `index.html` so client-side routes work. Unknown files and
+ * paths with dot segments, backslashes, null bytes or a `.map` extension get `404`, and paths that
+ * can't be URL-decoded get `400`.
+ */
 export type HostedUi = (pathname: string, response: ServerResponse) => void;
 
+/** The `Content-Type` for each file extension that the packaged UI may serve. */
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -25,6 +36,15 @@ const types: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+/**
+ * Loads the packaged UI into memory and returns a handler that serves it.
+ *
+ * Only files with a known extension are loaded; hidden files and symbolic links are skipped.
+ *
+ * @param directory - The packaged UI's build directory, which must contain `index.html`.
+ * @throws `Error` if a file resolves outside `directory`.
+ * @throws `Error` if `index.html` is missing.
+ */
 export async function hostedUi(directory: string): Promise<HostedUi> {
   const root = await realpath(directory);
   const assets = new Map<string, Asset>();

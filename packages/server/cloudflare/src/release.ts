@@ -1,21 +1,41 @@
 import { containerEnvironment, publicKeys, secretKeys, type RuntimeEnv } from './config.js';
 
+/** The only public origin the hosted app may use. */
 export const approvedOrigin = 'https://game-of-life-development.wintermuted.workers.dev';
+/** The only Player Character issuer URL the hosted app may use. */
 export const approvedIssuer =
   'https://player-character-hosted-development.wintermuted.workers.dev/api/auth';
+/** The only Cloudflare account ID releases may deploy to. */
 export const knownAccount = 'a309a3b40a4ea0e79eb00215b827da37';
+/** The only Cloudflare Worker name releases may deploy. */
 export const workerName = 'game-of-life-development';
 
+/** The public, non-secret inputs of a hosted release. */
 interface ReleaseInputs {
+  /** The Cloudflare account ID. */
   accountId: string;
+  /** The Cloudflare Worker name. */
   workerName: string;
+  /** The public container configuration, keyed by the names in `publicKeys`. */
   life: Record<string, string>;
 }
 
+/** Returns whether a value is a non-null, non-array object. */
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * Validates the public release inputs against the approved account, Worker, origins and an
+ * isolated pooled Neon database for the `life_runtime` role.
+ *
+ * @returns A copy of the inputs with only the known fields.
+ * @throws `Error` if the inputs have missing, unknown or empty fields, or a different account
+ * or Worker.
+ * @throws `Error` if the origin or issuer isn't approved, or the database host or name isn't an
+ * isolated pooled Neon consumer database.
+ * @throws `Error` if `PGUSER` isn't `life_runtime`.
+ */
 export function releaseInputs(value: unknown): ReleaseInputs {
   if (
     !record(value) ||
@@ -49,6 +69,13 @@ export function releaseInputs(value: unknown): ReleaseInputs {
   return { accountId: knownAccount, workerName, life };
 }
 
+/**
+ * Validates the runtime secrets of a hosted release.
+ *
+ * @returns A copy with exactly the managed secret keys.
+ * @throws `Error` if the value doesn't have exactly the five managed secret keys with non-empty
+ * string values.
+ */
 export function releaseSecrets(value: unknown): Pick<RuntimeEnv, (typeof secretKeys)[number]> {
   if (
     !record(value) ||
@@ -65,6 +92,19 @@ export function releaseSecrets(value: unknown): Pick<RuntimeEnv, (typeof secretK
   >;
 }
 
+/**
+ * Returns the Wrangler configuration for a hosted release, after revalidating the inputs,
+ * secrets and resulting container environment.
+ *
+ * The secrets are validated but not included in the result.
+ *
+ * @param input - The public release inputs.
+ * @param secrets - The runtime secrets.
+ * @param revision - The configuration revision, such as `{sha}.{runId}.1`.
+ * @param template - The Wrangler configuration template to extend.
+ * @returns The template with the account, Worker name, `workers.dev` route on, preview URLs
+ * off and the revision and public configuration as variables.
+ */
 export function releaseConfiguration(
   input: ReleaseInputs,
   secrets: Pick<RuntimeEnv, (typeof secretKeys)[number]>,

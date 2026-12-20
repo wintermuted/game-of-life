@@ -1,12 +1,17 @@
 import { LifeGrid } from '../interfaces';
 import { isLiveCell } from './cells';
 
+/** Returns the number of live cells among the eight cells around an `"x,y"` coordinate. */
 export function getLiveNeighborCount(coordinate: string, grid: LifeGrid): number {
   return getNeighborCoordinates(coordinate).filter((neighborCoordinate) =>
     isLiveCell(grid[neighborCoordinate]),
   ).length;
 }
 
+/**
+ * Returns the `"x,y"` coordinates of the cells around a coordinate that are not alive, in the
+ * order {@link getNeighborCoordinates} gives.
+ */
 export function getDeadNeighborCoordinates(coordinate: string, grid: LifeGrid) {
   const deadCells: string[] = [];
 
@@ -21,6 +26,12 @@ export function getDeadNeighborCoordinates(coordinate: string, grid: LifeGrid) {
   return deadCells;
 }
 
+/**
+ * Returns the `"x,y"` coordinates of the eight cells around an integer `"x,y"` coordinate.
+ *
+ * The order is north (`y + 1`), south, east (`x + 1`), west, south-west, north-west, south-east
+ * and north-east. The grid has no edges, so neighbors can have negative coordinates.
+ */
 export function getNeighborCoordinates(coordinate: string): string[] {
   const [xCoord, yCoord]: string[] = coordinate.split(',');
   const x = parseInt(xCoord);

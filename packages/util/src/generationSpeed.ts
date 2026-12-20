@@ -1,3 +1,9 @@
+/**
+ * Returns the delay between generations, in milliseconds, for a speed setting.
+ *
+ * @param speed - The speed setting, from `1` (slowest, 1000 ms) to `10` (fastest, 0 ms).
+ * @returns The delay in milliseconds, or `500` for a speed outside `1` to `10`.
+ */
 export function getGenerationSpeed(speed: number): number {
   switch (speed) {
     case 1:

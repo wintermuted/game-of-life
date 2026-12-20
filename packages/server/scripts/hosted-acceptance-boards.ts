@@ -2,18 +2,40 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { snapshot, type BoardSnapshot } from '../src/boards.js';
 
+/** A response from the hosted boards API. */
 export interface BoardReply {
+  /** The HTTP status code. */
   status: number;
+  /** The parsed JSON response body. */
   body: unknown;
 }
+/**
+ * A function that sends a request to the hosted boards API as one signed-in user.
+ *
+ * It takes the path, such as `/api/boards`, the HTTP method (`GET` when omitted) and an
+ * optional JSON payload.
+ */
 export type BoardApi = (path: string, method?: string, payload?: unknown) => Promise<BoardReply>;
 
+/**
+ * Returns the normalized board snapshot from a board API record.
+ *
+ * @throws `AssertionError` if the value is not an object.
+ */
 export function boardSnapshot(value: unknown): BoardSnapshot {
   assert.ok(value && typeof value === 'object');
   const { title, grid, rules, rulesLocked } = value as Record<string, unknown>;
   return snapshot({ title, grid, rules, rulesLocked });
 }
 
+/**
+ * Asserts that loading a board replaces a different editor grid with the expected one.
+ *
+ * @param readGrid - Reads the editor's current grid.
+ * @param load - Loads the board into the editor.
+ * @param expected - The saved board's grid.
+ * @throws `AssertionError` if the grid already matched before loading or differs after it.
+ */
 export async function verifyEditorReplacement(
   readGrid: () => Promise<unknown>,
   load: () => Promise<void>,
@@ -24,6 +46,19 @@ export async function verifyEditorReplacement(
   assert.deepStrictEqual(await readGrid(), expected, 'Load must replace the editor grid.');
 }
 
+/**
+ * Asserts that the hosted boards API keeps a board private to its owner and supports
+ * revisioned updates and idempotent imports.
+ *
+ * Creates an updated revision of the board and an imported copy, which are left in place for
+ * inspection rather than deleted.
+ *
+ * @param owner - The API as the board's owner.
+ * @param stranger - The API as a different signed-in user.
+ * @param id - The ID of the owner's board, at revision 1.
+ * @param original - The board's current snapshot.
+ * @throws `AssertionError` if any access, update, conflict or import check fails.
+ */
 export async function verifyHostedBoards(
   owner: BoardApi,
   stranger: BoardApi,

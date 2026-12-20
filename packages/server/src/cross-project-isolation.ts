@@ -1,14 +1,35 @@
 import { Client } from 'pg';
 import type { ClientConfig } from 'pg';
 
+/** A database connection that the project-isolation probe can open, query and close. */
 export interface IsolationConnection {
+  /** Opens the connection. */
   connect(): Promise<unknown>;
+  /** Runs a SQL query. */
   query(text: string): Promise<unknown>;
+  /** Closes the connection. */
   end(): Promise<void>;
 }
 
+/** A factory that creates an {@link IsolationConnection} for a client configuration. */
 export type IsolationClient = (config: ClientConfig) => IsolationConnection;
 
+/**
+ * Checks that the app's database and the identity database are separate PostgreSQL projects that
+ * each reject the other's runtime credentials.
+ *
+ * Connects to both databases with their own credentials, then with each other's, and expects the
+ * swapped logins to fail authentication.
+ *
+ * @param consumer - The app's `game_of_life` database, as the `life_runtime` user.
+ * @param identity - The `identity` database, as the `identity_runtime` user.
+ * @param client - Creates database connections. Defaults to a `pg` {@link Client}.
+ * @throws `Error` if the configurations share an endpoint or password, or name the wrong databases
+ * or users.
+ * @throws `Error` if either database rejects its own credentials or fails without an
+ * authentication error.
+ * @throws `Error` if either database accepts the other's credentials.
+ */
 export async function verifyCrossProjectIsolation(
   consumer: ClientConfig,
   identity: ClientConfig,

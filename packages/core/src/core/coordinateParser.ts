@@ -2,11 +2,22 @@ import { LifeGrid } from '../interfaces';
 import { createLiveCell, createLifeGrid, isLiveCell } from './cells';
 
 /**
- * Parses a string of coordinates into a LifeGrid
- * Supports multiple formats:
- * 1. JSON format: { "x,y": "#22c55e", "x2,y2": true }
- * 2. Coordinate list format: x,y x2,y2 (space or newline separated)
- * 3. Coordinate pairs format: x,y\nx2,y2 (newline separated)
+ * Parses a string of coordinates into a {@link LifeGrid}.
+ *
+ * Supports these formats:
+ * - JSON: `{ "x,y": "#22c55e", "x2,y2": true }`. Each value must be `true` or a six-digit hex
+ *   color; `true` cells get {@link DEFAULT_LIVE_CELL_COLOR}.
+ * - Coordinate list: integers separated by whitespace and/or commas, read as `x,y` pairs, such as
+ *   `1,0 2,0`, `1 0 2 0` or one `x,y` pair per line. Every cell gets
+ *   {@link DEFAULT_LIVE_CELL_COLOR}.
+ *
+ * @param input - The text to parse. Leading and trailing whitespace is ignored.
+ * @returns A new grid with the parsed live cells.
+ * @throws `Error` if the input is empty or has no coordinates.
+ * @throws `Error` if JSON input is invalid JSON, has a key that is not an `x,y` pair of integers or
+ * has a value that is not `true` or a hex color.
+ * @throws `Error` if a coordinate list has an odd number of values or a value that is not an
+ * integer.
  */
 export function parseCoordinates(input: string): LifeGrid {
   const trimmedInput = input.trim();
@@ -79,9 +90,7 @@ export function parseCoordinates(input: string): LifeGrid {
   return grid;
 }
 
-/**
- * Validates if a string is a valid coordinate in "x,y" format
- */
+/** Returns whether a string is a coordinate made of two integers in `"x,y"` format. */
 function isValidCoordinate(coord: string): boolean {
   const parts = coord.split(',');
   if (parts.length !== 2) {
@@ -91,7 +100,9 @@ function isValidCoordinate(coord: string): boolean {
 }
 
 /**
- * Checks if a string represents a valid integer (including negative numbers)
+ * Returns whether a string, ignoring surrounding whitespace, converts to an integer with `Number`.
+ *
+ * Negative numbers count, as do forms such as `1.0`, `1e2` and `0x1F`.
  */
 function isInteger(str: string): boolean {
   const trimmed = str.trim();

@@ -15,10 +15,15 @@ import {
   workerName,
 } from '../../cloudflare/src/release.js';
 
+/** The fixed current time of the release evidence tests, in milliseconds since the Unix epoch. */
 export const now = Date.parse('2026-12-10T23:00:00Z');
+/** The fixture commit SHA of this repository. */
 export const source = 'a'.repeat(40);
+/** The fixture commit SHA of the provider repository. */
 export const providerSource = 'b'.repeat(40);
+/** The fixture GitHub user who dispatches every run. */
 export const actor = { id: 9, login: 'test-owner', type: 'User' };
+/** A valid fixture database target. */
 export const target = {
   projectId: 'consumer-project',
   branchId: 'br-consumer',
@@ -31,7 +36,9 @@ export const target = {
   source,
   stateDigest: 'd'.repeat(64),
 };
+/** The SHA-256 digest of the JSON-serialized fixture {@link target}. */
 export const targetSha256 = sha256(JSON.stringify(target));
+/** Valid fixture public release inputs that match the fixture {@link target}. */
 export const inputs = {
   accountId: knownAccount,
   workerName,
@@ -44,18 +51,21 @@ export const inputs = {
     PGDATABASE: target.database,
   },
 };
+/** The fixture database workflow run that produced the database evidence. */
 export const database: EvidenceOrigin = {
   repository: consumerRepository,
   workflow: databaseWorkflow,
   sourceSha: source,
   runId: '21',
 };
+/** The fixture provider workflow run that produced the enrollment evidence. */
 export const provider: EvidenceOrigin = {
   repository: providerRepository,
   workflow: providerWorkflow,
   sourceSha: providerSource,
   runId: '22',
 };
+/** A valid fixture release request that names the fixture evidence runs. */
 export const request = {
   sourceSha: source,
   providerSha: providerSource,
@@ -63,6 +73,7 @@ export const request = {
   databaseRunId: database.runId,
   providerRunId: provider.runId,
 };
+/** The fixture GitHub Actions environment variables of a valid release run. */
 export const env = {
   GITHUB_ACTIONS: 'true',
   GITHUB_EVENT_NAME: 'workflow_dispatch',
@@ -78,6 +89,7 @@ export const env = {
   HOSTED_APPROVAL_REFERENCE: 'approved:release-1',
   HOSTED_INPUTS_JSON: JSON.stringify(inputs),
 };
+/** The fixture `workflow_dispatch` event payload of a valid release run. */
 export const event = {
   inputs: {
     deploy_hosted: 'true',
@@ -92,6 +104,7 @@ export const event = {
   },
 };
 
+/** Returns a new valid database readiness report for the fixture {@link database} run. */
 export function databaseReport(): Record<string, unknown> {
   return {
     version: 1,
@@ -104,6 +117,7 @@ export function databaseReport(): Record<string, unknown> {
   };
 }
 
+/** Returns a new valid provider enrollment report for the fixture {@link provider} run. */
 export function providerReport(): Record<string, unknown> {
   return {
     version: 1,
@@ -133,10 +147,22 @@ export function providerReport(): Record<string, unknown> {
   };
 }
 
+/**
+ * Returns an active GitHub workflow API object for a workflow path, with ID `71` for the
+ * database workflow and `72` for any other.
+ */
 export function workflow(path: string): Record<string, unknown> {
   return { id: path === databaseWorkflow ? 71 : 72, path, state: 'active' };
 }
 
+/**
+ * Returns a successful, completed first-attempt GitHub workflow run API object for a run,
+ * created 30 minutes before {@link now}.
+ *
+ * @param origin - The repository, workflow, source SHA and run ID of the run.
+ * @param branch - The run's branch. Defaults to `master`.
+ * @returns The run, dispatched by the fixture {@link actor}.
+ */
 export function run(origin: EvidenceOrigin, branch = 'master'): Record<string, unknown> {
   return {
     id: Number(origin.runId),
@@ -157,6 +183,13 @@ export function run(origin: EvidenceOrigin, branch = 'master'): Record<string, u
   };
 }
 
+/**
+ * Creates a deflated ZIP archive in memory with a Python subprocess.
+ *
+ * @param entries - The file name and text content of each entry, in order.
+ * @returns The archive bytes.
+ * @throws `Error` if Python is unavailable or fails.
+ */
 export function zip(entries: Array<[string, string]>): Buffer {
   const result = spawnSync(
     process.platform === 'win32' ? 'python' : 'python3',
@@ -171,6 +204,14 @@ export function zip(entries: Array<[string, string]>): Buffer {
   return result.stdout;
 }
 
+/**
+ * Returns fake GitHub REST API responses for a valid release, keyed by request path and query
+ * after `https://api.github.com`, such as `/repos/owner/name/actions/runs/21`.
+ *
+ * Values are JSON-compatible objects, or a `Buffer` for artifact ZIP downloads. The responses
+ * cover the database and provider evidence runs and artifacts, the provider deployment run,
+ * the current release run and the consumer repository's branch and environment.
+ */
 export function apiFixture(): Map<string, unknown> {
   const routes = new Map<string, unknown>();
   const add = (repository: string, path: string, value: unknown): void => {

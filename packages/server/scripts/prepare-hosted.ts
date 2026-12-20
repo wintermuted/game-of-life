@@ -4,6 +4,21 @@ import { pathToFileURL } from 'node:url';
 import { releaseInputs, releaseSecrets, releaseConfiguration } from '../cloudflare/src/release.js';
 import { verifyReleaseEvidence } from './release-evidence/verify.js';
 
+/**
+ * Prepares the approved hosted release configuration on the protected CI release runner.
+ *
+ * Verifies the release evidence, validates `HOSTED_INPUTS_JSON` and `HOSTED_RUNTIME_SECRETS`,
+ * masks each secret in the GitHub Actions log, and writes `cloudflare/wrangler.generated.json`
+ * and `$RUNNER_TEMP/life-runtime-secrets.json` with mode `0600`. Fails if either file already
+ * exists, so it is not safe to call twice. It creates no resources and doesn't deploy.
+ *
+ * @param env - The process environment. Defaults to `process.env`.
+ * @param verify - Verifies the release evidence. Defaults to {@link verifyReleaseEvidence}.
+ * @throws `Error` if the run is not a first-attempt `master` dispatch with an approval reference
+ * and `RUNNER_TEMP`.
+ * @throws `Error` if the inputs or secrets are missing or not valid JSON.
+ * @throws `Error` if `GITHUB_SHA` or `GITHUB_RUN_ID` is invalid.
+ */
 export async function prepareHosted(
   env: NodeJS.ProcessEnv = process.env,
   verify: (environment: NodeJS.ProcessEnv) => Promise<void> = verifyReleaseEvidence,
