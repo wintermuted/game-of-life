@@ -85,3 +85,7 @@ npx nx run @game-of-life/util:test
 UI-controls integration tests live in app (`npx nx run @game-of-life/app:test`).
 CI owns install, lint, format, typecheck, build, and the full matrix; do not run
 them locally unless asked. Do not use watch mode in automation.
+
+After any `npm install` or dependency change, run `npm run lockfile:normalize` before
+committing; this machine's npm can write a private registry mirror's URLs into
+lockfiles, and CI rejects lockfiles that resolve from any other registry.

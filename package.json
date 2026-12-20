@@ -25,7 +25,9 @@
     "test:watch": "nx run @game-of-life/app:test:watch",
     "test:ui": "nx run @game-of-life/app:test:ui",
     "format": "oxfmt --write .",
-    "format:check": "oxfmt --check ."
+    "format:check": "oxfmt --check .",
+    "lockfile:normalize": "node scripts/lockfile-registry.mjs package-lock.json packages/server/package-lock.json packages/server/cloudflare/package-lock.json",
+    "lockfile:check": "node scripts/lockfile-registry.mjs --check package-lock.json packages/server/package-lock.json packages/server/cloudflare/package-lock.json"
   },
   "devDependencies": {
     "@nx/js": "24.0.6",

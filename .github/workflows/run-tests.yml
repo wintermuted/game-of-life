@@ -53,6 +53,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Check lockfiles resolve from the public npm registry
+        run: npm run lockfile:check
       - name: Test CI routing, deployment staging and badge reporting
         run: node --test .github/scripts/*.spec.cjs
       - name: Test credential-free agent eval harness
