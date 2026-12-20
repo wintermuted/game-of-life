@@ -106,6 +106,19 @@ by parser/compiler diagnostics rather than standalone rules. Oxfmt handles extra
 semicolons and mixed indentation, preserves single-quoted code, uses two-space
 indentation and LF endings, and excludes generated outputs and the npm lockfile.
 
+`.oxlintrc.json` extends `.oxlintrc.jsdoc.json`, so every package lint also
+requires the doc comments described in the
+[JSDoc standard](https://github.com/wintermuted/corpo/blob/main/jsdoc/STANDARD.md).
+Packages without an Nx lint target, such as `packages/server`, are covered by the
+CI tooling job, which runs the JSDoc rules alone across the whole repository:
+
+```bash
+npx oxlint -c .oxlintrc.jsdoc.json -A all --max-warnings 0 --ignore-pattern 'tools/fixtures/**' .
+```
+
+The same job runs `tools/*.test.mjs`, which fails if a plugin upgrade stops a
+rule from reporting its fixtures.
+
 ## Accessibility
 
 The apps and component library target WCAG 2.2 Level AA. Oxlint's `jsx-a11y`

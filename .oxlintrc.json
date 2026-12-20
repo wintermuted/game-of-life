@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./.oxlintrc.a11y.json"],
+  "extends": ["./.oxlintrc.jsdoc.json", "./.oxlintrc.a11y.json"],
   "plugins": ["eslint", "typescript", "react"],
   "categories": { "correctness": "off" },
   "env": { "browser": true, "es2020": true },

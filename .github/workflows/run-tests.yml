@@ -61,6 +61,8 @@ jobs:
         run: node --test evals/run.test.mjs evals/grading.test.mjs
       - name: Test JSDoc lint rules against their fixtures
         run: node --test tools/*.test.mjs
+      - name: Require JSDoc comments across the repository
+        run: npx oxlint -c .oxlintrc.jsdoc.json -A all --max-warnings 0 --ignore-pattern 'tools/fixtures/**' .
       - name: Verify total-line guardrail
         run: |
           node <<'NODE'

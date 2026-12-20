@@ -9,6 +9,7 @@
       "{workspaceRoot}/vite.config.*",
       "{workspaceRoot}/vitest*.mts",
       "{workspaceRoot}/.oxlintrc.json",
+      "{workspaceRoot}/.oxlintrc.jsdoc.json",
       "{workspaceRoot}/.oxlintrc.a11y.json",
       "{workspaceRoot}/.npmrc",
       "{workspaceRoot}/.nvmrc"
@@ -27,7 +28,9 @@
       "inputs": [
         "{projectRoot}/**/*",
         "{workspaceRoot}/.oxlintrc.json",
+        "{workspaceRoot}/.oxlintrc.jsdoc.json",
         "{workspaceRoot}/.oxlintrc.a11y.json",
+        "{workspaceRoot}/tools/jsdoc-scope-plugin.mjs",
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/.gitignore"
       ],
