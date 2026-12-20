@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** The playground's toast state and the function to show a message. */
 export interface BoardNotifications {
+  /** Shows a message in the toast, which hides itself after 3 seconds. */
   notify: (message: string) => void;
+  /** Whether the toast is showing. */
   snackbarOpen: boolean;
+  /** The message in the toast. */
   snackbarMessage: string;
+  /** Called when the user dismisses the toast. */
   handleSnackbarClose: () => void;
 }
 
+/** Returns the playground's toast state and a function to show messages. */
 export function useBoardNotifications(): BoardNotifications {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
 

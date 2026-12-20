@@ -5,6 +5,10 @@ import type { PlaygroundRulesActions } from './usePlaygroundRules';
 import type { BoardSocial } from './useBoardSocial';
 import type { BoardTransitions } from './useBoardTransitions';
 
+/**
+ * Shows whichever playground confirmation is open: resetting the board,
+ * removing a star from the current pattern, or unlocking the rules.
+ */
 export function PlaygroundConfirmDialogs(props: {
   metadata: Pick<PlaygroundMetadata, 'headerTitle'>;
   ruleActions: Pick<

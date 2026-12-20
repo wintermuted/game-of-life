@@ -6,9 +6,13 @@ import '@testing-library/jest-dom/vitest';
 import './i18n/config';
 import { vi } from 'vitest';
 
+/** A `ResizeObserver` stand-in for jsdom, which has none. Observes nothing. */
 class ResizeObserverMock implements ResizeObserver {
+  /** Does nothing. */
   observe(): void {}
+  /** Does nothing. */
   unobserve(): void {}
+  /** Does nothing. */
   disconnect(): void {}
 }
 

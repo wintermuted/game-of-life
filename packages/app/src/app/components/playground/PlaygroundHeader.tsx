@@ -6,6 +6,10 @@ import type { BoardPersistence } from './useBoardPersistence';
 import type { BoardSocial } from './useBoardSocial';
 import type { BoardDiagnostics } from './useBoardDiagnostics';
 
+/**
+ * Shows the board header with the title, star and fork counts, and the
+ * rename, save and star actions.
+ */
 export function PlaygroundHeader(props: {
   board: Pick<PlaygroundBoardState, 'isEditMode'>;
   metadata: Pick<

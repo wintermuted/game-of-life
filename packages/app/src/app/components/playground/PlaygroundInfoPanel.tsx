@@ -12,6 +12,12 @@ import type { BoardPersistence } from './useBoardPersistence';
 import type { BoardSocial } from './useBoardSocial';
 import type { BoardPresentation } from './useBoardPresentation';
 
+/**
+ * Shows the playground's left sidebar: pattern details, the rules panel for
+ * users who can manage rules, and simulation settings.
+ *
+ * Pattern details are hidden when `accountBoard` is `true`.
+ */
 export function PlaygroundInfoPanel(props: {
   accountBoard?: boolean;
   board: Pick<PlaygroundBoardState, 'rules' | 'isRulesLocked'>;

@@ -10,14 +10,30 @@ import {
 import { decodeBase64ToGrid } from '@game-of-life/util';
 import { importAccountBoard } from '../../identity/boards';
 
+/** A browser-saved board offered for import into a hosted account. */
 export interface BoardImportItem {
+  /** The board as saved in the browser. */
   source: SavedBoardRecord;
+  /** Whether the user picked the board for import. */
   selected: boolean;
+  /** The board converted for the account. Set once the import starts. */
   snapshot?: AccountBoardSnapshot;
+  /**
+   * The SHA-256 hex digest of the board's content, sent so retried imports
+   * don't create copies. Set once the import starts.
+   */
   key?: string;
+  /** `notImported`, `imported`, or the error code of a failed import. */
   outcome: string;
 }
 
+/**
+ * Converts a browser-saved board into an account snapshot and its
+ * content-derived import key.
+ *
+ * @throws `AccountBoardError` with code `invalid_board` if the saved grid
+ * can't be decoded or the snapshot is invalid.
+ */
 async function prepare(
   source: SavedBoardRecord,
 ): Promise<{ snapshot: AccountBoardSnapshot; key: string }> {
@@ -51,6 +67,23 @@ async function prepare(
   return { snapshot: structuredClone(snapshot), key };
 }
 
+/**
+ * Returns state and actions for importing browser-saved boards into the
+ * signed-in user's hosted account.
+ *
+ * Imports run one board at a time, each timing out after 10 seconds, and
+ * stop when the session ends, changes or the server is unavailable.
+ *
+ * @param owner - The signed-in user's id. Nothing runs while it is missing.
+ * @param csrf - The session's CSRF token. Nothing runs while it is missing.
+ * @param unverified - Whether the session can't be confirmed right now.
+ * While `true`, actions do nothing and the current list is kept. Defaults
+ * to `false`.
+ * @returns The boards offered for import (`null` before browsing), whether
+ * an import is running, a status or error code (empty when there is none),
+ * and actions to read the browser's boards, toggle one by index and import
+ * the selected ones.
+ */
 export function useBoardImports(
   owner?: string,
   csrf?: string,

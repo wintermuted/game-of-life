@@ -1,15 +1,24 @@
 import { createLifeGrid, type LifeGrid } from '@game-of-life/core';
 
+/** A demo user pattern seeded into the Explore catalog. */
 export interface SocialCatalogPattern {
+  /** The pattern name. */
   name: string;
+  /** The catalog category. */
   category: string;
+  /** Always `user`: seeded patterns appear as user-made. */
   source: 'user';
+  /** The demo user shown as the pattern's creator. */
   creatorName: string;
+  /** The demo favorite count. */
   favoriteCount: number;
+  /** The demo fork count. */
   forkCount: number;
+  /** The pattern's live cells. */
   grid: LifeGrid;
 }
 
+/** The demo user patterns shown in Explore alongside the built-in patterns. */
 export const seededUserPatterns: SocialCatalogPattern[] = [
   {
     name: 'Signal Weave',

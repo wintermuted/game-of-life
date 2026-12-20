@@ -12,30 +12,61 @@ import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { SimulationPlayback } from './useSimulationPlayback';
 import type { BoardPresentation } from './useBoardPresentation';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Board editing state and handlers from {@link useBoardEditing}. */
 export interface BoardEditing {
+  /** The tool the user edits with. Starts as `pencil`. */
   activeEditTool: EditTool;
+  /** Clears the current selection. */
   clearSelectionGrid: () => void;
+  /** Stores a copy of a grid as the state that undo returns to. */
   captureUndoSnapshot: (grid: LifeGrid) => void;
+  /** Clears the undo state and the selection. */
   resetEditingHistory: () => void;
+  /** The grid that undo returns to, or `null` if there is nothing to undo. */
   undoBoardSnapshot: LifeGrid | null;
+  /** The live cells inside the selection, or `null` with no selection. */
   selectedCellsGrid: LifeGrid | null;
+  /** The coordinate where the selection started, or `null`. */
   selectionStartCoordinate: string | null;
+  /** The coordinate where the selection ends, or `null`. */
   selectionEndCoordinate: string | null;
+  /** The coordinate under the pointer, or `null` when off the board. */
   hoveredCoordinate: string | null;
+  /** The latest request to center a cell, or `null` before the first. */
   centerCoordinateRequest: CenterCoordinateRequest | null;
+  /** Called when the pointer moves to another cell or off the board. */
   handleHoverCoordinateChange: (coordinate: string | null) => void;
+  /** Called when the user picks a tool. Other tools clear the selection. */
   handleEditToolChange: (tool: EditTool) => void;
+  /** Called when the user starts dragging a selection from a cell. */
   handleSelectionStart: (coordinate: string) => void;
+  /** Called when a selection drag moves to a cell. */
   handleSelectionChange: (coordinate: string) => void;
+  /** Called when the user finishes dragging a selection. */
   handleSelectionEnd: () => void;
+  /** Called when painting starts; saves the grid for undo. */
   handleBoardEditStart: () => void;
+  /** Restores the grid saved for undo and updates the URL. */
   undoBoardChange: () => void;
+  /**
+   * Called when the user paints a cell, with the new color or `null` to
+   * clear it. Ignored outside edit mode, while running, or on system
+   * patterns. Updates the URL.
+   */
   handleCellPaint: (coordinate: string, nextCellColor: string | null) => void;
+  /**
+   * Fills the selection or, with no selection, the same-color region under
+   * the pointer with the draw color. Ignored like
+   * {@link BoardEditing.handleCellPaint}.
+   */
   handleSelectionColorFill: () => void;
+  /** The number of live cells in a completed selection, or `0`. */
   selectionCount: number;
+  /** Asks the grid to scroll a cell into the center of the view. */
   handleCenterCoordinateRequest: (coordinate: string) => void;
 }
 
+/** Returns the state and handlers for editing cells on the playground board. */
 export function useBoardEditing(input: {
   board: Pick<PlaygroundBoardState, 'isEditMode' | 'currentPattern' | 'game' | 'replacePattern'>;
   metadata: Pick<PlaygroundMetadata, 'isSystemPattern'>;

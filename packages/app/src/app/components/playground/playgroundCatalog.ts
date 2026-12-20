@@ -5,6 +5,11 @@ import { seededUserPatterns } from '../../data/socialPatternCatalog';
 const seededUserPatternMetadata: PlayPatternMetadata[] = seededUserPatterns.map(
   ({ grid, ...metadata }) => ({ ...metadata, hash: encodeGridToBase64(grid) }),
 );
+/**
+ * Metadata for the built-in system patterns and seeded user patterns, keyed by
+ * the base64-encoded grid hash.  System pattern favorite and fork counts are
+ * placeholders derived from the pattern's cell count.
+ */
 export const knownPatternMetadataByHash: Record<string, PlayPatternMetadata> = (() => {
   const map: Record<string, PlayPatternMetadata> = {};
 

@@ -1,5 +1,6 @@
 import play from './esPlay';
 
+/** The Spanish translations for the app, in the default namespace. */
 export default {
   app: {
     title: 'Juego de la Vida',

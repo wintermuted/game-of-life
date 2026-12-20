@@ -5,7 +5,9 @@ import type { ExploreFacets } from './exploreFacets';
 import type { ExploreLabels } from './useExploreLabels';
 import type { ExploreQueryState } from './useExploreQueryState';
 
+/** Props for {@link ExploreFilters}. */
 interface ExploreFiltersProps {
+  /** The search text, facet selections and their setters. */
   query: Pick<
     ExploreQueryState,
     | 'searchQuery'
@@ -19,13 +21,22 @@ interface ExploreFiltersProps {
     | 'selectedAuthors'
     | 'setSelectedAuthors'
   >;
+  /** The options and counts for each facet. */
   facets: ExploreFacets;
+  /** Returns the display labels for ruleset ids and author keys. */
   labels: Pick<ExploreLabels, 'getRulesetLabel' | 'getAuthorLabel'>;
+  /** The number of patterns that match the filters. */
   filteredCount: number;
+  /** Called when the user clicks the clear filters button. */
   onClear: () => void;
 }
+/** Returns a facet value unchanged, for facets whose values are labels. */
 const identity = (value: string): string => value;
 
+/**
+ * Shows the Explore sidebar, which lets the user search patterns and filter
+ * them by category, ruleset, tag and author.
+ */
 export function ExploreFilters({
   query,
   facets,

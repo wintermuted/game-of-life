@@ -2,26 +2,37 @@ import { rPentomino, LifeGrid, GameRules, DEFAULT_RULES, patterns } from '@game-
 import { getGridFromURL } from '@game-of-life/util';
 import { getSavedBoards } from '@game-of-life/api';
 import { cloneGameRules, getImplementedRulesetById } from './playgroundRules';
+/**
+ * Returns a string that is equal for two grids exactly when they have the same
+ * cells with the same values.
+ */
 export function getGridSignature(grid: LifeGrid): string {
   const keys = Object.keys(grid).sort();
   return keys.map((key) => `${key}:${grid[key]}`).join('|');
 }
 
+/** Returns the `pattern` query parameter of the current URL, or `null`. */
 export function getPatternHashFromURL(): string | null {
   const params = new URLSearchParams(window.location.search);
   return params.get('pattern');
 }
 
+/** Returns the `board` query parameter of the current URL, or `null`. */
 export function getBoardIdFromURL(): string | null {
   const params = new URLSearchParams(window.location.search);
   return params.get('board');
 }
 
+/** Returns the `catalog` query parameter of the current URL, or `null`. */
 export function getCatalogPatternNameFromURL(): string | null {
   const params = new URLSearchParams(window.location.search);
   return params.get('catalog');
 }
 
+/**
+ * Sets or, when `patternName` is `null` or empty, removes the `catalog` query
+ * parameter by replacing the current history entry.
+ */
 export function updateCatalogPatternInURL(patternName: string | null): void {
   const url = new URL(window.location.href);
   if (patternName) {
@@ -32,6 +43,13 @@ export function updateCatalogPatternInURL(patternName: string | null): void {
   window.history.replaceState({}, '', url.toString());
 }
 
+/**
+ * Returns whether the rules should start locked for the board in the URL.
+ *
+ * A saved board matching the `board` or `pattern` parameter uses its stored
+ * setting, defaulting to locked. Otherwise the rules start locked only when
+ * the URL's grid matches a built-in pattern.
+ */
 export function getInitialRulesLocked(): boolean {
   const boardId = getBoardIdFromURL();
   const patternHash = getPatternHashFromURL();
@@ -50,11 +68,16 @@ export function getInitialRulesLocked(): boolean {
     : false;
 }
 
+/** Returns whether the current URL asks for edit mode (`mode=edit`). */
 export function getEditModeFromURL(): boolean {
   const params = new URLSearchParams(window.location.search);
   return params.get('mode') === 'edit';
 }
 
+/**
+ * Returns a copy of the rules for the implemented ruleset named by the URL's
+ * `ruleset` parameter, or of the default rules if it is missing or unknown.
+ */
 export function getRulesetFromURL(): GameRules {
   const params = new URLSearchParams(window.location.search);
   const rulesetId = params.get('ruleset');
@@ -62,6 +85,15 @@ export function getRulesetFromURL(): GameRules {
   return cloneGameRules(ruleset?.rules ?? DEFAULT_RULES);
 }
 
+/**
+ * Turns a creator name into a URL slug: lowercase, without characters other
+ * than letters, digits, spaces and hyphens, and with spaces as hyphens.
+ *
+ * @example
+ * ```ts
+ * toCreatorSlug('Ada Lovelace!'); // "ada-lovelace"
+ * ```
+ */
 export function toCreatorSlug(name: string): string {
   return name
     .toLowerCase()
@@ -70,4 +102,5 @@ export function toCreatorSlug(name: string): string {
     .replace(/\s+/g, '-');
 }
 
+/** The pattern the playground starts with when the URL has no grid. */
 export const baseGame = rPentomino;

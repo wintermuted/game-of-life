@@ -10,6 +10,10 @@ import type { StampEditing } from './useStampEditing';
 import type { BoardPresentation } from './useBoardPresentation';
 import type { BoardTransitions } from './useBoardTransitions';
 
+/**
+ * Shows the playground grid with its play and edit controls, and an overlay
+ * when the simulation stabilizes or ends.
+ */
 export function PlaygroundBoard(props: {
   board: Pick<PlaygroundBoardState, 'isEditMode' | 'rules' | 'game'>;
   metadata: Pick<PlaygroundMetadata, 'isSystemPattern'>;

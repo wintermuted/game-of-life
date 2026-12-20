@@ -10,7 +10,9 @@ import type {
 } from './exploreTypes';
 import type { ExploreLabels } from './useExploreLabels';
 
+/** The Explore filters that have facets with option counts. */
 export type FacetKey = 'category' | 'author' | 'ruleset' | 'tag';
+/** The Explore query values that decide which patterns are shown. */
 export type ExploreFilters = Pick<
   ExploreQueryValues,
   | 'searchQuery'
@@ -21,13 +23,29 @@ export type ExploreFilters = Pick<
   | 'selectedTags'
   | 'favoritesOnly'
 >;
+/** What {@link patternMatchesFilters} needs to filter Explore patterns. */
 export interface FilterContext {
+  /** The active filters. */
   filters: ExploreFilters;
+  /** The grid hashes of the current user's favorite patterns. */
   favoriteHashes: Set<string>;
+  /** The labels used for tag, ruleset and author matching and search. */
   labels: ExploreLabels;
+  /** The translation function, used for searchable source and visibility. */
   t: TFunction;
 }
 
+/**
+ * Returns whether a pattern matches the Explore filters and search query.
+ *
+ * The search query matches, case-insensitively, the pattern's name, category,
+ * ruleset label, source and visibility labels and tags.
+ *
+ * @param pattern - The pattern to check.
+ * @param context - The filters and the data they need.
+ * @param excludedFacet - A facet to ignore, used to count that facet's
+ * options. Defaults to checking every facet.
+ */
 export function patternMatchesFilters(
   pattern: ExplorePattern,
   context: FilterContext,
@@ -85,6 +103,17 @@ export function patternMatchesFilters(
   return searchableValues.some((value) => value.toLowerCase().includes(normalizedQuery));
 }
 
+/**
+ * Returns a sorted copy of the patterns, breaking ties by name (A to Z).
+ *
+ * @param filtered - The patterns to sort. Not mutated.
+ * @param patternMetrics - The favorite and fork counts, keyed by grid hash.
+ * Missing patterns count as `0`.
+ * @param sortField - The field to sort by. `user` sorts by creator name, with
+ * built-in patterns under the translated system label.
+ * @param sortDirection - The sort direction.
+ * @param t - The translation function.
+ */
 export function sortExplorePatterns(
   filtered: ExplorePattern[],
   patternMetrics: MetricsByHash,
@@ -121,8 +150,16 @@ export function sortExplorePatterns(
   });
 }
 
+/** A group label and the patterns in that group. */
 export type PatternGroup = [string, ExplorePattern[]];
 
+/**
+ * Groups patterns by category, ruleset label or author label, in order of
+ * first appearance.
+ *
+ * @returns The groups, a single "all patterns" group when `groupMode` is
+ * `none`, or an empty array when there are no patterns.
+ */
 export function groupExplorePatterns(
   filteredPatterns: ExplorePattern[],
   groupMode: GroupMode,

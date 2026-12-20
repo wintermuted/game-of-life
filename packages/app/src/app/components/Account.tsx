@@ -2,6 +2,13 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useIdentity } from '../identity/useIdentity';
 
+/**
+ * Shows the hosted sign-in session and lets the user sign in, sign out,
+ * recheck the session or review account deletion.
+ *
+ * When `signOut` is `true`, the page uses the sign-out title instead of the
+ * account title. Defaults to `false`.
+ */
 export default function Account({ signOut = false }: { signOut?: boolean }): React.JSX.Element {
   const { t } = useTranslation();
   const { status, session, pending, failed, refresh, start } = useIdentity();

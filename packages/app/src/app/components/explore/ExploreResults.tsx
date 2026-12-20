@@ -6,13 +6,22 @@ import type { PatternGroup } from './exploreFiltering';
 import type { GroupMode, ViewMode } from './exploreTypes';
 import type { PatternViewProps } from './exploreViewTypes';
 
+/** Props for {@link ExploreResults}. */
 interface ExploreResultsProps extends PatternViewProps, TableSortProps {
+  /** The matching patterns in their groups. Empty shows the empty state. */
   groupedPatterns: PatternGroup[];
+  /** How the patterns are grouped. */
   groupMode: GroupMode;
+  /** Whether each group shows as cards or a table. */
   viewMode: ViewMode;
+  /** Called when the user clears the filters from the empty state. */
   onClear: () => void;
 }
 
+/**
+ * Shows the matching Explore patterns in groups, as cards or tables, or an
+ * empty state when nothing matches.
+ */
 export function ExploreResults({
   groupedPatterns,
   groupMode,

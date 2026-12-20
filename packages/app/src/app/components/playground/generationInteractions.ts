@@ -1,16 +1,24 @@
 import { getCellColor, getNeighborCoordinates, LifeGrid, GameRules } from '@game-of-life/core';
 import { GenerationInteractionMetrics } from './playgroundTypes';
+/** Interaction metrics with no recorded deaths or births. */
 export const EMPTY_GENERATION_INTERACTION_METRICS: GenerationInteractionMetrics = {
   overcrowdingDeathsByPressureColor: {},
   experimentalBirthsByColor: {},
   tieBreakBirthsByColor: {},
 };
 
+/**
+ * Adds one to a color's count in place. Colors are lowercased first.
+ *
+ * @param counter - The counts by lowercase color. Mutated.
+ * @param color - The color to count.
+ */
 export function incrementColorCount(counter: Record<string, number>, color: string): void {
   const normalized = color.toLowerCase();
   counter[normalized] = (counter[normalized] ?? 0) + 1;
 }
 
+/** Returns how many times each color appears, keyed by lowercase color. */
 export function getColorCounts(colors: string[]): Record<string, number> {
   return colors.reduce<Record<string, number>>((accumulator, color) => {
     const normalized = color.toLowerCase();
@@ -19,6 +27,10 @@ export function getColorCounts(colors: string[]): Record<string, number> {
   }, {});
 }
 
+/**
+ * Returns the color with the highest count, breaking ties alphabetically, or
+ * `null` if there are no colors.
+ */
 export function getDominantColor(colorCounts: Record<string, number>): string | null {
   const sorted = Object.entries(colorCounts).sort((left, right) => {
     if (left[1] === right[1]) {
@@ -31,6 +43,20 @@ export function getDominantColor(colorCounts: Record<string, number>): string | 
   return sorted[0]?.[0] ?? null;
 }
 
+/**
+ * Counts the color interactions behind one generation step.
+ *
+ * Records overcrowding deaths (cells with more than three live neighbors, at
+ * least one of another color) by the most common foreign neighbor color. When
+ * species competition birth is on, also records births among neighbors of
+ * mixed colors by born color and, when tie-break birth is also on, births
+ * where the most common neighbor colors were tied.
+ *
+ * @param previousGrid - The grid before the step.
+ * @param nextGrid - The grid after the step.
+ * @param rules - The rules the step used.
+ * @returns New metrics with counts keyed by lowercase color.
+ */
 export function analyzeGenerationInteractions(
   previousGrid: LifeGrid,
   nextGrid: LifeGrid,
@@ -104,6 +130,11 @@ export function analyzeGenerationInteractions(
   return metrics;
 }
 
+/**
+ * Adds new color counts to a running total without changing either input.
+ *
+ * @returns A new ledger, or `previousLedger` itself when `nextCounts` is empty.
+ */
 export function mergeColorCountLedger(
   previousLedger: Record<string, number>,
   nextCounts: Record<string, number>,

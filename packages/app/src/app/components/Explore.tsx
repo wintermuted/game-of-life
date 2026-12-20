@@ -9,6 +9,7 @@ import { ExploreToolbar } from './explore/ExploreToolbar';
 import { ExploreResults } from './explore/ExploreResults';
 import { ExploreToast } from './explore/ExploreToast';
 
+/** Lets the user browse, filter, sort and group the pattern catalog. */
 function Explore(): React.JSX.Element {
   const { t } = useTranslation();
   const catalog = useExploreCatalog();

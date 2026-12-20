@@ -4,6 +4,10 @@ import { Sparkles, Square } from 'lucide-react';
 import { patterns } from '@game-of-life/core';
 import { encodeGridToBase64 } from '@game-of-life/util';
 
+/**
+ * Lets the user start playing with an empty board in edit mode or a random
+ * library pattern.
+ */
 function PlayStart() {
   const navigate = useNavigate();
   const { t } = useTranslation();

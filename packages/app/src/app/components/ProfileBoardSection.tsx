@@ -7,30 +7,60 @@ import { DEFAULT_PALETTE_ID, getPaletteById } from '@game-of-life/ui';
 import { PatternPreview, PatternGallerySection } from '@game-of-life/ui-patterns';
 import { encodeGridToBase64 } from '@game-of-life/util';
 
+/** A board shown in a profile gallery section. */
 export interface BoardGalleryItem {
+  /** The unique item ID, used as the React key. */
   id: string;
+  /** The board's display name. */
   title: string;
+  /** The board's grid as Base64, used in the `pattern` URL parameter. */
   hash: string;
+  /** The saved board ID. When omitted, the board is identified by `hash`. */
   boardId?: string;
+  /** The board's live cells. */
   grid: LifeGrid;
+  /** The localized time the board was saved, opened or starred. */
   updatedLabel: string;
+  /** Where the board comes from: the pattern library or the user. */
   source: 'system' | 'user';
+  /** The title of the board this one was forked from, if it is a fork. */
   forkOriginTitle?: string;
 }
 
+/** Props for {@link ProfileBoardSection}. */
 interface Props {
+  /** The section heading. */
   title: string;
+  /** The boards to show, in display order. */
   boards: BoardGalleryItem[];
+  /** The text shown when `boards` is empty. When omitted, none is shown. */
   emptyMessage?: string;
+  /**
+   * The section's element ID. `favorites` adds unstar buttons and `myBoards`
+   * adds a create-board link to the empty state, on the user's own profile.
+   */
   sectionId?: string;
+  /** The icon shown next to the heading. */
   icon?: ReactNode;
+  /** How to show the boards: as cards or as table rows. */
   sectionViewMode: 'cards' | 'table';
+  /** Whether the profile belongs to the current user. */
   isOwnProfile: boolean;
+  /** The profile owner's name, shown on boards they made. */
   viewedUserName: string;
+  /** Called when the user unstars a board, with that board. */
   handleToggleStar: (board: BoardGalleryItem) => void;
+  /** Called when the user opens a board, with its hash, ID and title. */
   handleOpenBoard: (hash: string, boardId: string | undefined, title: string) => void;
 }
 
+/**
+ * Returns the playground URL for a board.
+ *
+ * @param hash - The board's grid encoded as Base64.
+ * @param boardId - The saved board ID. Omitted from the URL when left out or
+ *   equal to `hash`.
+ */
 function getBoardHref(hash: string, boardId?: string): string {
   const params = new URLSearchParams();
   params.set('pattern', hash);
@@ -40,10 +70,12 @@ function getBoardHref(hash: string, boardId?: string): string {
   return `/play?${params.toString()}`;
 }
 
+/** Returns the number of live cells in a grid. */
 function getLiveCellCount(grid: LifeGrid): number {
   return Object.keys(grid).length;
 }
 
+/** Shows a titled section of profile boards as cards or a table. */
 export default function ProfileBoardSection({
   title,
   boards,

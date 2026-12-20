@@ -28,48 +28,91 @@ import { knownPatternMetadataByHash } from './playgroundCatalog';
 import { getDescriptiveTags } from '../../util/patternMetadata';
 import type { Dispatch, SetStateAction } from 'react';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
+/** Details about the board in the playground, from usePlaygroundMetadata. */
 export interface PlaygroundMetadata {
+  /** Catalog or fork details for the pattern, if it's a known one. */
   currentPatternMetadata: PlayPatternMetadata | undefined;
+  /** Whether the board is a built-in, read-only pattern. */
   isSystemPattern: boolean;
+  /** The `board` id in the URL, or `null` for none or an account board. */
   currentBoardId: string | null;
+  /** The browser-saved record for {@link effectivePatternHash}, if any. */
   savedBoardForCurrent: SavedBoardRecord | undefined;
+  /** The browser-saved record for {@link currentBoardId}, if any. */
   savedBoardForRoute: SavedBoardRecord | undefined;
+  /** Whether the board is an unsaved draft that isn't a system pattern. */
   isUnsavedEditableBoard: boolean;
+  /** The id of the ruleset matching the rules, or `custom`. */
   selectedRulesetId: RulesetSelectionId;
+  /** The display name of the selected ruleset. */
   activeRulesetName: string;
+  /** Saved board titles keyed by board hash. */
   savedTemplateNames: Record<string, string>;
+  /** Replaces {@link savedTemplateNames}. */
   setSavedTemplateNamesState: Dispatch<SetStateAction<Record<string, string>>>;
+  /** The local profile's name, or a "you" label if it has none. */
   storedProfileName: string;
+  /** The `pattern` hash in the URL, or the encoded current grid. */
   currentGridHash: string;
+  /** The key for saved and social data: account, fork, board or grid hash. */
   effectivePatternHash: string;
+  /** The saved board's trimmed category, or `null` if blank. */
   savedBoardCategory: string | null;
+  /** The saved board's trimmed description, or `null` if blank. */
   savedBoardDescription: string | null;
+  /** The saved board's tags, or an empty array. */
   savedBoardTags: string[];
+  /** The hash that stars and forks are counted against. */
   socialPatternHash: string;
+  /** The name of the built-in pattern the grid matches, if any. */
   presetTitle: string;
+  /** The default title for a new board, with the profile name and date. */
   unsavedBoardDefaultName: string;
+  /** The title shown in the header. */
   headerTitle: string;
+  /** The translated "Uncategorized" label. */
   uncategorizedCategory: string;
+  /** The categories offered when saving a draft. */
   draftCategoryOptions: string[];
+  /** The board's category label, or `null` for an unsaved draft. */
   patternCategoryLabel: string | null;
+  /** The author shown in the info panel. */
   infoAuthorValue: string;
+  /** The translated source label: system or user. */
   infoSourceTag: string;
+  /** Whether the local profile has starred the board. */
   isStarredByCurrentUser: boolean;
+  /** Where the board was forked from, or `null` if it isn't a fork. */
   forkOrigin: ForkOriginRecord | null;
+  /** Whether the board isn't an account board, has no board id and no title. */
   isUnsavedDraftBoard: boolean;
+  /** How many times the board has been starred. */
   patternStars: number;
+  /** How many times the board has been forked. */
   patternForks: number;
+  /** The classification of the selected ruleset. */
   activeRulesetClassification: string;
+  /** Whether the user may change the board's rules. */
   canManageGameRules: boolean;
+  /** The board's creator label, or `null` for an unsaved draft. */
   patternCreatorLabel: string | null;
+  /** A link to the creator's profile, or `null` for unknown patterns. */
   authorProfileHref: string | null;
+  /** A link to explore the board's category, or `null` with none. */
   categoryExploreHref: string | null;
+  /** A link to explore the selected ruleset. */
   rulesetExploreHref: string;
+  /** A link to the board this was forked from, or `null` if not a fork. */
   forkParentHref: string | null;
+  /** The category shown in the info panel. */
   infoCategoryValue: string;
+  /** The description shown in the info panel. */
   infoDescriptionValue: string;
+  /** The tags shown in the info panel. */
   infoTags: string[];
+  /** Returns the explore page link for an info panel tag. */
   getInfoTagExploreHref: (tag: string) => string;
+  /** The boards forked from this one. */
   forkedByRecords: {
     boardId: string;
     boardHash: string;
@@ -80,10 +123,13 @@ export interface PlaygroundMetadata {
     updatedAt: string;
     stars: number;
   }[];
+  /** Returns a play link; adds `boardId` only if it differs from `hash`. */
   getBoardHref: (hash: string, boardId?: string) => string;
+  /** The names of the users who starred the board. */
   starredByUsers: string[];
 }
 
+/** Returns details about the playground board from the URL and storage. */
 export function usePlaygroundMetadata(input: {
   board: Pick<PlaygroundBoardState, 'currentPattern' | 'rules'>;
   accountBoard?: AccountBoardSummary | null;
@@ -118,11 +164,8 @@ export function usePlaygroundMetadata(input: {
   const storedProfileName = getStoredProfileUser().name || t('playground.youUserLabel');
 
   const currentPatternHash = input.accountBoard ? null : getPatternHashFromURL();
-
   const currentGridHash = currentPatternHash || encodeGridToBase64(currentPattern);
-
   const currentBoardId = input.accountBoard ? null : getBoardIdFromURL();
-
   const activeForkRecord = currentBoardId ? getForkOrigin(currentBoardId) : null;
 
   const effectivePatternHash = input.accountBoard

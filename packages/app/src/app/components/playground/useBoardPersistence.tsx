@@ -14,7 +14,17 @@ import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { BoardSocial } from './useBoardSocial';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Board saving and naming state from {@link useBoardPersistence}. */
 export interface BoardPersistence {
+  /**
+   * Saves the board to browser storage and adds it to the recent boards.
+   *
+   * Unless `options.skipPrompt` is `true`, asks for a title with
+   * `window.prompt` when `saveAs` is `true` or the board has no saved name,
+   * and does nothing if the user cancels or enters a blank title. Other
+   * `options` set the saved title, category, description, tags and
+   * visibility. Unsaved boards are saved with their rules locked.
+   */
   saveTemplate: (
     saveAs: boolean,
     options?: {
@@ -26,31 +36,67 @@ export interface BoardPersistence {
       visibility?: 'public' | 'private';
     },
   ) => void;
+  /** Opens the board details dialog, filled from the current board. */
   openDraftSaveConfirmModal: (mode: DraftSaveModalMode) => void;
+  /** Opens the rename dialog. Does nothing for system patterns. */
   openEditNameModal: () => void;
+  /** Whether the rename or fork name dialog is open. */
   isEditNameModalOpen: boolean;
+  /** The name typed in the name dialog. */
   patternNameDraft: string;
+  /** Sets {@link BoardPersistence.patternNameDraft}. */
   setPatternNameDraft: Dispatch<SetStateAction<string>>;
+  /** Whether the name dialog renames the board or names a fork. */
   nameModalMode: NameModalMode;
+  /** Closes the name dialog without saving. */
   closeEditNameModal: () => void;
+  /**
+   * Saves the typed name: renames the board, or saves a fork with a new board
+   * id and opens it. Closes the dialog without saving if the name is blank.
+   */
   confirmEditNameModal: () => void;
+  /** Whether the board details dialog is open. */
   isDraftSaveConfirmModalOpen: boolean;
+  /** Whether the details dialog saves a new board or edits one. */
   draftSaveModalMode: DraftSaveModalMode;
+  /** The name typed in the details dialog. */
   draftSaveName: string;
+  /** Sets {@link BoardPersistence.draftSaveName}. */
   setDraftSaveName: Dispatch<SetStateAction<string>>;
+  /** The category picked in the details dialog. */
   draftSaveCategory: string;
+  /** Sets {@link BoardPersistence.draftSaveCategory}. */
   setDraftSaveCategory: Dispatch<SetStateAction<string>>;
+  /** The description typed in the details dialog. */
   draftSaveDescription: string;
+  /** Sets {@link BoardPersistence.draftSaveDescription}. */
   setDraftSaveDescription: Dispatch<SetStateAction<string>>;
+  /** The comma-separated tags typed in the details dialog. */
   draftSaveTags: string;
+  /** Sets {@link BoardPersistence.draftSaveTags}. */
   setDraftSaveTags: Dispatch<SetStateAction<string>>;
+  /** The visibility picked in the details dialog. */
   draftSaveVisibility: 'public' | 'private';
+  /** Sets {@link BoardPersistence.draftSaveVisibility}. */
   setDraftSaveVisibility: Dispatch<SetStateAction<'public' | 'private'>>;
+  /** Closes the details dialog and resets its fields. */
   closeDraftSaveConfirmModal: () => void;
+  /**
+   * Saves the board with the dialog's details and closes it. Does nothing if
+   * the name is blank or the category isn't one of the options.
+   */
   confirmDraftSave: () => void;
+  /** Opens the name dialog to fork the board, closing any popularity modal. */
   openForkNameModal: () => void;
 }
 
+/**
+ * Returns state and actions for saving, renaming and forking the playground
+ * board in browser storage.
+ *
+ * Also adds the current board to the recent boards whenever its grid, id or
+ * title changes, unless `accountBoard` is `true`.
+ */
 export function useBoardPersistence(input: {
   accountBoard?: boolean;
   board: Pick<PlaygroundBoardState, 'rules' | 'isRulesLocked' | 'setIsRulesLocked'>;

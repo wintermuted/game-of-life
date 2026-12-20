@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { identityEnabled, readSession, startIdentityFlow } from './session';
 import { IdentityContext, initialIdentityState, type IdentityState } from './useIdentity';
 
+/**
+ * Provides the hosted identity state to its children, and keeps it current by
+ * checking the session on mount, focus, visibility changes and every 30
+ * seconds. Signed-in user activity extends the session at most every 30
+ * seconds, and the expiry warning turns on in the last minute.
+ */
 export function IdentityProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [state, setState] = useState<IdentityState>(initialIdentityState);
   const request = useRef<AbortController | null>(null);

@@ -4,6 +4,10 @@ import type * as React from 'react';
 import type { BoardNotifications } from './useBoardNotifications';
 import type { BoardPresentation } from './useBoardPresentation';
 
+/**
+ * Shows the playground's notification toast and, while one is active, the
+ * floating help text for simulation settings.
+ */
 export function PlaygroundToast(props: {
   notifications: Pick<
     BoardNotifications,

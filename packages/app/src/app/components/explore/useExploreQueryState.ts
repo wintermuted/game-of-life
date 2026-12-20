@@ -11,21 +11,49 @@ import {
   type ExploreQueryValues,
 } from './exploreTypes';
 import { parseExploreQuery, serializeExploreQuery, setsMatch } from './exploreQuery';
+/** The Explore query values and a setter for each. */
 export interface ExploreQueryState extends ExploreQueryValues {
+  /** Sets the search text. */
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
+  /** Sets the selected categories. */
   setSelectedCategories: React.Dispatch<React.SetStateAction<Set<string>>>;
+  /** Sets the source filter. */
   setSelectedSource: React.Dispatch<React.SetStateAction<Source>>;
+  /** Sets the selected author keys. */
   setSelectedAuthors: React.Dispatch<React.SetStateAction<Set<string>>>;
+  /** Sets the selected ruleset ids. */
   setSelectedRulesets: React.Dispatch<React.SetStateAction<Set<string>>>;
+  /** Sets the selected tags. */
   setSelectedTags: React.Dispatch<React.SetStateAction<Set<string>>>;
+  /** Sets whether only favorites are shown. */
   setFavoritesOnly: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Sets whether only forked patterns are shown. */
   setForkedOnly: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Sets the sort field. */
   setSortField: React.Dispatch<React.SetStateAction<SortField>>;
+  /** Sets the sort direction. */
   setSortDirection: React.Dispatch<React.SetStateAction<SortDirection>>;
+  /** Sets the grouping. */
   setGroupMode: React.Dispatch<React.SetStateAction<GroupMode>>;
+  /** Sets whether results show as cards or a table. */
   setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
 }
 
+/**
+ * Returns the Explore filter, sort, grouping and view state, kept in sync with
+ * the URL query string.
+ *
+ * Reads the state from the URL whenever it changes, and replaces the current
+ * history entry when the state changes.
+ *
+ * @param options - The values each multi-select filter accepts from the URL.
+ * @returns The state and setters, plus:
+ * - `handleTableSort`: sorts by a field ascending, or flips the direction if it
+ *   is already the sort field.
+ * - `handleTableSortDirection`: the same, but a new field starts descending.
+ * - `clearFilters`: clears every filter, and also resets sort and grouping
+ *   when passed `true`.
+ */
 export function useExploreQueryState(options: QueryOptions): ExploreQueryState & {
   handleTableSort: (field: SortField) => void;
   handleTableSortDirection: (field: SortField) => void;

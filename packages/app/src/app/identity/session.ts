@@ -1,18 +1,38 @@
+/** The idle timeout of a signed-in session. */
 export interface IdleSession {
+  /** When the session expires, in server epoch milliseconds. */
   expiresAt: number;
+  /** The server's clock when it answered, in epoch milliseconds. */
   serverNow: number;
+  /** Whether the session expires within a minute. */
   warning: boolean;
 }
+/** The hosted identity session, as reported by the session API. */
 export interface IdentitySession {
+  /** Whether a user is signed in. */
   authenticated: boolean;
+  /** The app the session belongs to. */
   app: string;
+  /** The CSRF token to send with writes. */
   csrf: string;
+  /** The signed-in user's id. Unset when signed out. */
   userId?: string;
+  /** The signed-in user's display name. Unset when signed out or blank. */
   username?: string;
+  /** Whether the account can be deleted. Unset means it can't. */
   deletionAvailable?: boolean;
+  /**
+   * The idle timeout. Unset when signed out or when the server didn't send a
+   * valid one.
+   */
   idle?: IdleSession;
 }
 
+/**
+ * Whether hosted sign-in is on: in development with `VITE_LOCAL_IDENTITY=1`,
+ * or in a `hosted-development` production build served from `/` with
+ * `VITE_HOSTED_IDENTITY=1`.
+ */
 export const identityEnabled =
   (import.meta.env.DEV && import.meta.env.VITE_LOCAL_IDENTITY === '1') ||
   (import.meta.env.PROD &&
@@ -21,6 +41,11 @@ export const identityEnabled =
     import.meta.env.VITE_HOSTED_IDENTITY === '1' &&
     import.meta.env.VITE_LOCAL_IDENTITY === undefined);
 
+/**
+ * Returns whether a value is a valid idle timeout: it expires in the future,
+ * within 901 seconds, and `warning` is set exactly when it expires within a
+ * minute.
+ */
 function validIdle(value: unknown): value is IdleSession {
   return (
     Boolean(value) &&
@@ -40,6 +65,19 @@ function validIdle(value: unknown): value is IdleSession {
   );
 }
 
+/**
+ * Fetches the current identity session from the server. Times out after 10
+ * seconds.
+ *
+ * @param signal - Aborts the request. Defaults to only the timeout.
+ * @param lifecycle - The session lifecycle call to make instead of a plain
+ * read: `read` reads the session with its idle timeout, and `activity` or
+ * `continue` extends the session, which needs the current CSRF token.
+ * Defaults to a plain read.
+ * @returns The validated session.
+ * @throws `Error` if the service is unavailable, the response is malformed, or
+ * a lifecycle call for a signed-in user returns no valid idle timeout.
+ */
 export async function readSession(
   signal?: AbortSignal,
   lifecycle?: { intent: 'read' } | { intent: 'activity' | 'continue'; csrf: string },
@@ -100,6 +138,14 @@ export async function readSession(
   };
 }
 
+/**
+ * Starts signing in or out by posting to the identity server, then sends the
+ * browser to the redirect it returns. Times out after 10 seconds.
+ *
+ * @throws `Error` if signing out with no session, the identity service is
+ * unavailable, or the redirect URL is missing, not http(s), or has
+ * credentials.
+ */
 export async function startIdentityFlow(action: 'login' | 'logout'): Promise<void> {
   // Refresh the browser-bound CSRF and authoritative session immediately before mutation.
   const session = await readSession();

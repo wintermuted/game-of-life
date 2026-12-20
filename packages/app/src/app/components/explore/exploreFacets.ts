@@ -2,14 +2,28 @@ import { getPatternAuthorKey, getPatternRulesetId } from './exploreCatalog';
 import { patternMatchesFilters, type FacetKey, type FilterContext } from './exploreFiltering';
 import type { ExplorePattern } from './exploreTypes';
 
+/** The options of one Explore filter facet and how many patterns match each. */
 export interface ExploreFacet {
+  /**
+   * The number of matching patterns for each option, plus `all` for the total,
+   * ignoring this facet's own selection.
+   */
   counts: Record<string, number>;
+  /** The option values, most patterns first, then by label. */
   options: string[];
+  /** The options with no matching patterns that aren't selected. */
   disabledOptions: string[];
+  /** Whether any option has matching patterns. */
   hasAvailable: boolean;
 }
+/** The facet for each Explore filter. */
 export type ExploreFacets = Record<FacetKey, ExploreFacet>;
 
+/**
+ * Counts the patterns that match the other filters for each option of a facet.
+ *
+ * @returns The count for each option, plus `all` for the total.
+ */
 export function getFacetCounts(
   patterns: ExplorePattern[],
   context: FilterContext,
@@ -31,6 +45,15 @@ export function getFacetCounts(
   return counts;
 }
 
+/**
+ * Builds a facet from its option values, sorted by count (highest first) and
+ * then by label.
+ *
+ * @param values - The option values.
+ * @param counts - The number of matching patterns for each value.
+ * @param selected - The selected values, which are never disabled.
+ * @param getLabel - Returns the display label for a value.
+ */
 export function buildFacet(
   values: string[],
   counts: Record<string, number>,
@@ -49,6 +72,7 @@ export function buildFacet(
   };
 }
 
+/** Returns the category, author, ruleset and tag facets for the patterns. */
 export function getExploreFacets(
   patterns: ExplorePattern[],
   context: FilterContext,

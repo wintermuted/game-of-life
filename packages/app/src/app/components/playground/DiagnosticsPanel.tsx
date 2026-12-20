@@ -12,6 +12,10 @@ import type { StampEditing } from './useStampEditing';
 import type { BoardPresentation } from './useBoardPresentation';
 import type { BoardDiagnostics } from './useBoardDiagnostics';
 
+/**
+ * Shows the playground sidebar tabs: board statistics and cell data on the
+ * State tab, and pattern text input on the Patterns tab.
+ */
 export function DiagnosticsPanel(props: {
   board: Pick<PlaygroundBoardState, 'generation' | 'stats'>;
   playback: Pick<SimulationPlayback, 'isGameRunning'>;

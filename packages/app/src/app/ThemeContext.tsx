@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { ThemeModeProvider, ThemeMode } from '@game-of-life/ui';
 
+/** Props for {@link ThemeProviderWrapper}. */
 interface ThemeProviderWrapperProps {
+  /** The content that uses the theme mode. */
   children: React.ReactNode;
 }
 
+/**
+ * Provides the light or dark theme mode, saved in local storage under
+ * `themeMode` and applied as the root element's `data-theme` attribute.
+ * Defaults to light.
+ */
 export function ThemeProviderWrapper({ children }: ThemeProviderWrapperProps): React.ReactElement {
   const [mode, setMode] = useState<ThemeMode>(() => {
     const savedMode = localStorage.getItem('themeMode');

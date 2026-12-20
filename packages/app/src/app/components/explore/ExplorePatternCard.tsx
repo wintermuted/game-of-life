@@ -6,6 +6,10 @@ import { SourceBadge, PatternBadges } from './ExplorePatternBadges';
 import type { ExplorePattern } from './exploreTypes';
 import type { PatternViewProps } from './exploreViewTypes';
 
+/**
+ * Shows an Explore pattern as a card with a preview, badges and counts, and
+ * lets the user open, fork or favorite it.
+ */
 export function ExplorePatternCard({
   pattern,
   favoriteHashes,

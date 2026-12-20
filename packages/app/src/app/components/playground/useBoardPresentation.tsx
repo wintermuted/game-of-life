@@ -4,28 +4,58 @@ import { useTranslation } from 'react-i18next';
 import type { Dispatch, SetStateAction } from 'react';
 import type * as React from 'react';
 import type { BoardNotifications } from './useBoardNotifications';
+/** Display state and handlers from {@link useBoardPresentation}. */
 export interface BoardPresentation {
+  /** The color new cells are drawn with. */
   activeDrawColor: string;
+  /** Whether the grid previews the cells about to be born or die. */
   isBirthDeathPreviewEnabled: boolean;
+  /** Sets {@link BoardPresentation.isBirthDeathPreviewEnabled}. */
   setIsBirthDeathPreviewEnabled: Dispatch<SetStateAction<boolean>>;
+  /** Shows help text next to the hovered settings icon. */
   showSettingsPopover: (event: React.MouseEvent<HTMLSpanElement>, text: string) => void;
+  /** Hides the settings help text. */
   hideSettingsPopover: () => void;
+  /** Whether the board fills the window. */
   isBoardMaximized: boolean;
+  /** The id of the color palette in use. */
   selectedPaletteId: string;
+  /** The color palette in use. */
   selectedPalette: ColorPalette;
+  /** Called when the user picks a palette. Resets the draw color to it. */
   handlePaletteChange: (paletteId: string) => void;
+  /** Called when the user picks a draw color. */
   handleDrawColorChange: (color: string) => void;
+  /** Called when the user commits a custom color; shows a notification. */
   handleCustomColorCommitted: (color: string) => void;
+  /** Called when the pointer moves over the board, to show hidden controls. */
   handleBoardMouseMove: () => void;
+  /** Copies the page URL to the clipboard and reports the result. */
   copyCurrentURL: () => void;
+  /** Switches the board between maximized and normal size. */
   toggleBoardMaximized: () => void;
+  /** The sidebar tab that is showing. */
   activeSidebarTab: 'patterns' | 'diagnostics';
+  /** Sets {@link BoardPresentation.activeSidebarTab}. */
   setActiveSidebarTab: Dispatch<SetStateAction<'patterns' | 'diagnostics'>>;
+  /** Whether cell data was copied in the last 1.5 seconds. */
   cellDataCopied: boolean;
+  /** Copies the grid JSON to the clipboard. */
   copyCellData: (gridJSON: string) => void;
+  /**
+   * The settings help text and its viewport position in pixels, or `null`
+   * when hidden.
+   */
   settingsHoverPopover: { text: string; left: number; top: number } | null;
 }
 
+/**
+ * Returns the playground's display state: palette, draw color, sidebar tab,
+ * maximized board and settings help text.
+ *
+ * While the board is maximized, adds the `gol-board-maximized` class to
+ * `document.body`.
+ */
 export function useBoardPresentation(input: {
   notifications: Pick<BoardNotifications, 'notify'>;
 }): BoardPresentation {

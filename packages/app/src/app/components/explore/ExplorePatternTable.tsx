@@ -9,12 +9,24 @@ import { SourceBadge } from './ExplorePatternBadges';
 import { ExploreSortHeader } from './ExploreSortHeader';
 import type { ExplorePattern, GroupMode, SortField, SortDirection } from './exploreTypes';
 import type { PatternViewProps } from './exploreViewTypes';
+/** Props for the sortable columns of {@link ExplorePatternTable}. */
 export interface TableSortProps {
+  /** The field the table is sorted by. */
   sortField: SortField;
+  /** The sort direction. */
   sortDirection: SortDirection;
+  /** Called when the user clicks a column's label, with the column's field. */
   handleTableSort: (field: SortField) => void;
+  /**
+   * Called when the user clicks a column's direction button, with the
+   * column's field.
+   */
   handleTableSortDirection: (field: SortField) => void;
 }
+/**
+ * Shows Explore patterns as a sortable table, and lets the user open, fork or
+ * favorite a pattern or filter by its source, category, ruleset or tags.
+ */
 export function ExplorePatternTable({
   patterns: categoryPatterns,
   favoriteHashes,

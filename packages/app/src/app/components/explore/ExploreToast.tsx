@@ -2,6 +2,10 @@ import { Link } from 'react-router-dom';
 import { Toast } from '@wintermuted/ui-react';
 import { useTranslation } from 'react-i18next';
 import type { ExploreActions } from './useExploreActions';
+/**
+ * Shows the Explore action toast, with a link to the profile favorites after
+ * the user favorites a pattern.
+ */
 export function ExploreToast({
   toastOpen,
   toastMessage,

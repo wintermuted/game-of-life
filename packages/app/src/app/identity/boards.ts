@@ -10,6 +10,21 @@ import {
 } from '@game-of-life/api';
 import { readSession, identityEnabled } from './session';
 
+/**
+ * Sends a board request for the signed-in account, checking the session
+ * before and after so a result for another account is never returned.
+ *
+ * @param owner - The user id the boards belong to.
+ * @param signal - Aborts the requests.
+ * @param path - The board API path.
+ * @param mutation - The write to send. Defaults to a read.
+ * @param csrf - The CSRF token the caller last saw. When given, the request
+ * fails if the session's token has changed since.
+ * @returns The parsed response body, not yet validated.
+ * @throws `AccountBoardError` `disabled` if hosted identity is off,
+ * `session_ended` if no one is signed in, or `session_changed` if the
+ * session's user or CSRF token doesn't match or changes during the request.
+ */
 async function request(
   owner: string,
   signal: AbortSignal,
@@ -29,6 +44,12 @@ async function request(
     throw new AccountBoardError('session_changed');
   return result;
 }
+/**
+ * Lists the boards saved to the signed-in account.
+ *
+ * @throws `AccountBoardError` `unavailable` if the response is malformed, and
+ * disabled, session_ended or session_changed if the session checks fail.
+ */
 export async function listAccountBoards(
   owner: string,
   signal: AbortSignal,
@@ -39,6 +60,12 @@ export async function listAccountBoards(
     throw new AccountBoardError('unavailable');
   return result;
 }
+/**
+ * Loads one board saved to the signed-in account.
+ *
+ * @throws `AccountBoardError` `unavailable` if the response is malformed, and
+ * disabled, session_ended or session_changed if the session checks fail.
+ */
 export async function loadAccountBoard(
   owner: string,
   id: string,
@@ -55,6 +82,20 @@ export async function loadAccountBoard(
   if (!isAccountBoardRecord(result)) throw new AccountBoardError('unavailable');
   return result;
 }
+/**
+ * Saves a board to the signed-in account, creating a new board or replacing
+ * an existing one.
+ *
+ * @param owner - The user id the board belongs to.
+ * @param snapshot - The board to save.
+ * @param signal - Aborts the requests.
+ * @param target - The saved board to replace, at the revision the caller last
+ * saw. Defaults to creating a new board.
+ * @param csrf - The CSRF token the caller last saw. Defaults to not checking.
+ * @returns The saved board record.
+ * @throws `AccountBoardError` `unavailable` if the response is malformed, and
+ * disabled, session_ended or session_changed if the session checks fail.
+ */
 export async function saveAccountBoard(
   owner: string,
   snapshot: AccountBoardSnapshot,
@@ -77,6 +118,13 @@ export async function saveAccountBoard(
   return result;
 }
 
+/**
+ * Deletes a board saved to the signed-in account, at the revision the caller
+ * last saw.
+ *
+ * @throws `AccountBoardError` `unavailable` if the server doesn't confirm the
+ * deletion, and the session errors described for the shared request checks.
+ */
 export async function deleteAccountBoard(
   owner: string,
   target: AccountBoardSummary,
@@ -94,6 +142,19 @@ export async function deleteAccountBoard(
     throw new AccountBoardError('unavailable');
 }
 
+/**
+ * Imports a board from this browser into the signed-in account.
+ *
+ * @param owner - The user id the board belongs to.
+ * @param snapshot - The board to import.
+ * @param importKey - A key that identifies the local board, so importing it
+ * again doesn't create a duplicate.
+ * @param signal - Aborts the requests.
+ * @param csrf - The CSRF token the caller last saw.
+ * @returns The imported board record.
+ * @throws `AccountBoardError` `unavailable` if the response is malformed, and
+ * disabled, session_ended or session_changed if the session checks fail.
+ */
 export async function importAccountBoard(
   owner: string,
   snapshot: AccountBoardSnapshot,

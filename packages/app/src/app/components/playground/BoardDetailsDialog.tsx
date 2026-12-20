@@ -4,6 +4,10 @@ import { BoardDetailsForm } from '@game-of-life/ui-patterns';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
 import type { BoardPersistence } from './useBoardPersistence';
 
+/**
+ * Shows a modal form for editing a board's name, category, description, tags
+ * and visibility before saving it. Renders nothing while the modal is closed.
+ */
 export function BoardDetailsDialog({
   metadata,
   persistence,

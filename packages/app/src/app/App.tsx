@@ -19,21 +19,38 @@ import { LanguageSwitcher, useThemeMode } from '@game-of-life/ui';
 import { useTranslation } from 'react-i18next';
 import './styles/App.css';
 
+/** Where the play page is: editing the board or running the simulation. */
 type PlayMode = 'edit' | 'play';
+/**
+ * Where a keyboard shortcut works.
+ *
+ * - `play-edit`: the play page while editing.
+ * - `play-run`: the play page while running.
+ */
 type ShortcutContext = 'play-edit' | 'play-run';
 
+/** A keyboard shortcut listed in the shortcuts dialog. */
 interface ShortcutDefinition {
+  /** The keys to press, as shown to the user. */
   keyCombo: string;
+  /** What the shortcut does. */
   description: string;
+  /** The on-screen control it matches. Not shown when unset. */
   controlLabel?: string;
+  /** Where the shortcut works. */
   contexts: ShortcutContext[];
 }
 
+/** Returns the play mode from a URL query string's `mode` parameter. */
 function getPlayModeFromSearch(search: string): PlayMode {
   const params = new URLSearchParams(search);
   return params.get('mode') === 'edit' ? 'edit' : 'play';
 }
 
+/**
+ * Shows the app shell: the header navigation, session notice, routed pages,
+ * footer with language and theme controls, and the keyboard shortcuts dialog.
+ */
 function App(): React.JSX.Element {
   const { mode, toggleTheme } = useThemeMode();
   const { t } = useTranslation();
@@ -428,6 +445,7 @@ function App(): React.JSX.Element {
   );
 }
 
+/** Shows the app shell inside the hosted identity provider. */
 export default function IdentityApp(): React.JSX.Element {
   return (
     <IdentityProvider>

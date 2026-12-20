@@ -3,6 +3,12 @@ import { useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useIdentity } from './useIdentity';
 
+/**
+ * Shows a session notice when the session is about to expire, the session
+ * service is unavailable, or the user was signed out, and lets the user stay
+ * signed in or check the session again. Shows nothing while sign-in or
+ * sign-out is in progress, and only the expiry warning on account pages.
+ */
 export function SessionNotice(): React.JSX.Element | null {
   const { t } = useTranslation();
   const { status, warning, pending, staySignedIn, continuing, refresh } = useIdentity();
