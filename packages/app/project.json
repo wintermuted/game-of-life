@@ -41,6 +41,14 @@
         "command": "npm run lint",
         "cwd": "packages/app"
       }
+    },
+    "a11y": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run a11y",
+        "cwd": "packages/app"
+      },
+      "dependsOn": ["build"]
     }
   },
   "tags": ["type:app", "scope:app"]

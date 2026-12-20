@@ -22,15 +22,20 @@ Storybook is a host, not another implementation or UI umbrella.
 
 Add typed `Meta` with `satisfies Meta<typeof Component>` and `StoryObj<typeof meta>`,
 provide representative args, and describe meaningful states. Controlled components
-use `useArgs` so interactions update Controls. Global `autodocs` creates API docs;
-`play` functions demonstrate interaction assertions using `storybook/test`.
-Assertions run when stories open; CI validates the static build, not browser
-interaction tests.
+wrap their render function in `withLiveArgs` (`src/withLiveArgs.tsx`) so interactions
+update Controls and also re-render when Vitest runs the story, where Storybook's
+`useArgs` has no effect. Global `autodocs` creates API docs; `play` functions
+demonstrate interaction assertions using `storybook/test`.
 
-The Accessibility panel runs automated checks for the selected story. Treat results
-as evidence, not a replacement for keyboard/screen-reader checks, especially for
-canvas components. Product layout CSS remains app-owned and is loaded, not copied,
-by the preview.
+`npx nx run @game-of-life/storybook:a11y` renders every story in headless Chromium
+through `@storybook/addon-vitest`. A render error, a failing `play` function or,
+because the preview sets `a11y.test: 'error'`, any axe violation fails the run.
+CI runs it in the Accessibility job; see [Accessibility](accessibility.md).
+
+The Accessibility panel shows the same automated checks for the selected story.
+Treat results as evidence, not a replacement for keyboard/screen-reader checks,
+especially for canvas components. Product layout CSS remains app-owned and is
+loaded, not copied, by the preview.
 
 ## Extracted components
 

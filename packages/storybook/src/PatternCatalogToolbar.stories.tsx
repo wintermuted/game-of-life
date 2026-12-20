@@ -1,8 +1,8 @@
-import { PatternCatalogToolbar, type PatternCatalogToolbarProps } from '@game-of-life/ui-patterns';
+import { PatternCatalogToolbar } from '@game-of-life/ui-patterns';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { ReactElement } from 'react';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Compositions/Patterns/PatternCatalogToolbar',
@@ -29,8 +29,7 @@ const meta = {
     onSortFieldChange: fn(),
     onSortDirectionChange: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<PatternCatalogToolbarProps>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <PatternCatalogToolbar
         {...args}
@@ -60,7 +59,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof PatternCatalogToolbar>;
 export default meta;
 type Story = StoryObj<typeof meta>;

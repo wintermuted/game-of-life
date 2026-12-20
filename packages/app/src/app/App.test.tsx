@@ -40,8 +40,8 @@ describe('App Dark Mode Toggle', () => {
         </ThemeProviderWrapper>
       </MemoryRouter>,
     );
-    const toggleButton = screen.getByLabelText(/toggle dark mode/i);
-    expect(toggleButton).toBeInTheDocument();
+    const toggleButton = screen.getByTitle(/toggle dark mode/i);
+    expect(toggleButton).toHaveAccessibleName('Dark');
   });
 
   it('toggles between light and dark mode when button is clicked', () => {
@@ -52,7 +52,7 @@ describe('App Dark Mode Toggle', () => {
         </ThemeProviderWrapper>
       </MemoryRouter>,
     );
-    const toggleButton = screen.getByLabelText(/toggle dark mode/i);
+    const toggleButton = screen.getByTitle(/toggle dark mode/i);
 
     // Initial state should show dark mode icon (Brightness4Icon) in light mode
     // After clicking, should show light mode icon (Brightness7Icon) in dark mode
@@ -73,7 +73,7 @@ describe('App Dark Mode Toggle', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByLabelText(/home/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /game of life/i })).toHaveAttribute('href', '/');
     expect(screen.getByLabelText(/play/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/about/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/view source/i)).toBeInTheDocument();

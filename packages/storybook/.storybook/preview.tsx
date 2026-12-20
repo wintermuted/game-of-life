@@ -52,6 +52,7 @@ const preview: Preview = {
     },
   ],
   parameters: {
+    a11y: { test: 'error' },
     layout: 'padded',
     backgrounds: { disable: true },
     controls: { expanded: true },

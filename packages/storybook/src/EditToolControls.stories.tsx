@@ -2,9 +2,9 @@ import { EditToolControls } from '@game-of-life/ui-controls';
 import { useThemeMode } from '@game-of-life/ui';
 import { rotateGridAroundBoundsCenter, rotateStampRotationClockwise } from '@game-of-life/util';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { fn } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Controls/EditToolControls',
@@ -28,8 +28,7 @@ const meta = {
     onStampPatternSelect: fn(),
     onRotateStamp: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof EditToolControls>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     const { mode } = useThemeMode();
     return (
       <div className="grid-stage storybook-grid" data-theme-mode={mode}>
@@ -82,7 +81,7 @@ const meta = {
         </div>
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof EditToolControls>;
 export default meta;
 type Story = StoryObj<typeof meta>;

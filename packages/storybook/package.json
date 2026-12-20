@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "storybook dev --port 6006 --host 127.0.0.1 --no-open --disable-telemetry",
     "build": "tsc --noEmit && storybook build --output-dir build --disable-telemetry",
-    "lint": "oxlint --config ../../.oxlintrc.json --max-warnings 0 ."
+    "lint": "oxlint --config ../../.oxlintrc.json --max-warnings 0 .",
+    "a11y": "vitest run"
   },
   "dependencies": {
     "@game-of-life/app": "*",
@@ -26,7 +27,11 @@
   "devDependencies": {
     "@storybook/addon-a11y": "10.6.7",
     "@storybook/addon-docs": "10.6.7",
+    "@storybook/addon-vitest": "10.6.7",
     "@storybook/react-vite": "10.6.7",
-    "storybook": "10.6.7"
+    "@vitest/browser-playwright": "5.1.0",
+    "playwright": "1.58.2",
+    "storybook": "10.6.7",
+    "vitest": "5.1.0"
   }
 }

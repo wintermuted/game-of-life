@@ -1,8 +1,8 @@
 import { COLOR_PALETTES, ColorPaletteSelector, DEFAULT_PALETTE_ID } from '@game-of-life/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { fn } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Primitives/ColorPaletteSelector',
@@ -18,8 +18,7 @@ const meta = {
       options: COLOR_PALETTES.map((palette) => palette.id),
     },
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof ColorPaletteSelector>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <ColorPaletteSelector
         {...args}
@@ -29,7 +28,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof ColorPaletteSelector>;
 
 export default meta;

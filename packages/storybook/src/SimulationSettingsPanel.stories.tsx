@@ -1,11 +1,8 @@
-import {
-  SimulationSettingsPanel,
-  type SimulationSettingsPanelProps,
-} from '@game-of-life/ui-controls';
+import { SimulationSettingsPanel } from '@game-of-life/ui-controls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { ReactElement } from 'react';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Compositions/Controls/SimulationSettingsPanel',
@@ -26,8 +23,7 @@ const meta = {
     onShowHelp: fn(),
     onHideHelp: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<SimulationSettingsPanelProps>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <div className="diagnostics-panel play-info-panel">
         <SimulationSettingsPanel
@@ -43,7 +39,7 @@ const meta = {
         />
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof SimulationSettingsPanel>;
 export default meta;
 type Story = StoryObj<typeof meta>;

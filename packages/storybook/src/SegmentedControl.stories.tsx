@@ -1,8 +1,8 @@
 import { SegmentedControl } from '@game-of-life/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Primitives/SegmentedControl',
@@ -17,8 +17,7 @@ const meta = {
     selectedValue: 'pencil',
     onChange: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof SegmentedControl>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <SegmentedControl
         {...args}
@@ -28,7 +27,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof SegmentedControl>;
 
 export default meta;

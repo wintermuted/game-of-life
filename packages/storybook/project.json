@@ -26,6 +26,13 @@
         "command": "npm run lint",
         "cwd": "packages/storybook"
       }
+    },
+    "a11y": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run a11y",
+        "cwd": "packages/storybook"
+      }
     }
   },
   "tags": ["type:app", "scope:storybook"]

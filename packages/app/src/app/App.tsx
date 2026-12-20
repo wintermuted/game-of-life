@@ -12,6 +12,7 @@ import PlayStart from './components/PlayStart';
 import Account from './components/Account';
 import MyBoards from './components/MyBoards';
 import AccountMenu from './components/AccountMenu';
+import { ModalDialog } from './components/ModalDialog';
 import { IdentityProvider } from './identity/IdentityContext';
 import { useIdentity } from './identity/useIdentity';
 import { SessionNotice } from './identity/SessionNotice';
@@ -165,7 +166,7 @@ function App(): React.JSX.Element {
     <div className="app-layout">
       <header className="docs-topbar">
         <div className="docs-topbar-inner">
-          <Link className="docs-topbar-brand" to="/" aria-label={t('nav.home')}>
+          <Link className="docs-topbar-brand" to="/">
             <img
               src={`${import.meta.env.BASE_URL}gol-mark.svg`}
               alt=""
@@ -302,12 +303,11 @@ function App(): React.JSX.Element {
               <button
                 className="docs-topbar-toggle"
                 onClick={toggleTheme}
-                aria-label={t('nav.toggleDarkMode')}
                 title={t('nav.toggleDarkMode')}
                 type="button"
               >
                 {mode === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-                <span>{mode === 'dark' ? 'Light' : 'Dark'}</span>
+                <span>{mode === 'dark' ? t('nav.lightTheme') : t('nav.darkTheme')}</span>
               </button>
             </span>
           </nav>
@@ -315,32 +315,74 @@ function App(): React.JSX.Element {
       </footer>
 
       {isShortcutsModalOpen && (
-        <div className="wm-modal-overlay" onClick={closeShortcutsModal}>
+        <ModalDialog
+          className="shortcuts-modal"
+          labelledBy="keyboard-shortcuts-title"
+          onClose={closeShortcutsModal}
+        >
+          <div className="wm-modal-header">
+            <h3 id="keyboard-shortcuts-title" className="wm-modal-title">
+              {t('footer.shortcuts.title')}
+            </h3>
+          </div>
           <div
-            className="wm-modal-panel shortcuts-modal"
-            role="dialog"
-            aria-modal="true"
+            className="wm-modal-body shortcuts-modal-body"
+            role="region"
             aria-labelledby="keyboard-shortcuts-title"
-            onClick={(event) => event.stopPropagation()}
+            // The shortcut list scrolls but holds no controls, so keyboard users focus it to scroll.
+            tabIndex={0}
           >
-            <div className="wm-modal-header">
-              <h3 id="keyboard-shortcuts-title" className="wm-modal-title">
-                {t('footer.shortcuts.title')}
-              </h3>
-            </div>
-            <div className="wm-modal-body shortcuts-modal-body">
-              <p className="shortcuts-context-line">
-                {t('footer.shortcuts.currentContext', { context: currentContextLabel })}
-              </p>
-              <p className="shortcuts-hint">{t('footer.shortcuts.focusHint')}</p>
+            <p className="shortcuts-context-line">
+              {t('footer.shortcuts.currentContext', { context: currentContextLabel })}
+            </p>
+            <p className="shortcuts-hint">{t('footer.shortcuts.focusHint')}</p>
 
-              <section className="shortcuts-section">
-                <h4 className="shortcuts-section-title">{t('footer.shortcuts.availableNow')}</h4>
-                {availableNow.length > 0 ? (
+            <section className="shortcuts-section">
+              <h4 className="shortcuts-section-title">{t('footer.shortcuts.availableNow')}</h4>
+              {availableNow.length > 0 ? (
+                <ul className="shortcuts-list">
+                  {availableNow.map((shortcut) => (
+                    <li
+                      key={`available-${shortcut.keyCombo}-${shortcut.description}`}
+                      className="shortcuts-list-item"
+                    >
+                      <kbd>{shortcut.keyCombo}</kbd>
+                      <span className="shortcuts-item-copy">
+                        <span>{shortcut.description}</span>
+                        {shortcut.controlLabel ? (
+                          <span className="shortcuts-item-control">
+                            {t('footer.shortcuts.controlPrefix', {
+                              control: shortcut.controlLabel,
+                            })}
+                          </span>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="shortcuts-empty">{t('footer.shortcuts.noShortcutsHere')}</p>
+              )}
+            </section>
+
+            <section className="shortcuts-section">
+              <h4 className="shortcuts-section-title">{t('footer.shortcuts.allShortcuts')}</h4>
+              <div className="shortcuts-context-grid">
+                <article
+                  className={`shortcuts-context-card${activeShortcutContext === 'play-edit' ? ' is-current' : ''}`}
+                >
+                  <header className="shortcuts-context-card-header">
+                    <span>{t('footer.shortcuts.contextPlayEdit')}</span>
+                    {activeShortcutContext === 'play-edit' ? (
+                      <span className="shortcuts-current-badge">
+                        {t('footer.shortcuts.currentBadge')}
+                      </span>
+                    ) : null}
+                  </header>
                   <ul className="shortcuts-list">
-                    {availableNow.map((shortcut) => (
+                    {playEditShortcuts.map((shortcut) => (
                       <li
-                        key={`available-${shortcut.keyCombo}-${shortcut.description}`}
+                        key={`edit-${shortcut.keyCombo}-${shortcut.description}`}
                         className="shortcuts-list-item"
                       >
                         <kbd>{shortcut.keyCombo}</kbd>
@@ -357,89 +399,49 @@ function App(): React.JSX.Element {
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="shortcuts-empty">{t('footer.shortcuts.noShortcutsHere')}</p>
-                )}
-              </section>
+                </article>
 
-              <section className="shortcuts-section">
-                <h4 className="shortcuts-section-title">{t('footer.shortcuts.allShortcuts')}</h4>
-                <div className="shortcuts-context-grid">
-                  <article
-                    className={`shortcuts-context-card${activeShortcutContext === 'play-edit' ? ' is-current' : ''}`}
-                  >
-                    <header className="shortcuts-context-card-header">
-                      <span>{t('footer.shortcuts.contextPlayEdit')}</span>
-                      {activeShortcutContext === 'play-edit' ? (
-                        <span className="shortcuts-current-badge">
-                          {t('footer.shortcuts.currentBadge')}
+                <article
+                  className={`shortcuts-context-card${activeShortcutContext === 'play-run' ? ' is-current' : ''}`}
+                >
+                  <header className="shortcuts-context-card-header">
+                    <span>{t('footer.shortcuts.contextPlayRun')}</span>
+                    {activeShortcutContext === 'play-run' ? (
+                      <span className="shortcuts-current-badge">
+                        {t('footer.shortcuts.currentBadge')}
+                      </span>
+                    ) : null}
+                  </header>
+                  <ul className="shortcuts-list">
+                    {playRunShortcuts.map((shortcut) => (
+                      <li
+                        key={`play-${shortcut.keyCombo}-${shortcut.description}`}
+                        className="shortcuts-list-item"
+                      >
+                        <kbd>{shortcut.keyCombo}</kbd>
+                        <span className="shortcuts-item-copy">
+                          <span>{shortcut.description}</span>
+                          {shortcut.controlLabel ? (
+                            <span className="shortcuts-item-control">
+                              {t('footer.shortcuts.controlPrefix', {
+                                control: shortcut.controlLabel,
+                              })}
+                            </span>
+                          ) : null}
                         </span>
-                      ) : null}
-                    </header>
-                    <ul className="shortcuts-list">
-                      {playEditShortcuts.map((shortcut) => (
-                        <li
-                          key={`edit-${shortcut.keyCombo}-${shortcut.description}`}
-                          className="shortcuts-list-item"
-                        >
-                          <kbd>{shortcut.keyCombo}</kbd>
-                          <span className="shortcuts-item-copy">
-                            <span>{shortcut.description}</span>
-                            {shortcut.controlLabel ? (
-                              <span className="shortcuts-item-control">
-                                {t('footer.shortcuts.controlPrefix', {
-                                  control: shortcut.controlLabel,
-                                })}
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-
-                  <article
-                    className={`shortcuts-context-card${activeShortcutContext === 'play-run' ? ' is-current' : ''}`}
-                  >
-                    <header className="shortcuts-context-card-header">
-                      <span>{t('footer.shortcuts.contextPlayRun')}</span>
-                      {activeShortcutContext === 'play-run' ? (
-                        <span className="shortcuts-current-badge">
-                          {t('footer.shortcuts.currentBadge')}
-                        </span>
-                      ) : null}
-                    </header>
-                    <ul className="shortcuts-list">
-                      {playRunShortcuts.map((shortcut) => (
-                        <li
-                          key={`play-${shortcut.keyCombo}-${shortcut.description}`}
-                          className="shortcuts-list-item"
-                        >
-                          <kbd>{shortcut.keyCombo}</kbd>
-                          <span className="shortcuts-item-copy">
-                            <span>{shortcut.description}</span>
-                            {shortcut.controlLabel ? (
-                              <span className="shortcuts-item-control">
-                                {t('footer.shortcuts.controlPrefix', {
-                                  control: shortcut.controlLabel,
-                                })}
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                </div>
-              </section>
-            </div>
-            <div className="wm-modal-footer">
-              <button className="btn btn-primary" type="button" onClick={closeShortcutsModal}>
-                {t('dialogs.close')}
-              </button>
-            </div>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </div>
+            </section>
           </div>
-        </div>
+          <div className="wm-modal-footer">
+            <button className="btn btn-primary" type="button" onClick={closeShortcutsModal}>
+              {t('dialogs.close')}
+            </button>
+          </div>
+        </ModalDialog>
       )}
     </div>
   );

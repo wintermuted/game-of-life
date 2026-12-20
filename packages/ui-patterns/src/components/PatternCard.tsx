@@ -63,6 +63,8 @@ export function PatternCard({
         href,
         className: 'explore-card-preview-link',
         onClick: onOpen,
+        'aria-hidden': true,
+        tabIndex: -1,
         children: (
           <div className="profile-board-preview">
             <PatternPreview grid={grid} size={88} palette={getPaletteById(selectedPaletteId)} />

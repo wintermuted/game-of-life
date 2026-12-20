@@ -139,6 +139,8 @@ export default {
     openMenu: 'Abrir menú',
     closeMenu: 'Cerrar menú',
     toggleDarkMode: 'Cambiar modo oscuro',
+    darkTheme: 'Oscuro',
+    lightTheme: 'Claro',
     viewSource: 'Ver código fuente en GitHub',
   },
   footer: {

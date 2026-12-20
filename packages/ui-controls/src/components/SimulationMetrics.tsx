@@ -1,4 +1,5 @@
 import { RankedBarList, StatCard } from '@wintermuted/ui-react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GameStats } from '@game-of-life/core';
 
@@ -48,6 +49,21 @@ export interface SimulationMetricsProps {
 }
 
 /**
+ * Shows a ranked bar list, or its heading and empty message without list
+ * semantics when there is nothing to rank.
+ */
+function RankedMetricList(props: ComponentProps<typeof RankedBarList>): React.JSX.Element {
+  if (props.items.length > 0) return <RankedBarList {...props} />;
+  // RankedBarList keeps role="list" with no list items when empty, which screen
+  // readers announce as an empty list (axe aria-required-children).
+  return (
+    <div className="wm-ranked-list">
+      {props.heading ? <p className="wm-ranked-heading">{props.heading}</p> : null}
+      <p className="wm-ranked-empty">{props.empty}</p>
+    </div>
+  );
+}
+/**
  * Shows the generation, live cell, birth and death totals, and per-color
  * live cell, overcrowding and experimental birth rankings.
  */
@@ -85,7 +101,7 @@ export function SimulationMetrics({
         />
       </div>
       <StatCard variant="compact" label={t('diagnostics.liveCellsByColor')}>
-        <RankedBarList
+        <RankedMetricList
           label={t('diagnostics.liveCellsByColor')}
           maximum={maxLiveColorCount}
           minimumWidthPercent={6}
@@ -104,7 +120,7 @@ export function SimulationMetrics({
         label={t('diagnostics.generationInteractions')}
         className="diagnostics-stat-card-generation-interactions"
       >
-        <RankedBarList
+        <RankedMetricList
           label={t('diagnostics.overcrowdingDeathsByOtherColor')}
           heading={t('diagnostics.overcrowdingDeathsByOtherColor')}
           maximum={maxOvercrowdingPressureCount}
@@ -118,7 +134,7 @@ export function SimulationMetrics({
             valueLabel: t('diagnostics.overcrowdingDeathsCount', { count }),
           }))}
         />
-        <RankedBarList
+        <RankedMetricList
           label={t('diagnostics.experimentalBirthsByColor')}
           heading={t('diagnostics.experimentalBirthsByColor')}
           maximum={maxExperimentalBirthCount}

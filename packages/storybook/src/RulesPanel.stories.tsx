@@ -1,10 +1,10 @@
 import { DEFAULT_RULES, RULESETS, STANDARD_RULESET } from '@game-of-life/core';
 import { RulesPanel } from '@game-of-life/ui-controls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Controls/RulesPanel',
@@ -19,8 +19,7 @@ const meta = {
     onRulesChange: fn(),
     onRulesetChange: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof RulesPanel>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     const { t } = useTranslation();
     return (
       <RulesPanel
@@ -51,7 +50,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof RulesPanel>;
 
 export default meta;

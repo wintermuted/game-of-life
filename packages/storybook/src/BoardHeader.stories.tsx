@@ -1,8 +1,8 @@
-import { BoardHeader, type BoardHeaderProps } from '@game-of-life/ui-controls';
+import { BoardHeader } from '@game-of-life/ui-controls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useArgs } from 'storybook/preview-api';
 import { fn } from 'storybook/test';
 import type { ReactElement } from 'react';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Compositions/Controls/BoardHeader',
@@ -31,8 +31,7 @@ const meta = {
     onToggleStar: fn(),
     onViewForks: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<BoardHeaderProps>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <BoardHeader
         {...args}
@@ -42,7 +41,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof BoardHeader>;
 export default meta;
 type Story = StoryObj<typeof meta>;

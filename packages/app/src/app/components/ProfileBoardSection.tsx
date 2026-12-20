@@ -119,6 +119,8 @@ export default function ProfileBoardSection({
                   className="profile-card-board-link profile-board-preview"
                   to={getBoardHref(board.hash, board.boardId)}
                   onClick={() => handleOpenBoard(board.hash, board.boardId, board.title)}
+                  aria-hidden="true"
+                  tabIndex={-1}
                 >
                   <PatternPreview grid={board.grid} size={88} palette={previewPalette} />
                 </Link>

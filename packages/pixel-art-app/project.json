@@ -26,6 +26,11 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": { "command": "npm run lint", "cwd": "packages/pixel-art-app" }
+    },
+    "a11y": {
+      "executor": "nx:run-commands",
+      "options": { "command": "npm run a11y", "cwd": "packages/pixel-art-app" },
+      "dependsOn": ["build"]
     }
   },
   "tags": ["type:app", "scope:pixel-art"]

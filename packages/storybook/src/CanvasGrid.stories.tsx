@@ -2,9 +2,9 @@ import { DEFAULT_LIVE_CELL_COLOR, glider, type LifeGrid } from '@game-of-life/co
 import { DEFAULT_PALETTE_ID, getPaletteById } from '@game-of-life/ui';
 import { CanvasGrid } from '@game-of-life/ui-grid';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useEffect, useRef, type ComponentProps, type ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { expect, fireEvent, fn, waitFor } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Grid/CanvasGrid',
@@ -23,8 +23,7 @@ const meta = {
     cellSize: { control: { type: 'range', min: 4, max: 32, step: 2 } },
     activeEditTool: { control: 'select', options: ['pencil', 'eraser'] },
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof CanvasGrid>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     const gridRef = useRef(args.grid);
     useEffect(() => {
       gridRef.current = args.grid;
@@ -44,7 +43,7 @@ const meta = {
         />
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof CanvasGrid>;
 
 export default meta;

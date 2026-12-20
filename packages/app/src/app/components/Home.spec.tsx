@@ -407,9 +407,13 @@ describe('Home board transitions', () => {
     expect(saved?.hash).toBe(encodeGridToBase64(oscillator));
     expect(saved?.tags).toStrictEqual(['custom']);
     expect(saved?.rulesLocked).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'explore.favorite' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'playground.infoStarsLabel', pressed: false }),
+    );
     expect(getFavoriteBoards().some((board) => board.title === 'My board')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'explore.favorited' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'playground.infoStarsLabel', pressed: true }),
+    );
     expect(getFavoriteBoards().some((board) => board.title === 'My board')).toBe(true);
     fireEvent.click(screen.getByText('playground.removeStarConfirmAction'));
     expect(getFavoriteBoards().some((board) => board.title === 'My board')).toBe(false);
@@ -427,7 +431,7 @@ describe('Home board transitions', () => {
     const parent = patterns[0];
     const parentHash = encodeGridToBase64(parent.grid);
     mount(parent.grid, `&catalog=${encodeURIComponent(parent.name)}`);
-    fireEvent.click(screen.getAllByRole('button', { name: 'playground.viewForks' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'playground.infoForksLabel' })[0]);
     fireEvent.click(screen.getByText('playground.fork'));
     fireEvent.change(screen.getByLabelText('playground.patternName'), {
       target: { value: 'Child' },

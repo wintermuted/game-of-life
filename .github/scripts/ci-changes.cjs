@@ -29,7 +29,10 @@ function selectJobs(files, affectedProjects, forceAll = false) {
   const runtime =
     all || matches(/^(?:package(?:-lock)?\.json|nx\.json|tsconfig[^/]*\.json|\.npmrc|\.nvmrc)$/);
   const workspace =
-    runtime || matches(/^(?:\.oxlintrc\.json|vite\.config\.[^/]+|vitest[^/]*\.(?:mts|ts))$/);
+    runtime ||
+    matches(
+      /^(?:\.oxlintrc(?:\.a11y)?\.json|tools\/a11y\/[^/]+|vite\.config\.[^/]+|vitest[^/]*\.(?:mts|ts))$/,
+    );
   // The canvas extension has no Nx project; its modules are tested by pixel-art-app.
   const pixelArtExtension = matches(/^\.github\/extensions\/pixel-art-builder\//);
   const projects = browserProjects.filter(
