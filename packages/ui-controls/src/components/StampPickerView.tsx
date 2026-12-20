@@ -8,6 +8,7 @@ import type { StampMenu } from '../hooks/useStampMenu';
 import type { GridControlsProps } from './GridControls.types';
 import { formatPatternTitle, getGridSignature, highlightSearchMatch } from './stampSearch';
 
+/** Props for {@link StampPickerView}. */
 interface Props extends Pick<
   GridControlsProps,
   | 'selectedPaletteId'
@@ -18,10 +19,16 @@ interface Props extends Pick<
   | 'stampRotation'
   | 'onRotateStamp'
 > {
+  /** The stamp search, filter and selection state from `useStampPatterns`. */
   stamps: StampPatterns;
+  /** The stamp menu refs and sizing from `useStampMenu`. */
   menu: StampMenu;
 }
 
+/**
+ * Shows the stamp button with its pattern menu, search box and category
+ * filter, and the rotate stamp button.
+ */
 export function StampPickerView({
   stamps,
   menu,

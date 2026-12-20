@@ -5,48 +5,90 @@ import { translateGridToViewport } from '@game-of-life/util';
 import { getCellFillColor } from '../util/cellColor';
 import { CELL_GAP, fillCell, getCellOrigin } from '../canvas';
 
+/** The cell under the pointer, in both canvas and board coordinates. */
 export interface HoveredCell {
+  /** The 0-based canvas column, counted from the left. */
   canvasRowIndex: number;
+  /** The 0-based canvas row, counted from the top. */
   canvasColumnIndex: number;
+  /** The board coordinate key, as `"x,y"`. */
   coordinate: string;
 }
 
+/** A cell's place on the canvas. May be outside the visible area. */
 interface CanvasPosition {
+  /** The 0-based canvas column, counted from the left. */
   canvasRowIndex: number;
+  /** The 0-based canvas row, counted from the top. */
   canvasColumnIndex: number;
 }
 
+/** Inputs for {@link useCanvasDrawing}. */
 interface Options {
+  /** The canvas to draw on. Nothing is drawn while it is `null`. */
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  /** The live cells to draw, keyed by `"x,y"` board coordinates. */
   grid: LifeGrid;
+  /** The number of cell columns that fit on the canvas. */
   calculatedGridColumns: number;
+  /** The number of cell rows that fit on the canvas. */
   calculatedGridRows: number;
+  /** The width and height of each cell, in pixels. */
   cellSize: number;
+  /** The canvas width, in pixels. Nothing is drawn while it is `0`. */
   canvasWidth: number;
+  /** The canvas height, in pixels. Nothing is drawn while it is `0`. */
   canvasHeight: number;
+  /** The horizontal pan, in cells. Positive values move the view right. */
   offsetX: number;
+  /** The vertical pan, in cells. Positive values move the view down. */
   offsetY: number;
+  /** The cell palette. Currently ignored; built-in colors are always used. */
   palette?: ColorPalette;
+  /** Whether to use the dark theme's colors. */
   isDark: boolean;
+  /** The cell under the pointer, or `null` when there is none. */
   hoveredCell: HoveredCell | null;
+  /** Whether edit mode is on. The hover and stamp previews need it. */
   isEditMode: boolean;
+  /** The pointer tool. The stamp preview is only drawn for `stamp`. */
   activeEditTool: 'pencil' | 'eraser' | 'selection' | 'grab' | 'stamp';
+  /** The pattern previewed under the pointer by the stamp tool, or `null`. */
   stampPattern: LifeGrid | null;
+  /** The color of the stamp preview. */
   activeDrawColor: string;
+  /** The next generation, to highlight births and deaths. `null` for none. */
   birthDeathPreviewGrid: LifeGrid | null;
+  /** The cells to highlight as selected, or `null` for none. */
   selectionGrid: LifeGrid | null;
+  /** The `"x,y"` cell where the selection drag started, or `null`. */
   selectionStartCoordinate: string | null;
+  /** The `"x,y"` cell where the selection drag is now, or `null`. */
   selectionEndCoordinate: string | null;
+  /** Returns the canvas cell for an `"x,y"` key, or `null` if invalid. */
   getCanvasPositionFromCoordinate: (coordinate: string) => CanvasPosition | null;
+  /** Returns the on-canvas cells the stamp would fill at a hovered cell. */
   getStampPreviewCanvasCells: (
     cell: HoveredCell,
   ) => Array<{ rowIndex: number; columnIndex: number }>;
 }
 
+/** Returns the left or top edge of a canvas cell, in pixels. */
 function getCoordinate(rowIndex: number, cellSize: number): number {
   return getCellOrigin(rowIndex, { cellSize, gap: CELL_GAP });
 }
 
+/**
+ * Draws diagonal cross-hatching inside a square, clipped to its edges.
+ *
+ * @param ctx - The canvas context. Its state is restored afterward.
+ * @param x - The square's left edge, in pixels.
+ * @param y - The square's top edge, in pixels.
+ * @param size - The square's width and height, in pixels. Nothing is drawn
+ * at `1` or less.
+ * @param strokeColor - The CSS color of the lines.
+ * @param spacing - The distance between lines, in pixels. Defaults to `4`.
+ */
 function drawCrossHatchCell(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -79,6 +121,12 @@ function drawCrossHatchCell(
   ctx.restore();
 }
 
+/**
+ * Redraws the board canvas whenever any input changes.
+ *
+ * Draws the cells, selection, next-generation preview, hover and stamp
+ * previews, the selection rectangle and the x and y axes, in that order.
+ */
 export default function useCanvasDrawing({
   canvasRef,
   grid,

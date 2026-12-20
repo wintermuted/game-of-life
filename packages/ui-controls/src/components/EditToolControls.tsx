@@ -5,6 +5,7 @@ import type { GridControlsProps } from './GridControls.types';
 import { DrawColorPicker, type DrawColorPickerProps } from './DrawColorPicker';
 import { StampPicker, type StampSearchProps } from './StampPicker';
 
+/** Props for {@link EditToolControls}. */
 export type EditToolControlsProps = Pick<
   GridControlsProps,
   | 'activeEditTool'
@@ -30,6 +31,10 @@ export type EditToolControlsProps = Pick<
   > &
   StampSearchProps;
 
+/**
+ * Shows the board edit toolbar: pan, selection, pencil and color, stamp,
+ * fill, eraser and undo.
+ */
 export function EditToolControls({
   activeEditTool,
   onEditToolChange,

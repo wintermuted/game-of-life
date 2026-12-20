@@ -7,11 +7,25 @@ const languages = [
   { value: 'es', label: 'Español' },
 ];
 
+/** Props for {@link LanguageSwitcher}. */
 interface LanguageSwitcherProps {
+  /**
+   * Class names for the selector. When omitted, the native select gets the
+   * docs top bar classes and the drop-up menu gets none.
+   */
   className?: string;
+  /**
+   * Whether to show a drop-up menu instead of a native select. Defaults to
+   * `false`.
+   */
   dropUp?: boolean;
 }
 
+/**
+ * Lets the user switch the interface language between English and Spanish.
+ *
+ * Changes the language through i18next.
+ */
 function LanguageSwitcher({ className, dropUp = false }: LanguageSwitcherProps): ReactElement {
   const { i18n } = useTranslation();
   return (

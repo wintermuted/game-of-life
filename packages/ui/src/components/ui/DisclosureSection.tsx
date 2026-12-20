@@ -1,14 +1,21 @@
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { Accordion } from '@wintermuted/ui-react';
 
+/** Props for {@link DisclosureSection}. */
 export interface DisclosureSectionProps {
+  /** The heading text shown in the section's toggle. */
   title: string;
+  /** Content shown in the section body while it is open. */
   children: ReactNode;
+  /** Content shown beside the heading, such as a button. Omit for none. */
   headerAction?: ReactNode;
+  /** Whether the section starts open. Defaults to `true`. */
   defaultOpen?: boolean;
+  /** Extra class names for the outer element. Defaults to none. */
   className?: string;
 }
 
+/** Shows a titled section that the user can expand and collapse. */
 export function DisclosureSection({
   title,
   children,

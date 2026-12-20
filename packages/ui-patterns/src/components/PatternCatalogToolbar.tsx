@@ -14,26 +14,55 @@ import {
   User,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+/**
+ * How catalog results are grouped.
+ *
+ * - `none`: one list.
+ * - `category`, `ruleset`, `author`: one section per value of that field.
+ */
 export type CatalogGroupMode = 'none' | 'category' | 'ruleset' | 'author';
+/** Whether catalog results are shown as cards or as a table. */
 export type CatalogViewMode = 'cards' | 'table';
+/**
+ * The field catalog results are sorted by: favorite count, fork count,
+ * pattern name, author or category.
+ */
 export type CatalogSortField = 'favorites' | 'forks' | 'name' | 'user' | 'category';
+/** The catalog sort order: ascending or descending. */
 export type CatalogSortDirection = 'asc' | 'desc';
 
+/** Props for {@link PatternCatalogToolbar}. */
 export interface PatternCatalogToolbarProps {
+  /** Whether results are shown as cards or as a table. */
   viewMode: CatalogViewMode;
+  /** Called when the user picks a view mode. */
   onViewModeChange: (value: CatalogViewMode) => void;
+  /** How results are grouped. */
   groupMode: CatalogGroupMode;
+  /** Called when the user picks a grouping. */
   onGroupModeChange: (value: CatalogGroupMode) => void;
+  /** Whether only the user's favorite patterns are shown. */
   favoritesOnly: boolean;
+  /** Called when the user toggles the favorites filter, with the new state. */
   onFavoritesOnlyChange: (value: boolean) => void;
+  /** Whether only forked patterns are shown. */
   forkedOnly: boolean;
+  /** Called when the user toggles the forked filter, with the new state. */
   onForkedOnlyChange: (value: boolean) => void;
+  /** The field results are sorted by. */
   sortField: CatalogSortField;
+  /** Called when the user picks a sort option, with its field. */
   onSortFieldChange: (value: CatalogSortField) => void;
+  /** The sort order. */
   sortDirection: CatalogSortDirection;
+  /** Called when the user picks a sort option, with its order. */
   onSortDirectionChange: (value: CatalogSortDirection) => void;
 }
 
+/**
+ * Lets the user choose how catalog results are shown, grouped, filtered and
+ * sorted.
+ */
 export function PatternCatalogToolbar(props: PatternCatalogToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
   const {

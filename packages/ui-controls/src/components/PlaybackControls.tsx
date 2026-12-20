@@ -17,6 +17,7 @@ import type { GridControlsProps } from './GridControls.types';
 const GENERATION_SPEED_MIN = 1;
 const GENERATION_SPEED_MAX = 10;
 
+/** Props for {@link PlaybackControls}. */
 export type PlaybackControlsProps = Pick<
   GridControlsProps,
   | 'isEditMode'
@@ -33,6 +34,10 @@ export type PlaybackControlsProps = Pick<
   | 'updateGenerationSpeed'
 >;
 
+/**
+ * Shows the play/edit mode toggle and, in play mode, the pan, selection,
+ * play, next, reset and speed controls.
+ */
 export function PlaybackControls({
   isEditMode,
   isSystemPattern,

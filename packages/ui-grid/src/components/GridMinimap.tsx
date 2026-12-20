@@ -9,51 +9,79 @@ import useMinimapGeometry, {
   ViewportMetrics,
 } from './useMinimapGeometry';
 
+/** Props for {@link GridMinimap}. */
 export interface GridMinimapProps {
+  /** The live cells to show, keyed by `"x,y"` board coordinates. */
   gameStatus: LifeGrid;
+  /** The visible part of the board. When `null`, nothing is shown. */
   viewportMetrics: ViewportMetrics | null;
+  /** The main board's current cell size, in pixels, shown as the zoom level. */
   cellSize: number;
+  /** The smallest cell size. Zooming out is disabled at this size. */
   minCellSize: number;
+  /** The largest cell size. Zooming in is disabled at this size. */
   maxCellSize: number;
+  /** Called when the user clicks the pan up button. */
   handlePanUp: () => void;
+  /** Called when the user clicks the pan down button. */
   handlePanDown: () => void;
+  /** Called when the user clicks the pan left button. */
   handlePanLeft: () => void;
+  /** Called when the user clicks the pan right button. */
   handlePanRight: () => void;
+  /** Called when the user clicks the center view button. */
   handleCenter: () => void;
+  /** Called when the user clicks the zoom in button. */
   handleZoomIn: () => void;
+  /** Called when the user clicks the zoom out button. */
   handleZoomOut: () => void;
+  /**
+   * Called when the user clicks or drags on the minimap, with the board
+   * position under the pointer. Positions may be fractional.
+   */
   panViewportToWorldCoordinate: (x: number, y: number) => void;
+  /** Whether the board fills the page, which picks the toggle's icon. */
   isBoardMaximized: boolean;
+  /**
+   * Called when the user clicks the maximize or restore button. When omitted,
+   * the button is hidden.
+   */
   toggleBoardMaximized?: () => void;
 }
 
 // Inline SVG icons for grid controls
+/** Shows an upward chevron icon. */
 const IconUp = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polyline points="18 15 12 9 6 15" />
   </svg>
 );
+/** Shows a downward chevron icon. */
 const IconDown = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polyline points="6 9 12 15 18 9" />
   </svg>
 );
+/** Shows a left chevron icon. */
 const IconLeft = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polyline points="15 18 9 12 15 6" />
   </svg>
 );
+/** Shows a right chevron icon. */
 const IconRight = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polyline points="9 18 15 12 9 6" />
   </svg>
 );
+/** Shows a crosshair icon. */
 const IconCenter = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="12" cy="12" r="3" />
     <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
   </svg>
 );
+/** Shows a magnifier icon with a plus sign. */
 const IconZoomIn = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="11" cy="11" r="8" />
@@ -62,6 +90,7 @@ const IconZoomIn = (): React.JSX.Element => (
     <line x1="8" y1="11" x2="14" y2="11" />
   </svg>
 );
+/** Shows a magnifier icon with a minus sign. */
 const IconZoomOut = (): React.JSX.Element => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="11" cy="11" r="8" />
@@ -70,6 +99,13 @@ const IconZoomOut = (): React.JSX.Element => (
   </svg>
 );
 
+/**
+ * Shows an overview of the board with the visible area outlined, and buttons
+ * to pan, zoom, center and maximize the board.
+ *
+ * The user can click or drag on the overview to pan toward that spot. Renders
+ * nothing until the viewport has been measured.
+ */
 export default function GridMinimap({
   gameStatus,
   viewportMetrics,

@@ -13,31 +13,81 @@ import GridMinimap from './GridMinimap';
 import { parseCoordinateKey, ViewportMetrics } from './useMinimapGeometry';
 import { useTranslation } from 'react-i18next';
 
+/** Props for {@link Grid}. */
 interface Props {
+  /** The simulation whose current cells are shown. */
   game: Game;
+  /**
+   * A request to center the view on an `"x,y"` cell. Change
+   * `requestKey` to repeat a request for the same cell. Defaults to `null`.
+   */
   centerCoordinateRequest?: { coordinate: string; requestKey: number } | null;
+  /**
+   * Called when the hovered cell changes, with its `"x,y"` key or
+   * `null` when the pointer leaves the board.
+   */
   onHoverCoordinateChange?: (coordinate: string | null) => void;
+  /** The cell shown in the cursor readout. `null` shows none. */
   hoveredCoordinate?: string | null;
+  /** Called when the user right-clicks a cell, with its `"x,y"` key. */
   onContextCoordinateRequest?: (coordinate: string) => void;
+  /** Called before a paint stroke or stamp changes the board. */
   onPaintStart?: () => void;
+  /** The cells to highlight as selected. Defaults to `null`, for none. */
   selectionGrid?: LifeGrid | null;
+  /** The cell where the selection drag started. Defaults to `null`. */
   selectionStartCoordinate?: string | null;
+  /** The cell where the selection drag is now. Defaults to `null`. */
   selectionEndCoordinate?: string | null;
+  /** Called when the user presses on a cell with the selection tool. */
   onSelectionStart?: (coordinate: string) => void;
+  /** Called when the user drags the selection onto a new cell. */
   onSelectionChange?: (coordinate: string) => void;
+  /** Called when the user releases or leaves the board while selecting. */
   onSelectionEnd?: () => void;
+  /** The number of live cells selected. Shows a banner when above `0`. */
   selectionCount?: number;
+  /** The cell palette. Currently ignored; built-in colors are always used. */
   palette?: ColorPalette;
+  /** Whether the user can paint, select and stamp. Defaults to `false`. */
   isEditMode?: boolean;
+  /** The rules for the next-generation preview. Defaults to `DEFAULT_RULES`. */
   rules?: GameRules;
+  /**
+   * Called once for each cell a paint stroke passes over, with its `"x,y"`
+   * key and new color, or `null` when erasing.
+   */
   onCellPaint?: (coordinate: string, nextCellColor: string | null) => void;
+  /**
+   * The color painted by the pencil and previewed by the stamp. Defaults
+   * to `DEFAULT_LIVE_CELL_COLOR`.
+   */
   activeDrawColor?: string;
+  /**
+   * The tool the pointer uses. `grab` pans the board even outside edit
+   * mode. Defaults to `pencil`.
+   */
   activeEditTool?: 'pencil' | 'eraser' | 'selection' | 'grab' | 'stamp';
+  /**
+   * The pattern the stamp tool places, centered on the hovered cell.
+   * Defaults to `null`, for none.
+   */
   stampPattern?: LifeGrid | null;
+  /** Called when the user clicks a cell with the stamp tool. */
   onStampPatternAtCoordinate?: (coordinate: string) => void;
+  /**
+   * Whether to highlight the cells that will be born or die in the next
+   * generation. Defaults to `true`.
+   */
   showBirthDeathPreview?: boolean;
+  /** Whether the board fills the page. Defaults to `false`. */
   isBoardMaximized?: boolean;
+  /**
+   * Called when the user clicks the maximize or restore button. When
+   * omitted, the button is hidden.
+   */
   toggleBoardMaximized?: () => void;
+  /** Content shown over the top-left corner of the board. */
   playOverlayContent?: ReactNode;
 }
 
@@ -49,10 +99,12 @@ const ZOOM_STEP = 1;
 const MINIMAP_PAN_SENSITIVITY = 0.075;
 const MAX_BOARD_OFFSET = 20000;
 
+/** Limits a pan offset to 20,000 cells either way from the origin. */
 function clampBoardOffset(value: number): number {
   return Math.max(-MAX_BOARD_OFFSET, Math.min(MAX_BOARD_OFFSET, value));
 }
 
+/** Returns whether a key event's target is a form control or editable. */
 function isInteractiveKeyboardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
 
@@ -60,6 +112,14 @@ function isInteractiveKeyboardTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['input', 'textarea', 'select', 'button'].includes(tagName);
 }
 
+/**
+ * Shows the game board with a minimap, pan and zoom controls, and readouts
+ * for the view center, hovered cell and selection.
+ *
+ * Listens for keyboard shortcuts on `window` while mounted, unless a form
+ * control has focus: `W`/`A`/`S`/`D` pan by 10 cells, `Q`/`E` zoom out and in,
+ * and `R` centers the view.
+ */
 function Grid({
   game,
   centerCoordinateRequest = null,

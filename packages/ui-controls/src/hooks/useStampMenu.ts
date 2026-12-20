@@ -4,21 +4,47 @@ import type { Pattern } from '@game-of-life/core';
 const STAMP_MENU_BOTTOM_CLEARANCE_PX = 10;
 const STAMP_MENU_SCROLL_OFFSET_PX = 46;
 
+/** The inputs to {@link useStampMenu}. */
 interface Props {
+  /**
+   * A counter bumped each time the rotate hotkey is pressed. Each new
+   * positive value sets `isRotateStampKeyPressed` for 140 ms.
+   */
   rotateStampKeyPressToken: number;
+  /** The number of patterns in the menu. Resizes the menu when it changes. */
   filteredPatternCount: number;
+  /** The selected stamp pattern. Resizes the menu when it changes. */
   selectedPattern: Pattern | null;
 }
 
+/** The stamp menu refs, sizing and key state from {@link useStampMenu}. */
 export interface StampMenu {
+  /** The ref to attach to the stamp menu's `<details>` element. */
   stampMenuRef: RefObject<HTMLDetailsElement | null>;
+  /** The ref to attach to the stamp menu panel. */
   stampMenuPanelRef: RefObject<HTMLDivElement | null>;
+  /**
+   * The panel's maximum height in pixels, so it stays inside the board, or
+   * `null` when the menu is closed or not measured yet.
+   */
   stampMenuMaxHeight: number | null;
+  /**
+   * The maximum height of the menu's scrolling list in pixels, at least
+   * `112`, or `undefined` when `stampMenuMaxHeight` is `null`.
+   */
   stampMenuScrollMaxHeight: number | undefined;
+  /** Whether the rotate hotkey was just pressed. */
   isRotateStampKeyPressed: boolean;
+  /** Called when the stamp menu opens or closes. */
   onToggle: (event: React.SyntheticEvent<HTMLDetailsElement>) => void;
 }
 
+/**
+ * Returns the refs and state that size the open stamp menu to fit inside the
+ * board stage, and flash the rotate button when the rotate hotkey is pressed.
+ *
+ * While the menu is open, it is measured again on each window resize.
+ */
 export function useStampMenu({
   rotateStampKeyPressToken,
   filteredPatternCount,

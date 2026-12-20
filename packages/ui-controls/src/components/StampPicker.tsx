@@ -4,13 +4,22 @@ import { useStampMenu } from '../hooks/useStampMenu';
 import type { GridControlsProps } from './GridControls.types';
 import { StampPickerView } from './StampPickerView';
 
+/**
+ * Stamp search and category filter state. Each value is uncontrolled when
+ * omitted, and its callback still fires.
+ */
 export interface StampSearchProps {
+  /** The stamp search text. Kept internally when omitted. */
   searchQuery?: string;
+  /** Called when the user types in the stamp search box. */
   onSearchQueryChange?: (query: string) => void;
+  /** The category to filter by, or `'all'`. Kept internally when omitted. */
   selectedCategory?: string;
+  /** Called when the user picks a category, or `'all'`. */
   onCategoryChange?: (category: string) => void;
 }
 
+/** Props for {@link StampPicker}. */
 export type StampPickerProps = Pick<
   GridControlsProps,
   | 'selectedPaletteId'
@@ -26,6 +35,10 @@ export type StampPickerProps = Pick<
 > &
   StampSearchProps;
 
+/**
+ * Lets the user search, filter and pick a stamp pattern, and rotate the
+ * selected stamp.
+ */
 export function StampPicker({
   rotateStampKeyPressToken = 0,
   ...props

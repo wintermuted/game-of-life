@@ -2,11 +2,21 @@ import { useState } from 'react';
 import { parseCoordinates, LifeGrid } from '@game-of-life/core';
 import { useTranslation } from 'react-i18next';
 
+/** Props for {@link CustomPatternInput}. */
 interface Props {
+  /** Called when the user loads a pattern that parses, with its grid. */
   onLoadPattern: (grid: LifeGrid) => void;
+  /** Whether the input and load button are disabled. Defaults to `false`. */
   disabled?: boolean;
 }
 
+/**
+ * Lets the user paste live cell coordinates as JSON or number pairs and load
+ * them as a pattern, with examples of the supported formats.
+ *
+ * Shows the parse error when the text isn't valid, and clears the text after
+ * a successful load.
+ */
 function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);

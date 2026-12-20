@@ -3,17 +3,45 @@ import { ChangeEvent, MouseEvent, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
+/** Props for {@link RulesPanel}. */
 interface Props {
+  /** The current rules, each shown as a toggle. */
   rules: GameRules;
+  /** Called when the user toggles a rule, with the updated rules. */
   onRulesChange: (rules: GameRules) => void;
+  /**
+   * The id of the selected ruleset, or `'custom'` for edited rules. Defaults
+   * to `'standard'`.
+   */
   selectedRulesetId?: string;
+  /** Called when the user picks a ruleset, with its id. */
   onRulesetChange?: (rulesetId: string) => void;
+  /** Whether the ruleset picker and toggles are off. Defaults to `false`. */
   disabled?: boolean;
+  /**
+   * Whether to show the panel without its card and heading, for use inside
+   * another panel. Defaults to `false`.
+   */
   embedded?: boolean;
+  /**
+   * Whether the rules can't be changed, which disables the ruleset picker and
+   * toggles. Defaults to `false`.
+   */
   rulesLocked?: boolean;
+  /**
+   * The classification of the active ruleset, shown in the standard rules
+   * heading. Defaults to the standard ruleset's classification.
+   */
   activeRulesetClassification?: string;
 }
 
+/**
+ * Lets the user pick a ruleset and toggle the standard and experimental
+ * rules, with a description popover for each rule.
+ *
+ * Life-like rulesets show their birth and survival notation instead of
+ * toggles.
+ */
 function RulesPanel({
   rules,
   onRulesChange,

@@ -7,6 +7,10 @@ import { DrawColorPicker } from './DrawColorPicker';
 import { PlaybackControls } from './PlaybackControls';
 import { EditToolControls } from './EditToolControls';
 
+/**
+ * Shows the board controls: playback and edit tools in the `play` variant, or
+ * the copy URL button, hovered cell and draw color in the `edit` variant.
+ */
 function GridControls({
   variant = 'edit',
   nextGeneration,
