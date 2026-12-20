@@ -2,15 +2,27 @@ import { DurableObject } from 'cloudflare:workers';
 import { containerEnvironment, forwardRequest, type RuntimeEnv } from './config.js';
 import { workerFetch, unavailable } from './worker.js';
 
+/** The bindings of the Durable Object that runs the app container. */
 interface Env extends RuntimeEnv {
+  /** The namespace of {@link LifeContainer} Durable Objects. */
   LIFE: DurableObjectNamespace<LifeContainer>;
 }
 const idleMs = 120000;
 
+/**
+ * A Durable Object that runs the app container, starts or restarts it with the current
+ * configuration, and forwards requests to it on port 3000.
+ *
+ * The container stops after 2 minutes without activity.
+ */
 export class LifeContainer extends DurableObject<Env> {
   private starting?: Promise<void>;
   private ready = false;
 
+  /**
+   * Creates the Durable Object, renewing the inactivity timeout of an already running
+   * container.
+   */
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     if (ctx.container?.running) {
@@ -18,6 +30,12 @@ export class LifeContainer extends DurableObject<Env> {
     }
   }
 
+  /**
+   * Forwards a request to the container, starting it and waiting for readiness first if needed.
+   *
+   * @returns The container's response, or a `503` response if the configuration is invalid or
+   * the container can't be reached.
+   */
   async fetch(request: Request): Promise<Response> {
     try {
       const values = containerEnvironment(this.env);
@@ -84,6 +102,7 @@ export class LifeContainer extends DurableObject<Env> {
   }
 }
 
+/** The Worker entry point, which routes public requests to the {@link LifeContainer}. */
 export default {
   fetch: workerFetch,
 } satisfies ExportedHandler<Env>;

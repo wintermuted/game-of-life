@@ -1,5 +1,6 @@
 import { createLifeGrid } from '../core/cells';
 
+/** The Gosper glider gun, which fires a glider every 30 generations. */
 export const gosperGliderGun = createLifeGrid({
   '24,0': true,
   '22,1': true,
@@ -39,6 +40,7 @@ export const gosperGliderGun = createLifeGrid({
   '13,8': true,
 });
 
+/** The Simkin glider gun, which fires a glider every 120 generations. */
 export const simkinGliderGun = createLifeGrid({
   '0,0': true,
   '1,0': true,

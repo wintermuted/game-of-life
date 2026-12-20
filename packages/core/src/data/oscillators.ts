@@ -1,17 +1,20 @@
 import { createLifeGrid } from '../core/cells';
 
+/** A blinker, a period-2 oscillator, in its horizontal phase on row `0`. */
 export const blinker = createLifeGrid({
   '0,0': true,
   '1,0': true,
   '2,0': true,
 });
 
+/** A blinker in its horizontal phase on row `1`, so its vertical phase spans rows `0` to `2`. */
 export const blinker2 = createLifeGrid({
   '0,1': true,
   '1,1': true,
   '2,1': true,
 });
 
+/** A beacon, a period-2 oscillator, in its phase with all eight cells alive. */
 export const beacon = createLifeGrid({
   '0,2': true,
   '0,3': true,
@@ -24,6 +27,7 @@ export const beacon = createLifeGrid({
   '3,1': true,
 });
 
+/** The other phase of {@link beacon}, with its two inner corner cells dead. */
 export const beaconA2 = createLifeGrid({
   '0,2': true,
   '0,3': true,
@@ -33,6 +37,7 @@ export const beaconA2 = createLifeGrid({
   '3,1': true,
 });
 
+/** A toad, a period-2 oscillator. */
 export const toad = createLifeGrid({
   '1,0': true,
   '2,0': true,
@@ -42,6 +47,7 @@ export const toad = createLifeGrid({
   '2,1': true,
 });
 
+/** A pulsar, a period-3 oscillator that fits in a 13 by 13 box. */
 export const pulsar = createLifeGrid({
   // Top section
   '2,0': true,
@@ -101,6 +107,7 @@ export const pulsar = createLifeGrid({
   '10,12': true,
 });
 
+/** A pentadecathlon, a period-15 oscillator. */
 export const pentadecathlon = createLifeGrid({
   '3,2': true,
   '4,2': true,

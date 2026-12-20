@@ -20,6 +20,13 @@ import {
   type BoardApi,
 } from './hosted-acceptance-boards.js';
 
+/**
+ * Asserts that a Player Character authorization URL is an approved authorization code request
+ * with PKCE (`S256`), the `openid` scope, the app's client ID and callback, and a single
+ * non-empty `state`, `nonce` and `code_challenge`.
+ *
+ * @throws `AssertionError` if the URL or any parameter differs.
+ */
 export function approvedAuthorization(url: URL, approval: AcceptanceApproval): void {
   assert.equal(url.origin + url.pathname, approvedIssuer + '/oauth2/authorize');
   for (const [key, expected] of [
@@ -38,6 +45,13 @@ export function approvedAuthorization(url: URL, approval: AcceptanceApproval): v
   assert.match(url.searchParams.get('code_challenge') ?? '', /^[A-Za-z0-9_-]{43}$/);
 }
 
+/**
+ * Returns a {@link BoardApi} that sends board requests from a signed-in page, with the
+ * session's CSRF token.
+ *
+ * The returned function rejects paths other than `/api/boards` and `/api/boards/{id}`, and
+ * responses without `Cache-Control: no-store`.
+ */
 export function boardApi(page: Page): BoardApi {
   return async (path, method = 'GET', payload): ReturnType<BoardApi> => {
     assert.ok(/^\/api\/boards(?:\/[a-zA-Z0-9-]+)?$/.test(path));
@@ -58,6 +72,12 @@ export function boardApi(page: Page): BoardApi {
   };
 }
 
+/**
+ * Asserts that a page is signed in as a fixture, with a secure, HTTP-only, `Lax`
+ * `__Host-life_session` cookie for the approved origin.
+ *
+ * @throws `AssertionError` if the session or cookie differs.
+ */
 async function boundSession(page: Page, fixture: AcceptanceFixture): Promise<void> {
   const session = await page.evaluate(async () => {
     const response = await fetch('/api/session');
@@ -76,6 +96,20 @@ async function boundSession(page: Page, fixture: AcceptanceFixture): Promise<voi
   assert.equal(cookie.path, '/');
 }
 
+/**
+ * Signs a fixture in through the hosted app and Player Character in a new page, granting
+ * consent if asked.
+ *
+ * Checks the authorization request, the callback parameters and the bound session, and that
+ * replaying the callback URL is rejected with status 400.
+ *
+ * @param context - The browser context to open the page in.
+ * @param approval - The validated approval.
+ * @param fixture - The fixture account to sign in as.
+ * @param password - The fixture's password.
+ * @returns The signed-in page, on the app's home page.
+ * @throws `AssertionError` if any sign-in check fails.
+ */
 async function signIn(
   context: BrowserContext,
   approval: AcceptanceApproval,
@@ -122,6 +156,12 @@ async function signIn(
   return page;
 }
 
+/**
+ * Asserts that anonymous requests are rejected: the session is `401`, a login with an untrusted
+ * origin or invalid CSRF token is `403`, and an invalid backchannel logout token is `400`.
+ *
+ * @throws `AssertionError` if any status differs.
+ */
 async function negativeGuards(context: BrowserContext): Promise<void> {
   const anonymous = await context.request.get(approvedOrigin + '/api/session');
   assert.equal(anonymous.status(), 401);
@@ -153,6 +193,22 @@ async function negativeGuards(context: BrowserContext): Promise<void> {
   );
 }
 
+/**
+ * Runs the approved hosted acceptance against the live app with two fixture accounts in a
+ * headless Chromium browser.
+ *
+ * Reads the approval, credentials and run inputs from the `HOSTED_ACCEPTANCE_*` and
+ * `GITHUB_RUN_*` environment variables and validates them before any browser or network
+ * activity. Requests to any origin other than the app and issuer are blocked. Checks anonymous
+ * HTTPS, request guards, sign-in, private boards and logout, and creates boards that are left in
+ * place.
+ *
+ * A failed check sets `process.exitCode` to `1` and logs only the failed phase. The result is
+ * always written to `tmp/hosted-acceptance/acceptance.json`, with no credentials or private
+ * diagnostics.
+ *
+ * @throws `Error` if the approval or credentials are missing or invalid.
+ */
 export async function runHostedAcceptance(): Promise<void> {
   // Approval and credentials are validated before any browser or network activity.
   const approval = acceptanceApproval(

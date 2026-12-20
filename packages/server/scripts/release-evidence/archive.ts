@@ -23,6 +23,17 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
     sys.stdout.buffer.write(content)
 `;
 
+/**
+ * Reads the single `evidence.json` file from a workflow artifact ZIP archive and parses it.
+ *
+ * The archive is read by a Python subprocess with a 5-second timeout. It must contain exactly
+ * one unencrypted `evidence.json` of at most 16 KiB with no duplicate JSON keys. Files are
+ * never extracted to disk or executed.
+ *
+ * @param bytes - The archive contents, at most 64 KiB.
+ * @returns The parsed JSON value.
+ * @throws `Error` if the archive is too large, invalid, ambiguous or Python is unavailable.
+ */
 export function artifactJson(bytes: Buffer): unknown {
   requireEvidence(bytes.length <= 65536, 'Evidence archive exceeds the fixed size limit.');
   const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', script], {

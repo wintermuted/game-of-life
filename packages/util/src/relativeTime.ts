@@ -1,3 +1,15 @@
+/**
+ * Formats how long ago a time was, such as "5 minutes ago", using a localized formatter.
+ *
+ * Uses the largest whole unit that fits: minutes under an hour, hours under a day, days under a
+ * week, weeks under five weeks, then 30-day months and 365-day years. Times less than a minute
+ * ago, or in the future, are formatted as `0` minutes.
+ *
+ * @param timestamp - The time to describe, in milliseconds since the Unix epoch.
+ * @param i18nRelativeFormatter - Formats a value and unit, such as `Intl.RelativeTimeFormat`'s
+ * `format`. It receives a negative value for times in the past.
+ * @returns The formatter's output.
+ */
 export function formatRelativeTime(
   timestamp: number,
   i18nRelativeFormatter: (value: number, unit: Intl.RelativeTimeFormatUnit) => string,

@@ -16,14 +16,32 @@ import {
   verifyProviderReport,
 } from './contracts.js';
 
+/** The release inputs of a hosted identity server release dispatch. */
 export interface ReleaseRequest {
+  /** The commit SHA of this repository being released. */
   sourceSha: string;
+  /** The commit SHA of the provider repository that verified the enrollment. */
   providerSha: string;
+  /** The SHA-256 digest of the reviewed database target. */
   targetSha256: string;
+  /** The ID of the database workflow run whose evidence the release uses. */
   databaseRunId: string;
+  /** The ID of the provider enrollment workflow run whose evidence the release uses. */
   providerRunId: string;
 }
 
+/**
+ * Validates the GitHub Actions environment and `workflow_dispatch` inputs of a release run.
+ *
+ * The run must be a first-attempt manual dispatch of the release workflow on `master`, with
+ * deployment confirmed, operator attestations verified and an approval reference that matches
+ * `HOSTED_APPROVAL_REFERENCE`.
+ *
+ * @param env - The process environment.
+ * @param event - The parsed GitHub event payload.
+ * @returns The validated release request.
+ * @throws `Error` if the environment or inputs aren't those of an approved release dispatch.
+ */
 export function releaseContext(env: NodeJS.ProcessEnv, event: unknown): ReleaseRequest {
   const inputs = object(object(event).inputs);
   requireEvidence(
@@ -55,6 +73,17 @@ export function releaseContext(env: NodeJS.ProcessEnv, event: unknown): ReleaseR
   };
 }
 
+/**
+ * Verifies the release evidence for the current CI release run and appends a summary to the
+ * GitHub step summary file.
+ *
+ * Reads the event from `GITHUB_EVENT_PATH`, uses `GH_TOKEN` and `PROVIDER_EVIDENCE_READ_TOKEN`
+ * to read GitHub, and writes to `GITHUB_STEP_SUMMARY`.
+ *
+ * @param env - The process environment. Defaults to `process.env`.
+ * @throws `Error` if the run is not a protected `master` dispatch, the evidence doesn't verify or
+ * `GITHUB_STEP_SUMMARY` is unset.
+ */
 export async function verifyReleaseEvidence(env: NodeJS.ProcessEnv = process.env): Promise<void> {
   requireEvidence(
     env.GITHUB_ACTIONS === 'true' &&
@@ -93,6 +122,19 @@ export async function verifyReleaseEvidence(env: NodeJS.ProcessEnv = process.env
   );
 }
 
+/**
+ * Verifies a release request against the current release run and the database, provider
+ * enrollment and provider deployment evidence on GitHub, and logs the result.
+ *
+ * After the evidence is downloaded, the runs are rechecked to still be the latest successful
+ * dispatches, and `master` must still point at the release source.
+ *
+ * @param env - The process environment, which supplies `HOSTED_INPUTS_JSON`,
+ * `GITHUB_RUN_ID` and `GITHUB_ACTOR`.
+ * @param request - The validated release request.
+ * @param github - The GitHub client used to read evidence.
+ * @throws `Error` if any run, report, deployment, branch or environment check fails.
+ */
 export async function verifyRequest(
   env: NodeJS.ProcessEnv,
   request: ReleaseRequest,

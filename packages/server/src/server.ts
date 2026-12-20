@@ -46,6 +46,7 @@ const sessionCookie = `${prefix}session`;
 const flowCookie = `${prefix}flow`;
 const csrfCookie = `${prefix}csrf`;
 
+/** Returns a request's cookies by name. Values are not URL-decoded. */
 function cookies(request: IncomingMessage): Map<string, string> {
   return new Map(
     (request.headers.cookie ?? '').split(';').map((part): [string, string] => {
@@ -54,6 +55,7 @@ function cookies(request: IncomingMessage): Map<string, string> {
     }),
   );
 }
+/** Adds an HttpOnly app-wide cookie lasting `maxAge` seconds, `Secure` over HTTPS. */
 function cookie(response: ServerResponse, name: string, value: string, maxAge: number): void {
   const previous = response.getHeader('Set-Cookie');
   const values = previous
@@ -66,6 +68,7 @@ function cookie(response: ServerResponse, name: string, value: string, maxAge: n
     `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`,
   ]);
 }
+/** Sets the no-cache, no-referrer, no-sniff and strict CSP headers every response starts with. */
 function headers(response: ServerResponse): void {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('Referrer-Policy', 'no-referrer');
@@ -75,17 +78,21 @@ function headers(response: ServerResponse): void {
     `default-src 'none'; connect-src 'self'; form-action 'self' ${new URL(config.issuer).origin}; base-uri 'none'; frame-ancestors 'none'`,
   );
 }
+/** Sends a JSON response with a status code. */
 function json(response: ServerResponse, status: number, data: unknown): void {
   response.writeHead(status, { 'Content-Type': 'application/json' });
   response.end(JSON.stringify(data));
 }
+/** Sends a `303 See Other` redirect to a URL. */
 function redirect(response: ServerResponse, url: string): void {
   response.writeHead(303, { Location: url });
   response.end();
 }
+/** Returns text with HTML special characters escaped as numeric character references. */
 function escape(value: string): string {
   return value.replace(/[&<>"']/g, (character): string => `&#${character.charCodeAt(0)};`);
 }
+/** Sends the identity diagnostic page with the session state and a sign-in or sign-out form. */
 function probe(
   response: ServerResponse,
   session: Session | undefined,
@@ -98,8 +105,15 @@ function probe(
     `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Game of Life BFF ${config.app}</title><h1>Game of Life identity diagnostic</h1><p role="status">${escape(note)}</p><p>${session ? `App identity: ${escape(session.userId)}` : 'No app session.'}</p><form method="post" action="/${session ? 'logout' : 'login'}"><input type="hidden" name="csrf" value="${escape(csrf)}"><button>${session ? 'Sign out of this browser session' : 'Sign in with Player Character'}</button></form><p><a href="/protected">Protected session probe</a></p><p>No boards or browser storage are accessed by this diagnostic.</p></html>`,
   );
 }
+/** An error for a malformed request, answered with `400` and its message. */
 class InvalidRequest extends Error {}
+/** An error for a request that fails an origin or CSRF check, answered with `403`. */
 class ForbiddenRequest extends Error {}
+/**
+ * Reads a URL-encoded form body.
+ *
+ * @throws `InvalidRequest` if the body is not a form or is over 16 KB.
+ */
 async function body(request: IncomingMessage): Promise<URLSearchParams> {
   if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     throw new InvalidRequest('Expected form body.');
@@ -111,12 +125,14 @@ async function body(request: IncomingMessage): Promise<URLSearchParams> {
   }
   return new URLSearchParams(text);
 }
+/** Returns the request's session, checked and renewed with the provider, or `undefined`. */
 async function protectedSession(request: IncomingMessage): Promise<Session | undefined> {
   return store.admit(cookies(request).get(sessionCookie) ?? '', (session): Promise<boolean> =>
     authorizeSession(provider, config, fetcher, session),
   );
 }
 
+/** Handles an OIDC back-channel logout, signing out the provider session's app sessions. */
 async function backchannel(request: IncomingMessage, response: ServerResponse): Promise<void> {
   try {
     const fields = await body(request);
@@ -139,6 +155,7 @@ async function backchannel(request: IncomingMessage, response: ServerResponse): 
   }
 }
 
+/** Serves a UI path from the packaged or local UI; throws `Error` if neither is configured. */
 async function ui(path: string, response: ServerResponse): Promise<void> {
   if (packagedUi) return packagedUi(path.split('?')[0], response);
   if (uiOrigin) return proxyLocalUi(uiOrigin, path, response);
@@ -465,6 +482,7 @@ const pruneTimer = setInterval((): void => {
   });
 }, 60000);
 pruneTimer.unref();
+/** Stops the retention sweep and the servers, then closes the database pool. */
 function stop(): void {
   clearInterval(pruneTimer);
   server.close((): void => {

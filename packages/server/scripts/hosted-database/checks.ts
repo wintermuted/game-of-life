@@ -1,11 +1,28 @@
 import type { Client } from 'pg';
 
+/** A row returned by the isolation query in {@link verifyIsolation}. */
 interface IsolationRow {
+  /** The name of the connected database. */
   database: string;
+  /** The role the connection runs as. */
   actor: string;
+  /** Whether every role, ownership and privilege isolation check passed. */
   safe: boolean;
 }
 
+/**
+ * Checks that the connection is to the dedicated `game_of_life` database and that its roles are
+ * isolated from the identity database and from each other.
+ *
+ * The check covers the attributes and memberships of `life_runtime` and `life_migrator`, the
+ * database owner, the absence of identity roles and databases, and the database and `public`
+ * schema privileges. It only reads catalog data.
+ *
+ * @param client - A connected client.
+ * @param actor - The role the connection is expected to run as.
+ * @param login - Whether `life_runtime` and `life_migrator` are expected to have `LOGIN`.
+ * @throws `Error` if the database, the connected role or any isolation check differs.
+ */
 export async function verifyIsolation(
   client: Client,
   actor: string,
@@ -54,12 +71,19 @@ export async function verifyIsolation(
   }
 }
 
+/** A row describing one relation in the `public` schema and the runtime role's access to it. */
 interface TableRow {
+  /** The relation name. */
   name: string;
+  /** The role that owns the relation. */
   owner: string;
+  /** The PostgreSQL `relkind` code, such as `r` for an ordinary table. */
   kind: string;
+  /** The table privileges `life_runtime` holds, in a fixed order. */
   privileges: string[];
+  /** Whether `life_runtime` holds any table privilege with grant option. */
   grant_options: boolean;
+  /** Whether `PUBLIC` has any privilege on the relation. */
   public_access: boolean;
 }
 
@@ -74,6 +98,17 @@ const expectedGrants: Record<string, string[]> = {
   account_cleanup: ['SELECT', 'INSERT', 'DELETE'],
 };
 
+/**
+ * Checks that the hosted database has exactly the reviewed migrations and that `life_runtime`
+ * has exactly the reviewed table and column privileges.
+ *
+ * Every table in `public` must be an ordinary table owned by `life_migrator`, with no grant
+ * options and no `PUBLIC` access. It only reads catalog data.
+ *
+ * @throws `Error` if the applied migrations are not exactly 1 to 4.
+ * @throws `Error` if table ownership, kind or runtime table privileges differ.
+ * @throws `Error` if runtime column privileges differ.
+ */
 export async function verifyReadiness(client: Client): Promise<void> {
   const versions = await client.query<{ version: number }>(
     'SELECT version FROM public.schema_migrations ORDER BY version',

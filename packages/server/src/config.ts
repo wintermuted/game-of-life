@@ -3,15 +3,31 @@ import { createHash } from 'node:crypto';
 import { Pool, type PoolConfig } from 'pg';
 import { hostedMode } from './hosted.js';
 
+/** The BFF's configuration as an OIDC client of the identity provider. */
 export interface Settings {
+  /** The app's name: `game-of-life` when hosted, or `a` or `b` in the local harness. */
   app: string;
+  /** The app's public origin, with no path. */
   origin: string;
+  /** The identity provider's issuer URL: its origin, on another host, followed by `/api/auth`. */
   issuer: string;
+  /** The app's OIDC client ID. */
   clientId: string;
+  /** The app's OIDC client secret. */
   clientSecret: string;
+  /** The secret that keys session encryption and account bindings, at least 43 characters. */
   storageSecret: string;
 }
 
+/**
+ * Checks that settings are safe to run with.
+ *
+ * Plain HTTP is only allowed in the local identity harness (`LOCAL_IDENTITY_TEST=1`), where the
+ * origin must be `http://app-<app>.localhost` and the issuer must be on `http://localhost`.
+ *
+ * @returns The same settings.
+ * @throws `Error` if any setting is missing or invalid for the current runtime.
+ */
 export function validateSettings(value: Settings): Settings {
   const origin = new URL(value.origin);
   const issuer = new URL(value.issuer);
@@ -41,6 +57,14 @@ export function validateSettings(value: Settings): Settings {
   return value;
 }
 
+/**
+ * Loads and validates the BFF's settings.
+ *
+ * The hosted runtime reads them from `GAME_OF_LIFE_*` environment variables. Otherwise they are
+ * read from the JSON file named by `CLIENT_FILE`, which defaults to `/clients/client.json`.
+ *
+ * @throws `Error` if the settings are invalid.
+ */
 export async function settings(): Promise<Settings> {
   if (hostedMode()) {
     return validateSettings({
@@ -57,10 +81,24 @@ export async function settings(): Promise<Settings> {
   );
 }
 
+/** Returns the SHA-256 hash of a string as hex, used to store tokens and IDs without the value. */
 export function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+/**
+ * Creates a PostgreSQL connection pool from the `PG*` environment variables.
+ *
+ * The hosted runtime reads the password from `PGPASSWORD` or `MIGRATION_PASSWORD`; otherwise it is
+ * read from the file named by `PGPASSWORD_FILE` or `MIGRATION_PASSWORD_FILE` on each connection.
+ * Verified TLS (`PG_TLS=require`) is required except for the local harness's container databases.
+ *
+ * @param migration - Whether to connect as the migration user instead of the runtime user.
+ * Defaults to `false`.
+ * @throws `Error` if the credentials, host, database, user, port or TLS mode are missing or
+ * invalid.
+ * @throws `Error` if hosted runtime and migration credentials are mixed.
+ */
 export function pool(migration = false): Pool {
   const hosted = hostedMode();
   const passwordFile = process.env[migration ? 'MIGRATION_PASSWORD_FILE' : 'PGPASSWORD_FILE'];

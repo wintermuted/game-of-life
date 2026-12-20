@@ -1,5 +1,12 @@
 import type { ServerResponse } from 'node:http';
 
+/**
+ * Returns the origin of the local UI dev server to proxy to, from `LOCAL_UI_ORIGIN`.
+ *
+ * @returns The origin, or `undefined` when `LOCAL_UI_ORIGIN` is not set.
+ * @throws `Error` if the origin is set outside the local identity harness, or is not an
+ * `http://127.0.0.1` or `http://host.docker.internal` origin with a port.
+ */
 export function localUiOrigin(): string | undefined {
   const value = process.env.LOCAL_UI_ORIGIN;
   if (!value) return undefined;
@@ -16,6 +23,17 @@ export function localUiOrigin(): string | undefined {
   return value;
 }
 
+/**
+ * Fetches a path from the local UI dev server and sends it as the response, with the upstream
+ * status and content type.
+ *
+ * No request headers, cookies or credentials are forwarded, redirects are refused and the fetch
+ * times out after 8 seconds.
+ *
+ * @param origin - The dev server's origin, from {@link localUiOrigin}.
+ * @param path - The path and query to fetch.
+ * @param response - The response to send.
+ */
 export async function proxyLocalUi(
   origin: string,
   path: string,

@@ -1,6 +1,15 @@
 import type { ClientConfig } from 'pg';
 import { verifyCrossProjectIsolation } from '../src/cross-project-isolation.js';
 
+/**
+ * Returns `pg` client options for a project's runtime role, from the `{prefix}_PGHOST` and
+ * `{prefix}_PGPASSWORD` environment variables.
+ *
+ * `CONSUMER` connects as `life_runtime` to `game_of_life`, and `IDENTITY` as `identity_runtime`
+ * to `identity`, over verified TLS with channel binding.
+ *
+ * @throws `Error` if the host is not a direct Neon endpoint or the password is empty.
+ */
 function configuration(prefix: 'CONSUMER' | 'IDENTITY'): ClientConfig {
   const host = process.env[`${prefix}_PGHOST`] ?? '';
   const password = process.env[`${prefix}_PGPASSWORD`] ?? '';

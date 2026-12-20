@@ -1,5 +1,6 @@
 import { createLifeGrid } from '../core/cells';
 
+/** The HighLife replicator, which makes copies of itself under the HighLife ruleset. */
 export const highLifeReplicator = createLifeGrid({
   '2,0': true,
   '3,0': true,

@@ -1,7 +1,20 @@
 import { getCellColor, getNeighborCoordinates, LifeGrid } from '@game-of-life/core';
 import { parseCoordinateKey, getGridBounds } from './gridGeometry';
+/** A stamp's rotation, in degrees. */
 export type StampRotation = 0 | 90 | 180 | 270;
 
+/**
+ * Returns a copy of a grid with another grid stamped onto it, centered on a coordinate.
+ *
+ * The center of the added grid's bounds, rounded down, lands on `targetCoordinate`. Added cells
+ * replace any cells already there.
+ *
+ * @param baseGrid - The grid to stamp onto. It is not changed.
+ * @param additionGrid - The cells to add.
+ * @param targetCoordinate - Where to center the added cells, as an `"x,y"` key.
+ * @returns The merged grid, or `baseGrid` itself if `targetCoordinate` is invalid or
+ * `additionGrid` is empty.
+ */
 export function mergeGridAtCoordinate(
   baseGrid: LifeGrid,
   additionGrid: LifeGrid,
@@ -30,6 +43,7 @@ export function mergeGridAtCoordinate(
   return nextGrid;
 }
 
+/** Returns a copy of a grid with every cell set to one color. */
 export function tintGridCells(grid: LifeGrid, color: string): LifeGrid {
   const tintedGrid: LifeGrid = {} as LifeGrid;
 
@@ -40,6 +54,15 @@ export function tintGridCells(grid: LifeGrid, color: string): LifeGrid {
   return tintedGrid;
 }
 
+/**
+ * Returns the coordinates of the live cells connected to a cell, including diagonally, that have
+ * the same color.
+ *
+ * @param grid - The grid to search.
+ * @param startCoordinate - The `"x,y"` key of the cell to start from.
+ * @returns The region's coordinates, starting with `startCoordinate`, or an empty array if there
+ * is no cell at `startCoordinate`.
+ */
 export function getContiguousLiveRegionByColor(grid: LifeGrid, startCoordinate: string): string[] {
   const startCell = grid[startCoordinate];
   if (!startCell) {
@@ -74,6 +97,16 @@ export function getContiguousLiveRegionByColor(grid: LifeGrid, startCoordinate: 
   return region;
 }
 
+/**
+ * Returns a grid rotated around the center of its bounds, rounded down.
+ *
+ * Each quarter turn moves a cell at offset `(dx, dy)` from the center to `(dy, -dx)`, which is
+ * clockwise when `y` increases upward.
+ *
+ * @param grid - The grid to rotate. It is not changed.
+ * @param rotation - The angle to rotate by, in degrees.
+ * @returns A new rotated grid, or `grid` itself when `rotation` is `0` or the grid is empty.
+ */
 export function rotateGridAroundBoundsCenter(grid: LifeGrid, rotation: StampRotation): LifeGrid {
   if (rotation === 0) {
     return grid;
@@ -117,6 +150,7 @@ export function rotateGridAroundBoundsCenter(grid: LifeGrid, rotation: StampRota
   return rotatedGrid;
 }
 
+/** Returns the rotation 90 degrees further clockwise, wrapping from `270` to `0`. */
 export function rotateStampRotationClockwise(rotation: StampRotation): StampRotation {
   if (rotation === 0) return 90;
   if (rotation === 90) return 180;
@@ -124,6 +158,7 @@ export function rotateStampRotationClockwise(rotation: StampRotation): StampRota
   return 0;
 }
 
+/** Returns the rotation 90 degrees further counterclockwise, wrapping from `0` to `270`. */
 export function rotateStampRotationCounterClockwise(rotation: StampRotation): StampRotation {
   if (rotation === 0) return 270;
   if (rotation === 270) return 180;

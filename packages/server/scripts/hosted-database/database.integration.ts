@@ -8,6 +8,11 @@ import { verifyIsolation, verifyReadiness } from './checks.js';
 import { inspectDatabase } from './inspect.js';
 
 // Only the disposable PostgreSQL CI service runs this file, never the hosted entry point.
+/**
+ * Creates an unconnected client for the disposable localhost `game_of_life` database.
+ *
+ * @throws `Error` if `PGHOST` is not `localhost` or `PGDATABASE` is not `game_of_life`.
+ */
 function fixtureClient(user: string, password: string): Client {
   if (process.env.PGHOST !== 'localhost' || process.env.PGDATABASE !== 'game_of_life') {
     throw new Error('Disposable localhost database fixture required.');

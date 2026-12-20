@@ -1,5 +1,6 @@
 import { createLifeGrid } from '../core/cells';
 
+/** A glider, the smallest spaceship, which moves one cell diagonally every four generations. */
 export const glider = createLifeGrid({
   '0,0': true,
   '1,0': true,
@@ -8,6 +9,7 @@ export const glider = createLifeGrid({
   '1,2': true,
 });
 
+/** A lightweight spaceship (LWSS), which moves two cells every four generations. */
 export const lwss = createLifeGrid({
   '1,0': true,
   '4,0': true,
