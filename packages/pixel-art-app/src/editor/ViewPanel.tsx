@@ -12,12 +12,20 @@ const BACKGROUND_PRESETS: readonly { value: string; label: string }[] = [
   { value: '#ff00ff', label: 'Magenta' },
 ];
 
+/** Props for {@link ViewPanel}. */
 interface Props {
+  /** The current view settings. */
   view: ViewSettings;
+  /** Called when the user changes a setting, with the complete new settings. */
   onChange: (view: ViewSettings) => void;
+  /** Whether to show the theme picker. Defaults to `true`. */
   showThemeSelect?: boolean;
 }
 
+/**
+ * Lets the user change the editor's display settings: theme, the backdrop behind transparent
+ * pixels and grid lines. These never change the artwork or its PNG.
+ */
 export default function ViewPanel({
   view,
   onChange,

@@ -2,14 +2,21 @@ import { useEffect, useRef } from 'react';
 import { SheetGrid, sheetCellAt } from '../domain/spritesheet';
 import SheetGridOverlay from './SheetGridOverlay';
 
+/** Props for {@link SpritesheetPreview}. */
 interface Props {
+  /** The whole spritesheet. */
   image: ImageData;
+  /** The sheet's cell layout, or `null` while it is invalid, which hides the grid and picking. */
   grid: SheetGrid | null;
+  /** The first highlighted cell, 1-based in reading order. */
   first: number;
+  /** The number of cells to highlight from `first`; `0` highlights none. */
   count: number;
+  /** Called when the user clicks a cell, with its 1-based number. */
   onSelectCell: (cell: number) => void;
 }
 
+/** Shows a whole spritesheet scaled to fit, and lets the user click its cells. */
 export default function SpritesheetPreview({
   image,
   grid,

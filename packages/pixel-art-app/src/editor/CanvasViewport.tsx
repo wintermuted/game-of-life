@@ -5,18 +5,39 @@ import { PixelEditor } from './usePixelEditor';
 import { Playback } from './usePlayback';
 import { ViewSettings } from './view';
 
+/** Props for {@link CanvasViewport}. */
 interface Props {
+  /** The editor whose current frame, cursor, zoom and tool the viewport shows and changes. */
   editor: PixelEditor;
+  /** Whether the app uses the dark theme, which changes the canvas backdrop and cursor colors. */
   isDark: boolean;
+  /** The grid and background display settings. */
   view: ViewSettings;
+  /**
+   * The animation preview. While it plays, the viewport shows the playing frame without onion
+   * skin, and a key press or pointer down stops it. Leave it out when there is no preview.
+   */
   playback?: Playback;
+  /** Content drawn over the canvas, such as the spritesheet grid. Defaults to nothing. */
   overlay?: React.ReactNode;
+  /**
+   * Called with a pixel when the user clicks it or presses Space or Enter on it. When set, these
+   * select a pixel instead of painting with the current tool.
+   */
   onPickPixel?: (point: PixelPoint) => void;
+  /**
+   * Called while the user drags across pixels when `onPickPixel` is set. Without `onPickPixel`,
+   * dragging paints and this is never called.
+   */
   onDragPixels?: PixelDrag;
 }
 
 const FAST_STEP = 8;
 
+/**
+ * Shows the editor's pixel canvas in a scrollable, focusable viewport, and lets the user move the
+ * cursor, paint, switch between pencil and eraser, and zoom with the keyboard.
+ */
 export default function CanvasViewport({
   editor,
   isDark,

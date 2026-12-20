@@ -2,13 +2,25 @@ import { Button, ListGroup, ListItem, Tooltip } from '@wintermuted/ui-react';
 import { FolderOpen, RotateCcw, Trash2 } from 'lucide-react';
 import { ArtworkSession } from './useArtworkSession';
 
+/** Props for {@link LibraryPanel}. */
 interface Props {
+  /** The session that lists, opens and deletes saved artwork and recoverable drafts. */
   session: ArtworkSession;
+  /** The id of the open artwork, which the list marks as current. */
   currentId: string;
+  /** The name of the place artwork is saved to, shown when nothing is saved yet. */
   storeLabel: string;
+  /**
+   * Called with an artwork's name when the user asks to delete it. Returns `true` to delete it or
+   * `false` to keep it.
+   */
   confirmDelete: (name: string) => boolean;
 }
 
+/**
+ * Shows the saved artworks and recoverable drafts, and lets the user open or delete saved artwork
+ * and recover or discard drafts.
+ */
 export default function LibraryPanel({
   session,
   currentId,

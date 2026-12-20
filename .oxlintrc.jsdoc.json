@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [],
+  "jsPlugins": [
+    {
+      "name": "jsdoc-js",
+      "specifier": "eslint-plugin-jsdoc"
+    },
+    {
+      "name": "jsdoc-scope",
+      "specifier": "./tools/jsdoc-scope-plugin.mjs"
+    }
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.{ts,tsx,mts,cts}"],
+      "excludeFiles": [
+        "**/*.d.{ts,mts,cts}",
+        "**/*.{test,spec}.{ts,tsx,mts,cts}",
+        "**/{test,tests,__tests__,__mocks__}/**",
+        "**/*.stories.{ts,tsx}",
+        "**/*.config.{ts,mts,cts}",
+        "**/.storybook/**",
+        "**/{generated,__generated__}/**",
+        "**/*.{generated,gen}.{ts,tsx}"
+      ],
+      "rules": {
+        "jsdoc-js/require-jsdoc": [
+          "error",
+          {
+            "enableFixer": false,
+            "exemptEmptyConstructors": false,
+            "exemptOverloadedImplementations": true,
+            "skipInterveningOverloadedDeclarations": false,
+            "checkSetters": false,
+            "require": {
+              "FunctionDeclaration": false
+            },
+            "contexts": [
+              ":matches(Program, Program > ExportNamedDeclaration, Program > ExportDefaultDeclaration) > :matches(FunctionDeclaration, TSDeclareFunction, ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration, TSEnumDeclaration)",
+              "Program > VariableDeclaration[kind='const'] > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression, ClassExpression)",
+              "Program > VariableDeclaration[kind='const'] > VariableDeclarator > :matches(TSAsExpression, TSSatisfiesExpression) > :matches(ArrowFunctionExpression, FunctionExpression, ClassExpression)",
+              "Program > ExportNamedDeclaration > VariableDeclaration[kind='const']",
+              "Program > ExportDefaultDeclaration > :matches(ArrowFunctionExpression, FunctionExpression, ClassExpression)",
+              ":matches(Program > ClassDeclaration, Program > ExportNamedDeclaration > ClassDeclaration, Program > ExportDefaultDeclaration > ClassDeclaration, Program > ExportDefaultDeclaration > ClassExpression, Program > VariableDeclaration[kind='const'] > VariableDeclarator > ClassExpression, Program > ExportNamedDeclaration > VariableDeclaration[kind='const'] > VariableDeclarator > ClassExpression) > ClassBody > :matches(MethodDefinition, TSAbstractMethodDefinition):not([accessibility='private'], [key.type='PrivateIdentifier']) > :matches(FunctionExpression, TSEmptyBodyFunctionExpression)",
+              ":matches(Program > ClassDeclaration, Program > ExportNamedDeclaration > ClassDeclaration, Program > ExportDefaultDeclaration > ClassDeclaration, Program > ExportDefaultDeclaration > ClassExpression, Program > VariableDeclaration[kind='const'] > VariableDeclarator > ClassExpression, Program > ExportNamedDeclaration > VariableDeclaration[kind='const'] > VariableDeclarator > ClassExpression) > ClassBody > :matches(PropertyDefinition, AccessorProperty, TSAbstractPropertyDefinition, TSAbstractAccessorProperty, TSIndexSignature):not([accessibility='private'], [key.type='PrivateIdentifier'])",
+              ":matches(Program, Program > ExportNamedDeclaration, Program > ExportDefaultDeclaration) > TSInterfaceDeclaration > TSInterfaceBody > :matches(TSPropertySignature, TSMethodSignature, TSCallSignatureDeclaration, TSConstructSignatureDeclaration, TSIndexSignature):not([kind='set'])",
+              ":matches(Program, Program > ExportNamedDeclaration) > TSTypeAliasDeclaration > TSTypeLiteral > :matches(TSPropertySignature, TSMethodSignature, TSCallSignatureDeclaration, TSConstructSignatureDeclaration, TSIndexSignature):not([kind='set'])"
+            ]
+          }
+        ],
+        "jsdoc-scope/exported-constants": "error",
+        "jsdoc-scope/write-only-setters": "error"
+      }
+    }
+  ]
+}

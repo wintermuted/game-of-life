@@ -2,10 +2,16 @@ import { Button, NumberStepper, ToggleGroup } from '@wintermuted/ui-react';
 import { Eraser, Minus, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { MIN_ZOOM, PixelEditor, PixelTool } from './usePixelEditor';
 
+/** Props for {@link Toolbar}. */
 interface Props {
+  /** The editor whose tool, undo history and zoom the toolbar controls. */
   editor: PixelEditor;
 }
 
+/**
+ * Lets the user pick the pencil or eraser, undo and redo, and change the zoom, and shows the
+ * cursor's pixel position.
+ */
 export default function Toolbar({ editor }: Props): React.JSX.Element {
   return (
     <div className="pixel-toolbar" role="toolbar" aria-label="Drawing tools">

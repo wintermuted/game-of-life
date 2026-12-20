@@ -10,6 +10,9 @@
     "**/build/**",
     "**/coverage/**",
     ".nx/**",
-    "package-lock.json"
+    "package-lock.json",
+    "tools/jsdoc-scope-plugin.mjs",
+    "tools/jsdoc-lint.test.mjs",
+    "tools/fixtures/jsdoc-lint/**"
   ]
 }

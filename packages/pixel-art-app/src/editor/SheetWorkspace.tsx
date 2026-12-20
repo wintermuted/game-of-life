@@ -38,17 +38,28 @@ import usePlayback from './usePlayback';
 import { useSheetRange, wholeNumber } from './useSheetRange';
 import { ViewSettings } from './view';
 
+/** Props for {@link SheetWorkspace}. */
 interface Props {
+  /** The editor holding the spritesheet document. */
   editor: PixelEditor;
+  /** The open document's spritesheet grid and animations. */
   sheet: SheetMetadata;
+  /** The editor's display settings; grid lines also toggle the sheet's cell outlines. */
   view: ViewSettings;
+  /** Whether the dark theme is active. */
   isDark: boolean;
+  /** Whether the workspace is hidden behind another page, which stops animation playback. */
   hidden: boolean;
+  /** Called when the user asks to export a sheet animation as a GIF, with that animation. */
   onExport: (animation: SheetAnimation) => void;
 }
 
 const NO_FRAMES: readonly PixelFrame[] = [];
 
+/**
+ * Shows a spritesheet on the canvas with its cell grid, and lets the user preview, add, edit,
+ * remove and export its animations, picking each animation's range of cells on the canvas.
+ */
 export default function SheetWorkspace({
   editor,
   sheet,

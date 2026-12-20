@@ -15,16 +15,23 @@ const DEFAULT_PALETTE: readonly { value: string; label: string }[] = [
   { value: '#6d4c41', label: 'Brown' },
 ];
 
+/** Returns a `#rrggbb` color as an accessible label such as `RGB 255, 136, 0`. */
 function toRgbLabel(color: string): string {
   const [r, g, b] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
   return `RGB ${r}, ${g}, ${b}`;
 }
 
+/** Props for {@link Palette}. */
 interface Props {
+  /** The active drawing color, as a `#rrggbb` hex string. */
   color: string;
+  /** Called with the `#rrggbb` color the user picks from the palette or the custom color picker. */
   onChange: (color: string) => void;
 }
 
+/**
+ * Shows the preset color swatches and a custom color picker, and the active color in hex and RGB.
+ */
 export default function Palette({ color, onChange }: Props): React.JSX.Element {
   const inPalette = DEFAULT_PALETTE.some((choice) => choice.value === color);
   return (

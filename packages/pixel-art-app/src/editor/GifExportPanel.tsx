@@ -16,11 +16,18 @@ import { ArtworkStore } from '../storage/store';
 import { PLAY_OPTIONS } from './playOptions';
 import useGifSequence from './useGifSequence';
 
+/** Props for {@link GifExportPanel}. */
 interface Props {
+  /** The store the saved artworks are loaded from. */
   store: ArtworkStore;
+  /** The saved artworks the user can add as frames. */
   entries: LibraryEntry[];
 }
 
+/**
+ * Lets the user join saved artworks, in order, into one animated GIF, set its name, frame delay,
+ * play count and scale, preview it and download it.
+ */
 export default function GifExportPanel({ store, entries }: Props): React.JSX.Element {
   const gif = useGifSequence(store, entries);
   const { frames, settings, setSettings } = gif;

@@ -1,12 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { PixelImage } from '../domain';
 
+/** Props for {@link PixelThumbnail}. */
 interface Props {
+  /** The image to preview. */
   image: PixelImage;
+  /**
+   * The target size of the longer side, in CSS pixels. Each image pixel is scaled by a whole
+   * number of at least `1`, so the result may be smaller, or larger for big images. Defaults to
+   * `48`.
+   */
   size?: number;
 }
 
-// Static preview of one image; transparent pixels show the CSS checkerboard behind it.
+/**
+ * Shows a static preview of one image; transparent pixels show the CSS checkerboard behind it.
+ * Hidden from assistive technology.
+ */
 export default function PixelThumbnail({ image, size = 48 }: Props): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null);
   const { width, height, pixels } = image;

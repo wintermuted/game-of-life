@@ -9,39 +9,81 @@ import {
 import { PixelImage } from '../domain';
 import { ViewSettings, backdropColor, getPixelLayout } from './view';
 
+/** A pixel position in an image, in 0-based columns and rows from the top-left corner. */
 export interface PixelPoint {
+  /** The column, 0-based. */
   x: number;
+  /** The row, 0-based. */
   y: number;
 }
 
+/**
+ * Called while the user drags across the canvas in selection mode.
+ *
+ * - `start`: the pixel where the drag began.
+ * - `end`: the pixel under the pointer, or `null` when it is outside the image or the drag was
+ *   cancelled.
+ * - `phase`: `move` while dragging, `end` when the pointer is released, `cancel` when the drag
+ *   is interrupted.
+ */
 export type PixelDrag = (
   start: PixelPoint,
   end: PixelPoint | null,
   phase: 'move' | 'end' | 'cancel',
 ) => void;
 
+/** Props for {@link PixelCanvas}. */
 interface Props {
+  /** The image to draw. */
   image: PixelImage;
-  // Drawn faintly behind transparent pixels (onion skin); never part of the artwork.
+  /**
+   * An image drawn faintly behind transparent pixels (onion skin); never part of the artwork.
+   * Defaults to `null`, which draws none.
+   */
   onion?: PixelImage | null;
+  /** The size of one image pixel on screen, in CSS pixels. */
   zoom: number;
+  /** The keyboard cursor's pixel, drawn as an outline. */
   cursor: PixelPoint;
+  /** Whether the dark theme is active, which picks the grid, cursor and checkerboard colors. */
   isDark: boolean;
+  /** The editor's display settings for the backdrop and grid lines. */
   view: ViewSettings;
+  /** Called when the user presses the primary button to start painting. */
   onStrokeStart: () => void;
+  /**
+   * Called as a stroke moves, with the in-bounds pixels along the line from the last painted
+   * pixel, so fast movements leave no gaps.
+   */
   onStrokePaint: (points: PixelPoint[]) => void;
+  /** Called when a stroke ends because the pointer was released, cancelled or lost. */
   onStrokeEnd: () => void;
+  /** Called when the pixel under the pointer changes, with that pixel. */
   onCursorChange: (point: PixelPoint) => void;
+  /**
+   * Called when the user clicks a pixel without dragging, with that pixel. When set, the canvas
+   * is in selection mode and pointer presses select instead of painting.
+   */
   onPickPixel?: (point: PixelPoint) => void;
+  /**
+   * Called while the user drags at least 4 CSS pixels in selection mode. Only used when
+   * `onPickPixel` is set.
+   */
   onDragPixels?: PixelDrag;
 }
 
+/** The opacity of onion-skin pixels, from `0` to `1`. */
 const ONION_ALPHA = 0.3;
 
+/** Limits a value to a range, inclusive at both ends. */
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * Shows an image as a zoomed pixel grid and lets the user paint on it with the pointer, or pick
+ * and drag-select pixels in selection mode.
+ */
 export default function PixelCanvas({
   image,
   onion = null,
