@@ -224,6 +224,7 @@ jobs:
         build,
         accessibility,
         pseudo-locales,
+        identity-bff,
         identity-e2e,
         pages,
         codeql,
