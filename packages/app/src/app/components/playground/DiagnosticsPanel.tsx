@@ -61,7 +61,7 @@ export function DiagnosticsPanel(props: {
       items={[
         {
           id: 'diagnostics',
-          label: 'State',
+          label: t('diagnostics.stateTab'),
           content: activeSidebarTab === 'diagnostics' && (
             <div className="diagnostics-panel">
               <DisclosureSection title={t('diagnostics.statistics')}>
@@ -85,7 +85,7 @@ export function DiagnosticsPanel(props: {
         },
         {
           id: 'patterns',
-          label: 'Patterns',
+          label: t('diagnostics.patternsTab'),
           content: activeSidebarTab === 'patterns' && (
             <div className="right-column-card-fill">
               <PatternInput

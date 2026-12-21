@@ -49,6 +49,14 @@
         "cwd": "packages/app"
       },
       "dependsOn": ["build"]
+    },
+    "pseudo-locale": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "npm run pseudo-locale",
+        "cwd": "packages/app"
+      },
+      "dependsOn": ["^build"]
     }
   },
   "tags": ["type:app", "scope:app"]

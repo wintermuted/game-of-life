@@ -66,7 +66,7 @@ export default function Palette({ color, onChange }: Props): React.JSX.Element {
           placement="right"
         />
         <span className="pixel-color-readout" data-testid="active-color">
-          {color} · {t('palette.rgb', { r, g, b })}
+          <span translate="no">{color}</span> · {t('palette.rgb', { r, g, b })}
         </span>
       </div>
     </div>

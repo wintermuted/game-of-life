@@ -22,24 +22,25 @@ npm run dev
 
 ## Available commands
 
-| Command                     | Purpose                                                          |
-| --------------------------- | ---------------------------------------------------------------- |
-| `npm run dev` / `npm start` | Start the application development server.                        |
-| `npm run dev:pixel-art`     | Start the standalone Pixel Art Builder at http://localhost:3100. |
-| `npm run storybook`         | Start the product component library at http://127.0.0.1:6006.    |
-| `npm run build`             | Build all packages, including the component catalog.             |
-| `npm run build:ui`          | Build the four UI libraries and their dependencies.              |
-| `npm run build:app`         | Build app and its library dependencies.                          |
-| `npm run build:storybook`   | Build the static component catalog.                              |
-| `npm test`                  | Run workspace tests.                                             |
-| `npm run test:watch`        | Run app tests in watch mode.                                     |
-| `npm run test:ui`           | Open the app's Vitest UI.                                        |
-| `npm run test:coverage`     | Reproduce aggregate browser/game unit coverage.                  |
-| `npm run test:a11y`         | Run the Storybook, page and keyboard accessibility checks.       |
-| `npm run lint`              | Lint browser/game packages and Storybook with Oxlint.            |
-| `npm run format`            | Format supported repository files with Oxfmt.                    |
-| `npm run format:check`      | Check formatting without modifying files.                        |
-| `npm run preview`           | Preview the production app build.                                |
+| Command                      | Purpose                                                          |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `npm run dev` / `npm start`  | Start the application development server.                        |
+| `npm run dev:pixel-art`      | Start the standalone Pixel Art Builder at http://localhost:3100. |
+| `npm run storybook`          | Start the product component library at http://127.0.0.1:6006.    |
+| `npm run build`              | Build all packages, including the component catalog.             |
+| `npm run build:ui`           | Build the four UI libraries and their dependencies.              |
+| `npm run build:app`          | Build app and its library dependencies.                          |
+| `npm run build:storybook`    | Build the static component catalog.                              |
+| `npm test`                   | Run workspace tests.                                             |
+| `npm run test:watch`         | Run app tests in watch mode.                                     |
+| `npm run test:ui`            | Open the app's Vitest UI.                                        |
+| `npm run test:coverage`      | Reproduce aggregate browser/game unit coverage.                  |
+| `npm run test:a11y`          | Run the Storybook, page and keyboard accessibility checks.       |
+| `npm run test:pseudo-locale` | Load every page in the `en-XA` and `en-Arab` pseudo-locales.     |
+| `npm run lint`               | Lint browser/game packages and Storybook with Oxlint.            |
+| `npm run format`             | Format supported repository files with Oxfmt.                    |
+| `npm run format:check`       | Check formatting without modifying files.                        |
+| `npm run preview`            | Preview the production app build.                                |
 
 CI owns clean installation, Oxlint, Oxfmt checks, package builds/typechecks, and
 workspace tests on Node 22 and 24. Local lint, typecheck, and build runs are not
@@ -127,6 +128,20 @@ The apps and component library target WCAG 2.2 Level AA. Oxlint's `jsx-a11y`
 rules come from the shared `.oxlintrc.a11y.json`, and browser checks run with
 `npm run test:a11y` after `npx playwright install chromium`. See
 [Accessibility](accessibility.md) for what's checked, CI, and known gaps.
+
+## Internationalization
+
+`.oxlintrc.json` also extends `.oxlintrc.i18n.json`, whose `react/jsx-no-literals`
+rule fails lint on text in JSX that isn't in a catalog. Both apps have a Playwright
+pass that loads every page in the `en-XA` and `en-Arab` pseudo-locales:
+
+```bash
+npx playwright install chromium
+npm run test:pseudo-locale
+```
+
+See [Internationalization](internationalization.md) for the catalogs, the checks, how
+to fix what the pass reports, and what isn't translated yet.
 
 ## File size and responsibility boundaries
 

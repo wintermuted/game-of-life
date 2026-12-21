@@ -1,4 +1,9 @@
-import { addPseudoLocales, setupI18n, syncDocumentLanguage } from '@game-of-life/i18n';
+import {
+  addPseudoLocales,
+  setupI18n,
+  syncDocumentLanguage,
+  syncDocumentTitle,
+} from '@game-of-life/i18n';
 import en from './locales/en';
 import es from './locales/es';
 import { en as controlsEn, es as controlsEs } from './locales/uiControls';
@@ -32,5 +37,6 @@ const i18n = setupI18n({
 });
 
 syncDocumentLanguage(i18n);
+syncDocumentTitle(i18n, 'app.documentTitle');
 
 export default i18n;

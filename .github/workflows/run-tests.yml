@@ -147,6 +147,28 @@ jobs:
           AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
         run: npx nx run-many -t a11y --projects="$AFFECTED_PROJECTS"
 
+  pseudo-locales:
+    needs: changes
+    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/pixel-art-app')
+    # Playwright 1.58 can't install Chromium's system dependencies on newer Ubuntu images.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and browser dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Check pages for hard-coded text and layouts that break in the pseudo-locales
+        env:
+          AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
+        run: npx nx run-many -t pseudo-locale --projects="$AFFECTED_PROJECTS"
+
   identity-bff:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.hosted == 'true' || needs.changes.outputs.terraform == 'true' || needs.changes.outputs.database == 'true'
@@ -201,7 +223,7 @@ jobs:
         tooling,
         build,
         accessibility,
-        identity-bff,
+        pseudo-locales,
         identity-e2e,
         pages,
         codeql,

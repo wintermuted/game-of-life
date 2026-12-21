@@ -227,5 +227,7 @@ export default {
     totalDeaths: 'Total Deaths',
     cellData: 'Cell Data',
     panelsLabel: 'Simulation panels',
+    stateTab: 'State',
+    patternsTab: 'Patterns',
   },
 };

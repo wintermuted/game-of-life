@@ -62,7 +62,7 @@ function Landing() {
           <div className="landing-pattern-details">
             <Link to="/profile?creator=system">
               <User size={14} aria-hidden="true" />
-              {showcase.author}
+              {t('patternSource.system')}
             </Link>
             <Link to={`/explore?ruleset=${encodeURIComponent(showcase.rulesetId)}`}>
               <BookOpen size={14} aria-hidden="true" />

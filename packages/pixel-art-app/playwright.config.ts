@@ -1,0 +1,27 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4174;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+// Production builds drop the pseudo-locales, so the pages are served from an `e2e` mode build.
+// It goes under node_modules so it never overwrites the production build in `build/`.
+const OUT_DIR = '../../node_modules/.cache/pseudo-locale/pixel-art-app';
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: 'pseudo-locale.e2e.ts',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    // The trailing slash keeps Vite's base path when a test opens a relative route.
+    baseURL: `${ORIGIN}/`,
+    ...devices['Desktop Chrome'],
+    reducedMotion: 'reduce',
+  },
+  webServer: {
+    command: `npx vite build --mode e2e --outDir ${OUT_DIR} --emptyOutDir && npx vite preview --outDir ${OUT_DIR} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: ORIGIN,
+    reuseExistingServer: !process.env.CI,
+    timeout: 240_000,
+  },
+});

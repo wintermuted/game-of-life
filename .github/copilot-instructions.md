@@ -80,6 +80,21 @@ This repo follows the wintermuted accessibility standard: WCAG 2.2 Level AA, des
 - Give every new page a Playwright axe check. Where this repo has Storybook, give every new component a story so the a11y addon tests it.
 - Passing the automated checks doesn't prove a page is accessible. Before a public release, still check keyboard-only use, a screen reader, 200% zoom and 320px reflow, reduced motion, and contrast in every theme.
 
+## Internationalization
+
+This repo follows the wintermuted internationalization standard, described in `i18n/STANDARD.md` in wintermuted/corpo. The app is ready to translate: English is the source locale, and every language is a catalog.
+
+- Put all user-facing text in the i18next catalog and render it with `t()` or `<Trans>`. That includes text in JSX, the `alt`, `aria-*`, `label`, `placeholder` and `title` attributes, the page title, toasts and error messages. Use interpolation (`"Signed in as {{name}}"`), never concatenation, and plural keys (`_one`, `_other`) with `count`.
+- Add every new key to the English catalog. Give every other language the same keys and the plural forms `Intl.PluralRules` lists for it.
+- Format dates, times, numbers, currency, units, lists and relative times with `Intl` and the active locale. Never call `toLocale*String()` without a locale or hard-code `en-US`, and label a place's time with its time zone. Use locale-independent formats, such as `toISOString()`, for CSV, URLs, APIs and logs.
+- Use CSS logical properties (`margin-inline-start`, `inset-inline-end`) instead of `left` and `right`, and mirror icons that point in a direction when `dir` is `rtl`. Don't give text containers fixed widths.
+- APIs return error codes, and the UI turns each one into a message.
+- Keep the copied files unchanged: `.oxlintrc.i18n.json` (or `eslint.i18n.config.js`), `pseudo-locale.ts`, `catalog-check.ts` and `pseudo-locale-page.ts`. Don't turn off `react/jsx-no-literals`, skip a pseudo-locale page check, or add text to the helper's `allow` list to make CI pass. Translate the text, or add the narrowest exception, with a reason and a link to an issue labeled `i18n`. Mark text that's never translated, such as a product name or user input, with `translate="no"`.
+- Detect the language from `?lng=`, then the reader's saved pick, then the browser's language. Save a language only from the app's language picker; keep the detector's `caches: []`. Keep `<html lang>` and `dir` in step with the language the app shows.
+- Give every new page a Playwright check in both pseudo-locales, `en-XA` and `en-Arab`. Look at new UI with `?lng=en-XA` and `?lng=en-Arab` for clipped text and layouts that don't mirror.
+
+In this repository the shared i18next setup is `@game-of-life/i18n` (`packages/i18n`), and each app has its own catalogs in `src/i18n/locales`. The copied files are `packages/i18n/src/pseudo-locale.ts` and `tools/i18n/`. New app routes go in `packages/app/e2e/routes.mjs`, and the Pixel Art Builder's views go in `packages/pixel-art-app/e2e/pseudo-locale.e2e.ts`. [docs/internationalization.md](../docs/internationalization.md) has the rest, including the content-or-UI-text decision for the pattern catalog.
+
 ## Testing and validation
 
 Tests use Vitest and React Testing Library, colocated as `*.spec.ts(x)` or

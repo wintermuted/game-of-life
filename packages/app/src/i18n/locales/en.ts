@@ -6,6 +6,7 @@ import play from './enPlay';
 export default {
   app: {
     title: 'Game of Life',
+    documentTitle: 'Game of Life | Draw, change the rules and share',
     alphaBadge: 'Alpha',
   },
   account: {

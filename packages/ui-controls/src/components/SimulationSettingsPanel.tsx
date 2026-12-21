@@ -72,7 +72,7 @@ export function SimulationSettingsPanel({
                 onMouseEnter={(event) => onShowHelp(event, setting.description)}
                 onMouseLeave={onHideHelp}
               >
-                <span className="rules-popover-trigger-icon" aria-hidden="true">
+                <span className="rules-popover-trigger-icon" aria-hidden="true" translate="no">
                   {INFO_GLYPH}
                 </span>
               </span>

@@ -108,7 +108,7 @@ function Settings() {
         <div className="settings-storage-summary">
           <h3 className="settings-summary-title">{t('settings.storage.summaryTitle')}</h3>
           <pre className="settings-storage-json" aria-label={t('settings.storage.summaryTitle')}>
-            <code>{JSON.stringify(snapshot, null, 2)}</code>
+            <code translate="no">{JSON.stringify(snapshot, null, 2)}</code>
           </pre>
         </div>
 
