@@ -1,8 +1,8 @@
 import { DrawColorPicker } from '@game-of-life/ui-controls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { fn } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Controls/DrawColorPicker',
@@ -27,8 +27,7 @@ const meta = {
     onChange: fn(),
     onCustomColorCommitted: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof DrawColorPicker>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <DrawColorPicker
         {...args}
@@ -46,7 +45,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof DrawColorPicker>;
 export default meta;
 type Story = StoryObj<typeof meta>;

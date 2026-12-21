@@ -1,8 +1,8 @@
-import { BoardNameForm, type BoardNameFormProps } from '@game-of-life/ui-patterns';
+import { BoardNameForm } from '@game-of-life/ui-patterns';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useArgs } from 'storybook/preview-api';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { ReactElement } from 'react';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Forms/BoardNameForm',
@@ -16,8 +16,7 @@ const meta = {
     },
   },
   args: { name: 'Glider', mode: 'rename', onNameChange: fn(), onSubmit: fn(), onCancel: fn() },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<BoardNameFormProps>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <div className="wm-modal-panel">
         <BoardNameForm
@@ -29,7 +28,7 @@ const meta = {
         />
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof BoardNameForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;

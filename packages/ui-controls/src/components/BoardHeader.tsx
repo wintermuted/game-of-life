@@ -110,10 +110,14 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
                 className="btn btn-sm btn-secondary-neutral"
                 type="button"
                 onClick={toggleCurrentPatternStar}
-                aria-label={isStarredByCurrentUser ? t('explore.favorited') : t('explore.favorite')}
+                aria-pressed={isStarredByCurrentUser}
                 title={isStarredByCurrentUser ? t('explore.favorited') : t('explore.favorite')}
               >
-                <Star size={12} fill={isStarredByCurrentUser ? 'currentColor' : 'none'} />
+                <Star
+                  size={12}
+                  fill={isStarredByCurrentUser ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
                 <span>{t('playground.infoStarsLabel', { count: patternStars })}</span>
               </button>
               {isSystemPattern ? (
@@ -121,10 +125,9 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
                   className="btn btn-sm btn-secondary-neutral"
                   type="button"
                   onClick={onViewForks}
-                  aria-label={t('playground.viewForks')}
                   title={t('playground.viewForks')}
                 >
-                  <GitFork size={12} />
+                  <GitFork size={12} aria-hidden="true" />
                   <span>{t('playground.infoForksLabel', { count: patternForks })}</span>
                 </button>
               ) : null}

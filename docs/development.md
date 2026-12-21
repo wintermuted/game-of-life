@@ -35,6 +35,7 @@ npm run dev
 | `npm run test:watch`        | Run app tests in watch mode.                                     |
 | `npm run test:ui`           | Open the app's Vitest UI.                                        |
 | `npm run test:coverage`     | Reproduce aggregate browser/game unit coverage.                  |
+| `npm run test:a11y`         | Run the Storybook, page and keyboard accessibility checks.       |
 | `npm run lint`              | Lint browser/game packages and Storybook with Oxlint.            |
 | `npm run format`            | Format supported repository files with Oxfmt.                    |
 | `npm run format:check`      | Check formatting without modifying files.                        |
@@ -104,6 +105,13 @@ Former duplicate-argument, octal-literal, and `new Symbol` checks are covered
 by parser/compiler diagnostics rather than standalone rules. Oxfmt handles extra
 semicolons and mixed indentation, preserves single-quoted code, uses two-space
 indentation and LF endings, and excludes generated outputs and the npm lockfile.
+
+## Accessibility
+
+The apps and component library target WCAG 2.2 Level AA. Oxlint's `jsx-a11y`
+rules come from the shared `.oxlintrc.a11y.json`, and browser checks run with
+`npm run test:a11y` after `npx playwright install chromium`. See
+[Accessibility](accessibility.md) for what's checked, CI, and known gaps.
 
 ## File size and responsibility boundaries
 

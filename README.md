@@ -34,6 +34,7 @@ boards do not require a server.
 - [Architecture](docs/architecture.md) - Package responsibilities, dependency boundaries, and project background.
 - [Development](docs/development.md) - Commands, tooling, code organization, and contributor guidelines.
 - [Component library](docs/component-library.md) - Storybook examples, authoring, and extracted components.
+- [Accessibility](docs/accessibility.md) - WCAG 2.2 AA target, automated checks, running them locally, and known gaps.
 - [Deployment and badges](docs/deployment.md) - Change-aware CI, GitHub Pages, PR previews, coverage, and bundle-size reporting.
 - [Local identity](packages/server/docs/local-identity.md) - Optional identity server and private account-board setup.
 - [Pixel Art Builder](packages/pixel-art-app/README.md) - Standalone transparent pixel-art editor (`npm run dev:pixel-art`), not deployed with the game.

@@ -114,7 +114,7 @@ export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props):
           className="play-about-forks-count"
           type="button"
           onClick={onViewForks}
-          aria-label={t('playground.viewForks')}
+          aria-label={t('playground.infoForksLabel', { count: patternForks })}
           title={t('playground.viewForks')}
         >
           {patternForks}

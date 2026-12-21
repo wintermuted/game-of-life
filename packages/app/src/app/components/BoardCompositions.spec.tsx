@@ -40,7 +40,9 @@ describe('Board compositions', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'playground.saveAs' }));
     expect(props.onRename).toHaveBeenCalledOnce();
     expect(menu.open).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'explore.favorite' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'playground.infoStarsLabel', pressed: false }),
+    );
     expect(props.onToggleStar).toHaveBeenCalledOnce();
     rerender(<BoardHeader {...props} canSave={false} />);
     expect(screen.getByRole('button', { name: 'playground.save' })).toBeDisabled();
@@ -54,10 +56,12 @@ describe('Board compositions', () => {
     const { rerender } = render(<BoardHeader {...props} isSystemPattern />);
     expect(screen.queryByRole('button', { name: 'playground.editTitle' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'playground.save' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'playground.viewForks' }));
+    fireEvent.click(screen.getByRole('button', { name: 'playground.infoForksLabel' }));
     expect(props.onViewForks).toHaveBeenCalledOnce();
     rerender(<BoardHeader {...props} isUnsavedDraftBoard isUnsavedEditableBoard />);
-    expect(screen.queryByRole('button', { name: 'explore.favorite' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'playground.infoStarsLabel' }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'playground.save' }));
     expect(props.onSaveDraft).toHaveBeenCalledOnce();
     expect(props.onSave).not.toHaveBeenCalled();

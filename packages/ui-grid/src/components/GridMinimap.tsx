@@ -192,13 +192,15 @@ export default function GridMinimap({
   if (!miniMapGeometry) return null;
 
   return (
-    <div className="grid-overlay-minimap" aria-label={miniMapLabel} role="img">
+    <div className="grid-overlay-minimap" aria-label={miniMapLabel} role="group">
       <div className="grid-overlay-minimap-frame">
         <svg
           width={MINIMAP_SIZE}
           height={MINIMAP_SIZE}
           viewBox={`0 0 ${MINIMAP_SIZE} ${MINIMAP_SIZE}`}
           className={`grid-overlay-minimap-canvas${isMiniMapPanning ? ' grid-overlay-minimap-canvas-panning' : ''}`}
+          role="img"
+          aria-label={miniMapViewportLabel}
           onMouseDown={handleMiniMapMouseDown}
           onMouseMove={handleMiniMapMouseMove}
           onMouseUp={handleMiniMapPanEnd}
@@ -257,7 +259,6 @@ export default function GridMinimap({
             width={miniMapGeometry.viewportWidth}
             height={miniMapGeometry.viewportHeight}
             className="grid-overlay-minimap-viewport"
-            aria-label={miniMapViewportLabel}
           />
         </svg>
 

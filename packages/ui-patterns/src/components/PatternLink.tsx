@@ -10,6 +10,10 @@ export interface PatternLinkProps {
   children: ReactNode;
   /** Called when the user clicks the link. */
   onClick?: () => void;
+  /** Whether to hide a link that repeats a nearby link from assistive technology. */
+  'aria-hidden'?: boolean;
+  /** The tab order position. Use -1 to skip a link that repeats a nearby link. */
+  tabIndex?: number;
 }
 
 /**

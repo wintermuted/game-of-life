@@ -104,12 +104,19 @@ function clampBoardOffset(value: number): number {
   return Math.max(-MAX_BOARD_OFFSET, Math.min(MAX_BOARD_OFFSET, value));
 }
 
-/** Returns whether a key event's target is a form control or editable. */
+/**
+ * Returns whether a key event's target should keep its own key handling: a form control, an
+ * editable element, or anything inside an open modal dialog.
+ */
 function isInteractiveKeyboardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
 
   const tagName = target.tagName.toLowerCase();
-  return target.isContentEditable || ['input', 'textarea', 'select', 'button'].includes(tagName);
+  return (
+    target.isContentEditable ||
+    ['input', 'textarea', 'select', 'button'].includes(tagName) ||
+    target.closest('[aria-modal="true"]') !== null
+  );
 }
 
 /**
@@ -117,8 +124,8 @@ function isInteractiveKeyboardTarget(target: EventTarget | null): boolean {
  * for the view center, hovered cell and selection.
  *
  * Listens for keyboard shortcuts on `window` while mounted, unless a form
- * control has focus: `W`/`A`/`S`/`D` pan by 10 cells, `Q`/`E` zoom out and in,
- * and `R` centers the view.
+ * control or a modal dialog has focus: `W`/`A`/`S`/`D` pan by 10 cells,
+ * `Q`/`E` zoom out and in, and `R` centers the view.
  */
 function Grid({
   game,

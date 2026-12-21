@@ -62,7 +62,9 @@ describe('Extracted pattern presentation', () => {
       </>,
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'explore.sourceFilterLabel: patternSource.user' }),
+      screen.getByRole('button', {
+        name: 'Pattern author (explore.sourceFilterLabel: patternSource.user)',
+      }),
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'explore.categoryFilterLabel: Spaceships' }),

@@ -136,6 +136,8 @@ export default {
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     toggleDarkMode: 'Toggle dark mode',
+    darkTheme: 'Dark',
+    lightTheme: 'Light',
     viewSource: 'View source on GitHub',
   },
   footer: {

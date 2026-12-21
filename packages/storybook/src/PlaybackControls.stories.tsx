@@ -1,8 +1,8 @@
 import { PlaybackControls } from '@game-of-life/ui-controls';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Controls/PlaybackControls',
@@ -21,8 +21,7 @@ const meta = {
     onResetRequested: fn(),
     updateGenerationSpeed: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof PlaybackControls>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <div className="grid-controls-form grid-controls-form-play">
         <PlaybackControls
@@ -46,7 +45,7 @@ const meta = {
         />
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof PlaybackControls>;
 export default meta;
 type Story = StoryObj<typeof meta>;

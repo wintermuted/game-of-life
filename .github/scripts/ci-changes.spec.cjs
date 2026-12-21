@@ -58,7 +58,12 @@ describe('Nx affected file selection', () => {
   });
 
   test('real Nx graph excludes infrastructure for browser-only shared configuration', () => {
-    for (const file of ['.oxlintrc.json', 'vitest.coverage.config.mts']) {
+    for (const file of [
+      '.oxlintrc.json',
+      '.oxlintrc.a11y.json',
+      'tools/a11y/pages.mjs',
+      'vitest.coverage.config.mts',
+    ]) {
       const projects = findAffectedProjects([file]);
       assert.ok(!projects.includes('hosted-infrastructure'), file);
       const jobs = selectJobs([file], projects);

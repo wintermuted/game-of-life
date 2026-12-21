@@ -33,6 +33,11 @@ describe('Grid minimap integration', () => {
     expect(zoom).toHaveTextContent('8');
     fireEvent.keyDown(window, { key: 'q' });
     expect(zoom).toHaveTextContent('7');
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('aria-modal', 'true');
+    fireEvent.keyDown(dialog.appendChild(document.createElement('div')), { key: 'q' });
+    dialog.remove();
+    expect(zoom).toHaveTextContent('7');
     for (let index = 0; index < 5; index++) {
       fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     }

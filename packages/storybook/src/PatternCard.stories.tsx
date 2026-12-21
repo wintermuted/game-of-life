@@ -1,9 +1,9 @@
 import { PatternCard, PatternMetadataBadges, PatternSourceBadge } from '@game-of-life/ui-patterns';
 import { glider } from '@game-of-life/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Patterns/PatternCard',
@@ -27,8 +27,7 @@ const meta = {
     onFork: fn(),
     onFavorite: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof PatternCard>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     return (
       <PatternCard
         {...args}
@@ -53,7 +52,7 @@ const meta = {
         }}
       />
     );
-  },
+  }),
 } satisfies Meta<typeof PatternCard>;
 export default meta;
 type Story = StoryObj<typeof meta>;

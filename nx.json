@@ -9,6 +9,7 @@
       "{workspaceRoot}/vite.config.*",
       "{workspaceRoot}/vitest*.mts",
       "{workspaceRoot}/.oxlintrc.json",
+      "{workspaceRoot}/.oxlintrc.a11y.json",
       "{workspaceRoot}/.npmrc",
       "{workspaceRoot}/.nvmrc"
     ]
@@ -26,6 +27,7 @@
       "inputs": [
         "{projectRoot}/**/*",
         "{workspaceRoot}/.oxlintrc.json",
+        "{workspaceRoot}/.oxlintrc.a11y.json",
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/.gitignore"
       ],

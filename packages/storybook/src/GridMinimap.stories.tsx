@@ -1,9 +1,9 @@
 import { GridMinimap } from '@game-of-life/ui-grid';
 import { useThemeMode } from '@game-of-life/ui';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { ComponentProps, ReactElement } from 'react';
-import { useArgs } from 'storybook/preview-api';
+import type { ReactElement } from 'react';
 import { fn } from 'storybook/test';
+import { withLiveArgs } from './withLiveArgs';
 
 const meta = {
   title: 'Product/Grid/GridMinimap',
@@ -25,8 +25,7 @@ const meta = {
     panViewportToWorldCoordinate: fn(),
     toggleBoardMaximized: fn(),
   },
-  render: function Render(args): ReactElement {
-    const [, updateArgs] = useArgs<ComponentProps<typeof GridMinimap>>();
+  render: withLiveArgs(function Render(args, updateArgs): ReactElement {
     const { mode } = useThemeMode();
     return (
       <div className="grid-stage storybook-grid" data-theme-mode={mode}>
@@ -47,7 +46,7 @@ const meta = {
         />
       </div>
     );
-  },
+  }),
 } satisfies Meta<typeof GridMinimap>;
 export default meta;
 type Story = StoryObj<typeof meta>;

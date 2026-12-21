@@ -123,6 +123,28 @@ jobs:
           path: packages/storybook/build
           if-no-files-found: error
 
+  accessibility:
+    needs: changes
+    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/pixel-art-app') || contains(needs.changes.outputs.projects, '@game-of-life/storybook')
+    # Playwright 1.58 can't install Chromium's system dependencies on newer Ubuntu images.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium and browser dependencies
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Check stories and pages against WCAG 2.2 AA
+        env:
+          AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
+        run: npx nx run-many -t a11y --projects="$AFFECTED_PROJECTS"
+
   identity-bff:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.hosted == 'true' || needs.changes.outputs.terraform == 'true' || needs.changes.outputs.database == 'true'
@@ -171,7 +193,18 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [changes, tooling, build, identity-bff, identity-e2e, pages, codeql, canonical-paths]
+    needs:
+      [
+        changes,
+        tooling,
+        build,
+        accessibility,
+        identity-bff,
+        identity-e2e,
+        pages,
+        codeql,
+        canonical-paths,
+      ]
     runs-on: ubuntu-latest
     steps:
       - name: Require all selected checks to succeed

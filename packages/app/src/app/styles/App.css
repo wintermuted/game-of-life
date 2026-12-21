@@ -885,9 +885,10 @@ body.gol-board-maximized .wm-toast {
   align-items: center;
   min-height: 1.4rem;
   padding: 0.14rem 0.45rem;
+  border: 1px solid var(--wm-color-warning-border);
   border-radius: var(--wm-radius-sm);
-  background: color-mix(in srgb, var(--wm-color-warning) 16%, transparent);
-  color: var(--wm-color-warning);
+  background: var(--wm-color-warning-soft);
+  color: var(--wm-color-text-primary);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -3294,6 +3295,11 @@ body.gol-board-maximized .wm-toast {
 
 .explore-filters-meta-row .profile-persistence-note {
   margin: 0;
+}
+
+/* The theme's muted count text is 4.08:1 on its badge in the light theme; WCAG 1.4.3 needs 4.5:1. */
+.app-layout .wm-checkbox-filter-count {
+  color: var(--wm-color-text-secondary);
 }
 
 .explore-pattern-card {

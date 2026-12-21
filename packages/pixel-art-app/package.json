@@ -17,7 +17,8 @@
     "preview": "vite preview",
     "lint": "oxlint --config ../../.oxlintrc.json --max-warnings 0 .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "a11y": "node --test e2e/a11y.e2e.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
