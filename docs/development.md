@@ -7,7 +7,15 @@
 Use Node.js 26 LTS. The root `.nvmrc` holds the major line (`26`) and is the only
 pin: CI, the server images and `engines` all follow it, as set by the
 [Node version policy](https://github.com/wintermuted/corpo/blob/main/docs/adr/0002-node-version-policy.md).
-Type definitions (`@types/node`) still track Node 24 for now.
+Type definitions (`@types/node`) match the same line (`^26`).
+
+npm only runs the install scripts that `allowScripts` in the root `package.json`
+approves, and `.npmrc` sets `strict-allow-scripts=true`, so `npm ci` fails on a
+dependency whose install script nobody has reviewed. Approve a build tool by name
+with `npm install-scripts approve --no-allow-scripts-pin <name>`, or deny a script
+the build doesn't need with `npm install-scripts deny <name>`. `fsevents` is denied
+by hand because it only installs on macOS; keep that entry if
+`npm install-scripts prune` drops it.
 
 TypeScript is held at 6.0.3 because Nx 24 dependency discovery still requires the
 compiler API removed in TypeScript 7 (`readConfigFile`). All dependencies,
