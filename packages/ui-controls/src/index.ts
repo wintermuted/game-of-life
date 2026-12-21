@@ -22,3 +22,5 @@ export { SimulationSettingsPanel } from './components/SimulationSettingsPanel';
 export type { SimulationSettingsPanelProps } from './components/SimulationSettingsPanel';
 export { BoardHeader } from './components/BoardHeader';
 export type { BoardHeaderProps } from './components/BoardHeader';
+export { getPopoverAnchor } from './popoverAnchor';
+export type { PopoverAnchor } from './popoverAnchor';

@@ -46,7 +46,7 @@ export default function Toolbar({ editor }: Props): React.JSX.Element {
       <Button
         size="sm"
         variant="secondary"
-        icon={<Undo2 size={16} />}
+        icon={<Undo2 size={16} className="mirror-in-rtl" />}
         onClick={editor.undo}
         disabled={!editor.canUndo}
         title={t('toolbar.undoTitle', { hotkey: UNDO_HOTKEY })}
@@ -56,7 +56,7 @@ export default function Toolbar({ editor }: Props): React.JSX.Element {
       <Button
         size="sm"
         variant="secondary"
-        icon={<Redo2 size={16} />}
+        icon={<Redo2 size={16} className="mirror-in-rtl" />}
         onClick={editor.redo}
         disabled={!editor.canRedo}
         title={t('toolbar.redoTitle', { hotkey: REDO_HOTKEY })}
