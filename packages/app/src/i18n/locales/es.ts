@@ -8,6 +8,7 @@ import type { Translation } from './translation';
 const es: Translation<typeof en> = {
   app: {
     title: 'Juego de la Vida',
+    documentTitle: 'Juego de la Vida | Dibuja, cambia las reglas y comparte',
     alphaBadge: 'Alfa',
   },
   account: {

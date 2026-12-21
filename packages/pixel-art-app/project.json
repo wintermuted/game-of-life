@@ -31,6 +31,11 @@
       "executor": "nx:run-commands",
       "options": { "command": "npm run a11y", "cwd": "packages/pixel-art-app" },
       "dependsOn": ["build"]
+    },
+    "pseudo-locale": {
+      "executor": "nx:run-commands",
+      "options": { "command": "npm run pseudo-locale", "cwd": "packages/pixel-art-app" },
+      "dependsOn": ["^build"]
     }
   },
   "tags": ["type:app", "scope:pixel-art"]

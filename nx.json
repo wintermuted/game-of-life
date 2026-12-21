@@ -11,6 +11,7 @@
       "{workspaceRoot}/.oxlintrc.json",
       "{workspaceRoot}/.oxlintrc.jsdoc.json",
       "{workspaceRoot}/.oxlintrc.a11y.json",
+      "{workspaceRoot}/.oxlintrc.i18n.json",
       "{workspaceRoot}/.npmrc",
       "{workspaceRoot}/.nvmrc"
     ]
@@ -30,6 +31,7 @@
         "{workspaceRoot}/.oxlintrc.json",
         "{workspaceRoot}/.oxlintrc.jsdoc.json",
         "{workspaceRoot}/.oxlintrc.a11y.json",
+        "{workspaceRoot}/.oxlintrc.i18n.json",
         "{workspaceRoot}/tools/jsdoc-scope-plugin.mjs",
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/.gitignore"

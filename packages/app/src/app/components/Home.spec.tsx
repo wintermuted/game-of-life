@@ -321,7 +321,7 @@ describe('Home board transitions', () => {
     expect(gridProps().game.getStatus()['10,10']).toBe('#ff0000');
     act(() => controls().onUndoBoardChange?.());
     expect(gridProps().game.getStatus()).toStrictEqual(oscillator);
-    fireEvent.click(screen.getByText('Patterns'));
+    fireEvent.click(screen.getByText('diagnostics.patternsTab'));
     act(() => controls().onEditToolChange?.('stamp'));
     act(() => captures.patternInput?.onLoadPattern(block));
     expect(gridProps().game.getStatus()).toStrictEqual(oscillator);

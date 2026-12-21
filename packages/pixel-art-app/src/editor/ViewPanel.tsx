@@ -77,7 +77,7 @@ export default function ViewPanel({
               invalidLabel={t('common.invalidHex', { example: EXAMPLE_HEX })}
               placement="right"
             />
-            <span className="pixel-color-readout" data-testid="background-color">
+            <span className="pixel-color-readout" data-testid="background-color" translate="no">
               {view.backgroundColor}
             </span>
           </div>

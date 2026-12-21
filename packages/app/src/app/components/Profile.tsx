@@ -261,27 +261,31 @@ function Profile(): React.JSX.Element {
         <aside className="profile-sidebar" aria-label={t('profile.summaryLabel')}>
           <section className="card card-body profile-card">
             <div className="profile-identity-row">
-              <div className="profile-avatar" aria-hidden="true">
+              <div className="profile-avatar" aria-hidden="true" translate="no">
                 {viewedUser.avatarInitials}
               </div>
               <div>
-                <h2 className="profile-identity-name">{viewedUser.name}</h2>
-                <p className="profile-identity-handle">{viewedUser.email}</p>
+                <h2 className="profile-identity-name" translate="no">
+                  {viewedUser.name}
+                </h2>
+                <p className="profile-identity-handle" translate="no">
+                  {viewedUser.email}
+                </p>
               </div>
             </div>
 
             <dl className="profile-details-grid">
               <div>
                 <dt>{t('profile.details.memberSince')}</dt>
-                <dd>{viewedUser.memberSince}</dd>
+                <dd translate="no">{viewedUser.memberSince}</dd>
               </div>
               <div>
                 <dt>{t('profile.details.timezone')}</dt>
-                <dd>{viewedUser.timezone}</dd>
+                <dd translate="no">{viewedUser.timezone}</dd>
               </div>
               <div>
                 <dt>{t('profile.details.favoritePalette')}</dt>
-                <dd>{viewedUser.favoritePalette}</dd>
+                <dd translate="no">{viewedUser.favoritePalette}</dd>
               </div>
               <div>
                 <dt>{t('profile.details.boardsSaved')}</dt>

@@ -242,6 +242,8 @@ const esPlay: Translation<typeof enPlay> = {
     totalDeaths: 'Muertes Totales',
     cellData: 'Datos de Células',
     panelsLabel: 'Paneles de simulación',
+    stateTab: 'Estado',
+    patternsTab: 'Patrones',
   },
 };
 

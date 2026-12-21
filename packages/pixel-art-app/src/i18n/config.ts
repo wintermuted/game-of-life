@@ -1,4 +1,9 @@
-import { addPseudoLocales, setupI18n, syncDocumentLanguage } from '@game-of-life/i18n';
+import {
+  addPseudoLocales,
+  setupI18n,
+  syncDocumentLanguage,
+  syncDocumentTitle,
+} from '@game-of-life/i18n';
 import en from './locales/en';
 import es from './locales/es';
 
@@ -32,13 +37,6 @@ const i18n = setupI18n({
 });
 
 syncDocumentLanguage(i18n);
-
-/** Keeps the page title in the active language, since the HTML can only hold one. */
-function syncTitle(): void {
-  document.title = i18n.t('app.title');
-}
-
-syncTitle();
-i18n.on('languageChanged', syncTitle);
+syncDocumentTitle(i18n, 'app.title');
 
 export default i18n;

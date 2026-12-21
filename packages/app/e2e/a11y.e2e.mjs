@@ -10,24 +10,9 @@ import {
   launchBrowser,
   startPreview,
 } from '../../../tools/a11y/pages.mjs';
+import { PAGES } from './routes.mjs';
 
 const configFile = path.resolve(import.meta.dirname, '../vite.config.mts');
-
-// Routes are relative to the Vite base path. The static build has no sign-in, so the
-// account routes show their signed-out state.
-const PAGES = [
-  { name: 'landing', route: '' },
-  { name: 'play start', route: 'play/select' },
-  { name: 'play board', route: 'play' },
-  { name: 'play board in edit mode', route: 'play?mode=edit' },
-  { name: 'explore', route: 'explore' },
-  { name: 'about', route: 'about' },
-  { name: 'profile', route: 'profile' },
-  { name: 'settings', route: 'settings' },
-  { name: 'account', route: 'account' },
-  { name: 'my boards', route: 'account/boards' },
-  { name: 'sign out', route: 'sign-out' },
-];
 
 let server;
 let browser;

@@ -226,7 +226,11 @@ function RulesPanel({
                           onMouseEnter={(event) => showPopover(event, getRuleDescription(key))}
                           onMouseLeave={hidePopover}
                         >
-                          <span className="rules-popover-trigger-icon" aria-hidden="true">
+                          <span
+                            className="rules-popover-trigger-icon"
+                            aria-hidden="true"
+                            translate="no"
+                          >
                             {INFO_GLYPH}
                           </span>
                         </span>
@@ -271,7 +275,11 @@ function RulesPanel({
                           }
                           onMouseLeave={hidePopover}
                         >
-                          <span className="rules-popover-trigger-icon" aria-hidden="true">
+                          <span
+                            className="rules-popover-trigger-icon"
+                            aria-hidden="true"
+                            translate="no"
+                          >
                             {INFO_GLYPH}
                           </span>
                         </span>

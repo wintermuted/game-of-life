@@ -28,18 +28,21 @@ function LanguageSwitcher({ className, dropUp = false }: LanguageSwitcherProps):
   const { t, i18n } = useTranslation();
   const activeLanguage = i18n.resolvedLanguage ?? i18n.language;
   return (
-    <LanguageSelector
-      options={languages}
-      value={
-        languages.some((language) => language.value === activeLanguage) ? activeLanguage : 'en'
-      }
-      onChange={(value) => {
-        void i18n.changeLanguage(value);
-      }}
-      label={t('nav.changeLanguage')}
-      variant={dropUp ? 'dropup' : 'native'}
-      className={className || (dropUp ? '' : 'docs-topbar-version docs-topbar-language')}
-    />
+    // Language names are endonyms, so browser translation must leave them alone.
+    <span translate="no" style={{ display: 'contents' }}>
+      <LanguageSelector
+        options={languages}
+        value={
+          languages.some((language) => language.value === activeLanguage) ? activeLanguage : 'en'
+        }
+        onChange={(value) => {
+          void i18n.changeLanguage(value);
+        }}
+        label={t('nav.changeLanguage')}
+        variant={dropUp ? 'dropup' : 'native'}
+        className={className || (dropUp ? '' : 'docs-topbar-version docs-topbar-language')}
+      />
+    </span>
   );
 }
 

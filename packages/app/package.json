@@ -32,7 +32,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "a11y": "node --test e2e/a11y.e2e.mjs"
+    "a11y": "node --test e2e/a11y.e2e.mjs",
+    "pseudo-locale": "playwright test"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

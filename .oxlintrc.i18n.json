@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react"],
+  "rules": {
+    "react/jsx-no-literals": [
+      "error",
+      {
+        "noStrings": true,
+        "ignoreProps": true,
+        "allowedStrings": [" ", "·", "•", "|", "/"],
+        "restrictedAttributes": [
+          "alt",
+          "aria-description",
+          "aria-label",
+          "aria-placeholder",
+          "aria-roledescription",
+          "aria-valuetext",
+          "label",
+          "placeholder",
+          "title"
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.{jsx,tsx}",
+        "**/*.spec.{jsx,tsx}",
+        "**/*.stories.{jsx,tsx}",
+        "**/__tests__/**",
+        "**/e2e/**",
+        "**/tests/**"
+      ],
+      "rules": {
+        "react/jsx-no-literals": "off"
+      }
+    }
+  ]
+}

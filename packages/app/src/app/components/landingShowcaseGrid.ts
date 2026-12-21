@@ -14,11 +14,8 @@ export interface LandingShowcasePattern {
   grid: LifeGrid;
   /** The ID of the ruleset the pattern runs under. */
   rulesetId: string;
-  /** The name shown as the pattern's author. */
-  author: string;
 }
 
-const SYSTEM_AUTHOR = 'System';
 const STANDARD_RULESET_ID = 'standard';
 
 /**
@@ -52,7 +49,6 @@ const METHUSELAH_SHOWCASES: LandingShowcasePattern[] = patterns
     name,
     grid,
     rulesetId,
-    author: SYSTEM_AUTHOR,
   }));
 
 const ALTERNATE_RULESET_SHOWCASES: LandingShowcasePattern[] = patterns
@@ -61,7 +57,6 @@ const ALTERNATE_RULESET_SHOWCASES: LandingShowcasePattern[] = patterns
     name,
     grid,
     rulesetId: rulesetId ?? STANDARD_RULESET_ID,
-    author: SYSTEM_AUTHOR,
   }));
 
 /**
@@ -73,19 +68,16 @@ export const LANDING_SHOWCASE_PATTERNS: LandingShowcasePattern[] = [
     name: 'Glider Gun Crossfire',
     grid: LANDING_SHOWCASE_GRID,
     rulesetId: STANDARD_RULESET_ID,
-    author: SYSTEM_AUTHOR,
   },
   {
     name: 'Gosper Glider Gun',
     grid: offsetGrid(gosperGliderGun, -18, -5),
     rulesetId: STANDARD_RULESET_ID,
-    author: SYSTEM_AUTHOR,
   },
   {
     name: 'Simkin Glider Gun',
     grid: offsetGrid(simkinGliderGun, -16, -7),
     rulesetId: STANDARD_RULESET_ID,
-    author: SYSTEM_AUTHOR,
   },
   ...METHUSELAH_SHOWCASES,
   ...ALTERNATE_RULESET_SHOWCASES,

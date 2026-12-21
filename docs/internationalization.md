@@ -9,17 +9,19 @@ the decision for the shared package is
 
 ## Where things live
 
-| Location                                      | Contents                                                                                                                                       |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs. |
-| `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                              |
-| `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                         |
-| `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.               |
-| `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                              |
-| `tools/i18n/`                                 | `catalog-check.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`.                                                                     |
+| Location                                      | Contents                                                                                                                                                                                                       |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `syncDocumentTitle`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                            |
+| `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                                                                                              |
+| `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                                                                                         |
+| `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                               |
+| `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                                                                                              |
+| `tools/i18n/`                                 | `catalog-check.ts` and `pseudo-locale-page.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`. Its `package.json` marks the folder as ES modules, so both apps' Playwright runs can import the helper. |
+| `.oxlintrc.i18n.json`                         | The `react/jsx-no-literals` rule, copied unchanged from corpo and listed last in `.oxlintrc.json`'s `extends`.                                                                                                 |
+| `packages/<app>/e2e/`                         | The Playwright pseudo-locale pass (`pseudo-locale.e2e.ts`) and its `playwright.config.ts` one level up.                                                                                                        |
 
-Copy `packages/i18n/src/pseudo-locale.ts` and `tools/i18n/*` byte for byte. They
-are excluded from the formatter, and changes belong in corpo.
+Copy `packages/i18n/src/pseudo-locale.ts`, `.oxlintrc.i18n.json` and `tools/i18n/*.ts`
+byte for byte. They are excluded from the formatter, and changes belong in corpo.
 
 ## Choosing the language
 
@@ -31,6 +33,9 @@ the save listener is attached after startup.
 
 `syncDocumentLanguage` keeps `<html lang>` and `dir` in step with the active
 language using `i18n.dir()`, so a right-to-left language mirrors the page.
+`syncDocumentTitle(i18n, key)` does the same for `document.title`, because the
+static HTML can hold only one language. The app's key is `app.documentTitle`
+(`Game of Life | Draw, change the rules and share`).
 
 ## Writing messages
 
@@ -146,6 +151,40 @@ Checks that run in CI:
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
   report unused keys.
+- **Lint.** `.oxlintrc.i18n.json` turns on `react/jsx-no-literals`, so text in JSX
+  that is not in a catalog fails `npm run lint`. Tests, stories, `e2e/` and
+  `tests/` are exempt. Do not turn the rule off. If text can't be translated yet,
+  add the narrowest exception with a reason and a link to an issue labeled `i18n`.
+- **Pseudo-locale pass.** `npx nx run @game-of-life/app:pseudo-locale` and
+  `npx nx run @game-of-life/pixel-art-app:pseudo-locale` (or
+  `npm run test:pseudo-locale` for both) build the app in `e2e` mode, which keeps
+  the pseudo-locales, and load each page with `?lng=en-XA` and `?lng=en-Arab`
+  through corpo's `expectPseudoLocalized`. It fails on visible text, titles and
+  `aria-label`, `title`, `alt` and `placeholder` values that are still ASCII
+  English, on a wrong `<html lang>` or `dir`, and on sideways scrolling. Run
+  `npx playwright install chromium` once first. The CI job is `pseudo-locales`.
+
+The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
+accessibility check shares, so a new route is covered by both. The Pixel Art
+Builder's views and dialogs are in its own spec, because they are reached by
+clicking. The `routes.mjs` list covers every route reachable without signing in.
+
+When the pass reports text, fix it in this order:
+
+1. If it is interface text, move it into the catalogs.
+2. If it is never translated, such as a code, a glyph, sample data or something a
+   person typed, mark the element `translate="no"`. The check skips it.
+3. If only part of a translated sentence is content, such as an artwork name in
+   `Open example {{name}}`, add it to the spec's `allow` list. The app's
+   `e2e/catalogContent.ts` builds one from the pattern catalog; the Pixel Art
+   Builder's spec matches the value of `{{name}}` in the message. Every entry
+   needs a comment that says why.
+
+The pass allows these on purpose: pattern names, categories and tags (catalog
+content, see above), the demo patterns and their demo authors, rule notation
+such as `B3/S23`, hex color codes, and keyboard key names. Pseudo-locales have no
+date or number data, so `Intl` output stays English there. Seeded profile fields
+are marked `translate="no"` because they are stored sample data.
 
 ## Not covered yet
 
@@ -154,11 +193,17 @@ Checks that run in CI:
   and `socialPatternCatalog.ts`) contain English display text.
 - The hosted server's diagnostic page (`packages/server/src/server.ts`) is
   English only and sets `lang="en"`.
+- The static HTML in `index.html` (the `<noscript>` text and the meta
+  description) is English only. The page title is translated by script.
 - Language names in the language selector are endonyms by design (`English`,
-  `Español`) and are not translated.
+  `Español`) and are not translated. They are marked `translate="no"`.
 - `@wintermuted/ui-react` has fixed English text in the `Dialog` close button
   label and in `ThemeSelect`. The Pixel Art Builder works around `ThemeSelect`
-  locally; the dialog label needs a change in that package.
+  locally. The dialog label needs the `closeLabel` prop from
+  [wintermuted/wintermuted-ui#169](https://github.com/wintermuted/wintermuted-ui/pull/169),
+  tracked in [wintermuted/wintermuted-ui#166](https://github.com/wintermuted/wintermuted-ui/issues/166).
+  Until it ships, the Pixel Art Builder pass allows `Close` and `Close dialog` on its
+  two dialog views, with that link in the spec.
 - Pixel Art Builder file-format validation messages and canvas-server messages are
   English only.
 - Real translations beyond Spanish, and review of the Spanish text by a native
