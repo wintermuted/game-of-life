@@ -71,7 +71,8 @@ export function flattenCatalog(catalog: Catalog, keySeparator = "."): Map<string
 
 /** Returns the interpolation variables in a message, such as `name` in `Hi {{name}}`, except `count`. */
 function variables(message: string): string[] {
-  const names = [...message.matchAll(/\{\{-?\s*([\w.]+)\s*(?:,[^}]*)?\}\}/g)].map((match) => match[1] ?? "");
+  // `[^{}]` ends a format before the next `{{`, which keeps this linear (CodeQL's js/polynomial-redos).
+  const names = [...message.matchAll(/\{\{-?\s*([\w.]+)\s*(?:,[^{}]*)?\}\}/g)].map((match) => match[1] ?? "");
   return [...new Set(names.filter((name) => name !== "count"))].sort();
 }
 

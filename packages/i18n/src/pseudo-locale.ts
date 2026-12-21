@@ -45,9 +45,11 @@ const RLO = "\u202E";
 const PDF = "\u202C";
 
 // Parts of a message that i18next or React reads, so they must stay unchanged: interpolation
-// (`{{name}}`, `{{- html}}`, `{{value, number}}`), nesting (`$t(key)`), `<Trans>` and HTML tags
-// (`<1>`, `</1>`, `<br/>`, `<strong>`) and HTML entities.
-const PROTECTED = /\{\{.*?\}\}|\$t\([^)]*\)|<\/?[A-Za-z0-9-]+(?:\s[^<>]*)?\/?>|&(?:[A-Za-z]+|#\d+|#x[\dA-Fa-f]+);/g;
+// (`{{name}}`, `{{- html}}`, `{{value, number}}`), nesting (`$t(key)`, `$t(key, { "count": {{n}} })`),
+// `<Trans>` and HTML tags (`<1>`, `</1>`, `<br/>`, `<strong>`) and HTML entities. Interpolation stops at
+// the next brace, and nesting allows one level of parentheses inside, as i18next does, so a message full
+// of unclosed `{{` or `$t(` takes linear time, not quadratic (CodeQL's js/polynomial-redos).
+const PROTECTED = /\{\{[^{}]*\}\}|\$t\([^()]*(?:\([^()]*\)[^()]*)*\)|<\/?[A-Za-z0-9-]+(?:\s[^<>]*)?\/?>|&(?:[A-Za-z]+|#\d+|#x[\dA-Fa-f]+);/g;
 
 /** Replaces every ASCII letter with an accented one. */
 const accent = (text: string): string => text.replace(/[A-Za-z]/g, (letter) => ACCENTED[letter] ?? letter);
