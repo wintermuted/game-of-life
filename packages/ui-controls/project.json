@@ -4,6 +4,11 @@
   "sourceRoot": "packages/ui-controls/src",
   "projectType": "library",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": { "command": "tsc --noEmit", "cwd": "packages/ui-controls" }
+    },
     "build": {
       "executor": "nx:run-commands",
       "outputs": ["{projectRoot}/dist"],

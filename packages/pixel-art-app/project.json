@@ -4,6 +4,11 @@
   "sourceRoot": "packages/pixel-art-app/src",
   "projectType": "application",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": { "command": "tsc --noEmit", "cwd": "packages/pixel-art-app" }
+    },
     "dev": {
       "executor": "nx:run-commands",
       "options": { "command": "vite", "cwd": "packages/pixel-art-app" }

@@ -2,10 +2,14 @@ name: Validate Workspace
 
 on:
   push:
-    branches: [main, master]
+    branches: [master]
+  # Every pull request, including stacked PRs based on another branch.
   pull_request:
-    branches: [main, master]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -110,10 +114,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Lint, test, build and typecheck affected browser packages
+      - name: Lint, typecheck, test and build affected browser packages
         env:
           AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
-        run: npx nx run-many -t lint,test,build --projects="$AFFECTED_PROJECTS"
+        run: npx nx run-many -t lint,typecheck,test,build --projects="$AFFECTED_PROJECTS"
       - name: Upload product component catalog
         if: contains(needs.changes.outputs.projects, '@game-of-life/storybook')
         uses: actions/upload-artifact@v4

@@ -4,8 +4,9 @@
 
 ## Change-aware CI
 
-`Validate Workspace` coordinates pull-request and push validation for `master`
-(and the legacy `main` branch). A single detection job compares the PR merge base
+`Validate Workspace` validates every pull request, whatever its base branch, so stacked
+PRs get CI too, and pushes to `master`. A newer push to a pull request cancels its
+older run; a push to `master` waits for the running one instead. A single detection job compares the PR merge base
 with the checked-out merge commit, or the complete before/after range for a push.
 It uses the Nx affected project graph, including transitive dependents, alongside
 explicit paths for server, infrastructure, and workflow changes.
@@ -52,8 +53,8 @@ remain isolated.
 
 GitHub Actions deploys the app and component catalog together:
 
-- **Production:** Changes merged to `main` or `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
-- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes.
+- **Production:** Changes merged to `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
+- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
 - **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app.
 
 The same build and deployment workflow stages both applications. App bundle and coverage

@@ -4,6 +4,11 @@
   "sourceRoot": "packages/i18n/src",
   "projectType": "library",
   "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "options": { "command": "tsc --noEmit", "cwd": "packages/i18n" }
+    },
     "lint": {
       "executor": "nx:run-commands",
       "options": { "command": "npm run lint", "cwd": "packages/i18n" }

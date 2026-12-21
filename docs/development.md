@@ -39,6 +39,7 @@ npm run dev
 | `npm run test:a11y`          | Run the Storybook, page and keyboard accessibility checks.       |
 | `npm run test:pseudo-locale` | Load every page in the `en-XA` and `en-Arab` pseudo-locales.     |
 | `npm run lint`               | Lint browser/game packages and Storybook with Oxlint.            |
+| `npm run typecheck`          | Typecheck every package with `tsc --noEmit`.                     |
 | `npm run format`             | Format supported repository files with Oxfmt.                    |
 | `npm run format:check`       | Check formatting without modifying files.                        |
 | `npm run preview`            | Preview the production app build.                                |

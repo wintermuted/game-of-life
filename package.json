@@ -20,6 +20,7 @@
     "storybook": "nx run @game-of-life/storybook:dev",
     "build:storybook": "nx run @game-of-life/storybook:build",
     "lint": "nx run-many --target=lint --projects=@game-of-life/app,@game-of-life/ui,@game-of-life/ui-grid,@game-of-life/ui-patterns,@game-of-life/ui-controls,@game-of-life/core,@game-of-life/api,@game-of-life/util,@game-of-life/i18n,@game-of-life/storybook",
+    "typecheck": "nx run-many --target=typecheck --all",
     "test": "nx run-many --target=test --all && node --test tools/*.test.mjs",
     "test:coverage": "vitest run --config vitest.coverage.config.mts --coverage",
     "test:watch": "nx run @game-of-life/app:test:watch",

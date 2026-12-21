@@ -3,11 +3,16 @@ name: Copilot Setup Steps
 on:
   workflow_dispatch:
   push:
+    branches: [master]
     paths:
       - .github/workflows/copilot-setup-steps.yml
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The job name is required for Copilot cloud agent to use these steps.
