@@ -6,6 +6,8 @@ Start new records from its
 [template](https://github.com/wintermuted/corpo/blob/main/adr/template.md) and
 add them to this index in the same pull request.
 
+The standard is kept in a private repository. In short: each ADR is a file `docs/adr/NNNN-kebab-case-title.md`, numbered in order and never renumbered. It starts with the title `# NNNN: Title` and the metadata `Status` (`Proposed`, `Accepted`, `Superseded` or `Deprecated`), `Date`, `Supersedes`, `Superseded by` and an optional `Status note`, followed by the sections Context, Decision, Alternatives considered (optional) and Consequences. An accepted ADR isn't rewritten: a new ADR supersedes it.
+
 These records explain hosted-development decisions. They do not authorize live
 operations or imply that a proposed mechanism is implemented.
 The [rollout plan](../plans/hosted-development-rollout.md) owns sequencing,
