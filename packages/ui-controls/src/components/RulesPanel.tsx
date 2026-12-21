@@ -3,6 +3,7 @@ import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import { ChangeEvent, MouseEvent, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { getPopoverAnchor } from '../popoverAnchor';
 
 const BIRTH_NOTATION_PREFIX = 'B';
 const SURVIVAL_NOTATION_PREFIX = 'S';
@@ -123,12 +124,7 @@ function RulesPanel({
   };
 
   const showPopover = (event: MouseEvent<HTMLSpanElement>, text: string) => {
-    const iconBounds = event.currentTarget.getBoundingClientRect();
-    setHoverPopover({
-      text,
-      left: iconBounds.right + 8,
-      top: iconBounds.top + iconBounds.height / 2,
-    });
+    setHoverPopover({ text, ...getPopoverAnchor(event.currentTarget) });
   };
 
   const hidePopover = () => {

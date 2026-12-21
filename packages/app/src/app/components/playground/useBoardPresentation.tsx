@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_PALETTE_ID, getPaletteById, type ColorPalette } from '@game-of-life/ui';
+import { getPopoverAnchor } from '@game-of-life/ui-controls';
 import { useTranslation } from 'react-i18next';
 import type { Dispatch, SetStateAction } from 'react';
 import type * as React from 'react';
@@ -106,12 +107,7 @@ export function useBoardPresentation(input: {
   }
 
   function showSettingsPopover(event: React.MouseEvent<HTMLSpanElement>, text: string): void {
-    const iconBounds = event.currentTarget.getBoundingClientRect();
-    setSettingsHoverPopover({
-      text,
-      left: iconBounds.right + 8,
-      top: iconBounds.top + iconBounds.height / 2,
-    });
+    setSettingsHoverPopover({ text, ...getPopoverAnchor(event.currentTarget) });
   }
 
   function hideSettingsPopover(): void {

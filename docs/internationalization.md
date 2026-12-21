@@ -66,6 +66,34 @@ storage key stays locale-independent on purpose.
 
 Tests run in English by default, so existing English assertions still hold.
 
+## Layout direction
+
+A right-to-left language mirrors the page, so write CSS with logical properties.
+Open a page with `?lng=en-Arab` to check the result.
+
+- Use `margin-inline-*`, `padding-inline-*`, `border-inline-*`, `inset-inline-*`,
+  `text-align: start` or `end`, and the `border-start-start-radius` family. Do not
+  use `left`, `right` or their `margin-`, `padding-` and `border-` forms.
+  Block-axis properties (`top`, `margin-top`, `width`) stay as they are.
+- `--inline-direction` is `1` left to right and `-1` right to left (defined at the
+  top of `App.css`). Use it where no logical property exists:
+  `translateX(calc(-4px * var(--inline-direction)))` for a slide, and
+  `rotate(calc(-90deg * var(--inline-direction)))` for a disclosure chevron.
+- Centring with `left: 50%` and `translateX(-50%)` is symmetric and may stay
+  physical, as in the selection banner. If another rule moves the same element with
+  `inset-inline-*`, centre it with `inset-inline-start: 50%` and the variable
+  instead, because a physical and a logical inset on the same element over-constrain
+  its box. The shared tooltip rule does this.
+- Things that follow the board's own axes stay physical. The board is not
+  mirrored, so the minimap's pan buttons keep their sides.
+- A popover that a script places by pixel position uses `getPopoverAnchor` from
+  `@game-of-life/ui-controls`, which anchors it past the icon's inline-end edge.
+  `.rules-popover-floating` shifts it back by its own width in right-to-left text.
+- Icons that show direction or order, such as undo, redo and moving a frame
+  earlier or later, carry the `mirror-in-rtl` class in the Pixel Art Builder and
+  flip under `dir="rtl"`. Media icons such as play and next generation keep their
+  orientation, as is usual for transport controls.
+
 ## Catalog data: content or UI text
 
 `packages/core/src/data/` holds the pattern catalog, rulesets and rules.

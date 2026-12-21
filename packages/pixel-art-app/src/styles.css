@@ -246,7 +246,7 @@ body {
 .pixel-shortcuts dd {
   margin: 0;
   color: var(--wm-color-text-secondary);
-  text-align: right;
+  text-align: end;
 }
 
 .pixel-toolbar {
@@ -257,9 +257,13 @@ body {
 }
 
 .pixel-coordinates {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   color: var(--wm-color-text-secondary);
+}
+
+:root[dir='rtl'] .mirror-in-rtl {
+  transform: scaleX(-1);
 }
 
 .pixel-viewport {
