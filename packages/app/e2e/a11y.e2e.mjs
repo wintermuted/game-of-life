@@ -161,4 +161,35 @@ describe('play board keyboard use', () => {
     withPage('play', 'light', (page) =>
       tabTo(page, 'the footer theme toggle', ({ title }) => title === 'Toggle dark mode'),
     ));
+
+  test('keeps board shortcuts from acting behind the keyboard shortcuts dialog', () =>
+    withPage('play', 'light', async (page) => {
+      const center = () => page.locator(CENTER_READOUT).textContent();
+      await page.locator(CENTER_READOUT).waitFor();
+      const startCenter = await center();
+      await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+      const region = page.getByRole('region', { name: 'Keyboard shortcuts' });
+      await waitUntil(
+        () => region.evaluate((element) => element === document.activeElement),
+        Boolean,
+        'Opening the dialog focuses its scrollable list',
+      );
+      const canScroll = await region.evaluate(
+        (element) => element.scrollHeight > element.clientHeight,
+      );
+
+      await page.keyboard.press('Space');
+      await page.keyboard.press('d');
+      if (canScroll) {
+        await waitUntil(
+          () => region.evaluate((element) => element.scrollTop),
+          (top) => top > 0,
+          'Space scrolls the shortcut list',
+        );
+      } else {
+        await page.waitForTimeout(300);
+      }
+      assert.equal(await page.locator('[aria-label="Pause"]').count(), 0, 'Space ran the board');
+      assert.equal(await center(), startCenter, 'D panned the board behind the dialog');
+    }));
 });

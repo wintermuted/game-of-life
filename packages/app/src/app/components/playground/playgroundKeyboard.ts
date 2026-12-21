@@ -1,8 +1,8 @@
 const GENERATION_SPEED_MIN = 1;
 const GENERATION_SPEED_MAX = 10;
 /**
- * Returns whether a keyboard event target is a form control, button or
- * editable element that should keep its own key handling.
+ * Returns whether a keyboard event target should keep its own key handling: a form control,
+ * button or editable element, or anything inside an open modal dialog.
  */
 export function isInteractiveKeyboardTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -10,7 +10,8 @@ export function isInteractiveKeyboardTarget(target: EventTarget | null): boolean
   const tagName = target.tagName.toLowerCase();
   return (
     target.isContentEditable ||
-    ['input', 'textarea', 'select', 'button', 'summary'].includes(tagName)
+    ['input', 'textarea', 'select', 'button', 'summary'].includes(tagName) ||
+    target.closest('[aria-modal="true"]') !== null
   );
 }
 

@@ -448,6 +448,13 @@ describe('Home board transitions', () => {
     mount();
     fireEvent.keyDown(screen.getByText('toggle'), { code: 'Space', key: ' ' });
     fireEvent.keyDown(window, { code: 'Space', key: ' ', repeat: true });
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('aria-modal', 'true');
+    fireEvent.keyDown(dialog.appendChild(document.createElement('div')), {
+      code: 'Space',
+      key: ' ',
+    });
+    dialog.remove();
     expect(controls().isGameRunning).toBe(false);
     act(() => controls().updateGenerationSpeed(100));
     expect(controls().generationSpeed).toBe(10);
