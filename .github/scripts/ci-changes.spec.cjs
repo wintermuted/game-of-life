@@ -61,7 +61,9 @@ describe('Nx affected file selection', () => {
     for (const file of [
       '.oxlintrc.json',
       '.oxlintrc.a11y.json',
+      '.oxlintrc.jsdoc.json',
       'tools/a11y/pages.mjs',
+      'tools/jsdoc-scope-plugin.mjs',
       'vitest.coverage.config.mts',
     ]) {
       const projects = findAffectedProjects([file]);
