@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
       - name: Reconcile original apply, private state and live Neon inventory without SQL
         id: inventory
         env:
@@ -86,7 +86,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Execute only the separately approved database stage

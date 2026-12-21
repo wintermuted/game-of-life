@@ -4,9 +4,10 @@
 
 ## Prerequisites
 
-Use Node.js 24 LTS (24.15.0 or newer). Node 22.22.2 or newer is also supported
-and tested in CI. The root `.nvmrc` selects Node 24; type definitions intentionally
-track Node 24 rather than Node 26.
+Use Node.js 26 LTS. The root `.nvmrc` holds the major line (`26`) and is the only
+pin: CI, the server images and `engines` all follow it, as set by the
+[Node version policy](https://github.com/wintermuted/corpo/blob/main/docs/adr/0002-node-version-policy.md).
+Type definitions (`@types/node`) still track Node 24 for now.
 
 TypeScript is held at 6.0.3 because Nx 24 dependency discovery still requires the
 compiler API removed in TypeScript 7 (`readConfigFile`). All dependencies,
@@ -38,12 +39,13 @@ npm run dev
 | `npm run test:a11y`          | Run the Storybook, page and keyboard accessibility checks.       |
 | `npm run test:pseudo-locale` | Load every page in the `en-XA` and `en-Arab` pseudo-locales.     |
 | `npm run lint`               | Lint browser/game packages and Storybook with Oxlint.            |
+| `npm run typecheck`          | Typecheck every package with `tsc --noEmit`.                     |
 | `npm run format`             | Format supported repository files with Oxfmt.                    |
 | `npm run format:check`       | Check formatting without modifying files.                        |
 | `npm run preview`            | Preview the production app build.                                |
 
 CI owns clean installation, Oxlint, Oxfmt checks, package builds/typechecks, and
-workspace tests on Node 22 and 24. Local lint, typecheck, and build runs are not
+workspace tests on the `.nvmrc` Node line. Local lint, typecheck, and build runs are not
 required for this workflow.
 
 ## Nx commands

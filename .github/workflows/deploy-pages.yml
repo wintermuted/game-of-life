@@ -23,9 +23,10 @@ permissions:
   pull-requests: write
   deployments: write
 
-# Allow only one concurrent deployment
+# One group per PR preview and one for production, so a new PR never cancels
+# another PR's pending deploy. Pushes to gh-pages retry on a fresh tip instead.
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
   cancel-in-progress: false
 
 jobs:
@@ -38,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: 'npm'
 
       - name: Install dependencies
@@ -83,32 +84,43 @@ jobs:
 
       - name: Deploy to gh-pages
         run: |
-          if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
-            git fetch origin gh-pages
-            git worktree add --detach ./gh-pages-out FETCH_HEAD
-          else
-            git worktree add --orphan -b gh-pages ./gh-pages-out
-            touch ./gh-pages-out/.nojekyll
-          fi
+          # Other PRs deploy in parallel, so stage onto the latest gh-pages tip and
+          # retry with a fast-forward push rather than force-pushing over them.
+          for attempt in 1 2 3 4 5; do
+            git worktree remove --force ./gh-pages-out > /dev/null 2>&1 || true
+            if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+              git fetch origin gh-pages
+              git worktree add --detach ./gh-pages-out FETCH_HEAD
+            else
+              git worktree add --orphan -b "gh-pages-$attempt" ./gh-pages-out
+              touch ./gh-pages-out/.nojekyll
+            fi
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            deploy_dir="gh-pages-out/previews/pr-${{ github.event.pull_request.number }}"
-            rm -rf "$deploy_dir"
-          else
-            # Replace root content but preserve previews so PR preview links remain valid.
-            deploy_dir="gh-pages-out"
-            find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'previews' -exec rm -rf {} +
-          fi
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              deploy_dir="gh-pages-out/previews/pr-${{ github.event.pull_request.number }}"
+              rm -rf "$deploy_dir"
+            else
+              # Replace root content but preserve previews so PR preview links remain valid.
+              deploy_dir="gh-pages-out"
+              find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'previews' -exec rm -rf {} +
+            fi
 
-          node .github/scripts/stage-pages.cjs "$deploy_dir"
-          touch gh-pages-out/.nojekyll
+            node .github/scripts/stage-pages.cjs "$deploy_dir"
+            touch gh-pages-out/.nojekyll
 
-          cd gh-pages-out
-          git add -A
-          if ! git diff --staged --quiet; then
-            git commit -m "Deploy (${{ github.event_name }}): ${{ github.sha }}"
-            git push --force origin HEAD:refs/heads/gh-pages
-          fi
+            git -C gh-pages-out add -A
+            if git -C gh-pages-out diff --staged --quiet; then
+              exit 0
+            fi
+            git -C gh-pages-out commit -m "Deploy (${{ github.event_name }}): ${{ github.sha }}"
+            if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
+              exit 0
+            fi
+            echo "gh-pages moved during attempt $attempt; retrying on the new tip."
+            sleep $((attempt * 5))
+          done
+          echo "Could not push to gh-pages after 5 attempts."
+          exit 1
 
       - name: Post PR preview comment
         if: github.event_name == 'pull_request'

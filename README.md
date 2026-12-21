@@ -16,8 +16,7 @@ and save boards in your browser.
 
 ## Get started
 
-Use Node.js 24 LTS (24.15.0 or newer), or Node 22.22.2 or newer.
-The root `.nvmrc` selects Node 24.
+Use Node.js 26 LTS; the root `.nvmrc` selects it.
 
 ```bash
 npm ci

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+    "node": ">=26"
   },
   "homepage": "https://wintermuted.github.io/game-of-life",
   "workspaces": [
@@ -20,6 +20,7 @@
     "storybook": "nx run @game-of-life/storybook:dev",
     "build:storybook": "nx run @game-of-life/storybook:build",
     "lint": "nx run-many --target=lint --projects=@game-of-life/app,@game-of-life/ui,@game-of-life/ui-grid,@game-of-life/ui-patterns,@game-of-life/ui-controls,@game-of-life/core,@game-of-life/api,@game-of-life/util,@game-of-life/i18n,@game-of-life/storybook",
+    "typecheck": "nx run-many --target=typecheck --all",
     "test": "nx run-many --target=test --all && node --test tools/*.test.mjs",
     "test:coverage": "vitest run --config vitest.coverage.config.mts --coverage",
     "test:watch": "nx run @game-of-life/app:test:watch",
@@ -36,7 +37,7 @@
     "@nx/js": "24.0.6",
     "@nx/vite": "24.0.6",
     "@nx/workspace": "24.0.6",
-    "@playwright/test": "1.58.2",
+    "@playwright/test": "1.60.0",
     "@types/lodash": "^4.17.27",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
@@ -49,7 +50,7 @@
     "nx": "24.0.6",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.94.0",
-    "playwright": "1.58.2",
+    "playwright": "1.60.0",
     "sass": "^1.108.2",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",

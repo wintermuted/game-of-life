@@ -4,8 +4,9 @@
 
 ## Change-aware CI
 
-`Validate Workspace` coordinates pull-request and push validation for `master`
-(and the legacy `main` branch). A single detection job compares the PR merge base
+`Validate Workspace` validates every pull request, whatever its base branch, so stacked
+PRs get CI too, and pushes to `master`. A newer push to a pull request cancels its
+older run; a push to `master` waits for the running one instead. A single detection job compares the PR merge base
 with the checked-out merge commit, or the complete before/after range for a push.
 It uses the Nx affected project graph, including transitive dependents, alongside
 explicit paths for server, infrastructure, and workflow changes.
@@ -14,20 +15,20 @@ mixed documentation/code changes. Infrastructure validation declares its own
 inputs, so browser-only lint and test configuration cannot activate Terraform
 or database-isolation checks.
 
-| Change                                               | Selected work                                                                                                                                |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser/game package                                 | Affected package lint, tests, builds and typechecks on Node 22 and 24; app dependents also activate hosted-image validation and identity E2E |
-| App, Pixel Art Builder or Storybook                  | Accessibility checks for each affected project (see [Accessibility](accessibility.md))                                                       |
-| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                                       |
-| Pixel Art Builder (`packages/pixel-art-app`)         | Its own lint, tests, build, typecheck and accessibility checks only; no Pages deployment, hosted-image validation or identity E2E            |
-| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                                         |
-| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                           |
-| Infrastructure                                       | Terraform validation/tests and database isolation                                                                                            |
-| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                                       |
-| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                                         |
-| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                                                 |
+| Change                                               | Selected work                                                                                                                     |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Browser/game package                                 | Affected package lint, typechecks, tests and builds; app dependents also activate hosted-image validation and identity E2E        |
+| App, Pixel Art Builder or Storybook                  | Accessibility checks for each affected project (see [Accessibility](accessibility.md))                                            |
+| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                            |
+| Pixel Art Builder (`packages/pixel-art-app`)         | Its own lint, tests, build, typecheck and accessibility checks only; no Pages deployment, hosted-image validation or identity E2E |
+| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                              |
+| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                |
+| Infrastructure                                       | Terraform validation/tests and database isolation                                                                                 |
+| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                            |
+| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                              |
+| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                                      |
 
-Formatting and CI-script tests always run once, outside the Node matrix.
+Formatting and CI-script tests always run, in the `tooling` job.
 CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
 full scan. Canonical-path checks run for package/layout changes. Deletions and both
 sides of renames participate in detection. Missing Git history or Nx graph errors
@@ -52,8 +53,8 @@ remain isolated.
 
 GitHub Actions deploys the app and component catalog together:
 
-- **Production:** Changes merged to `main` or `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
-- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes.
+- **Production:** Changes merged to `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
+- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
 - **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app.
 
 The same build and deployment workflow stages both applications. App bundle and coverage
