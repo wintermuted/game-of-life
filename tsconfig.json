@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/core" },
     { "path": "./packages/util" },
+    { "path": "./packages/i18n" },
     { "path": "./packages/ui" },
     { "path": "./packages/ui-grid" },
     { "path": "./packages/ui-patterns" },

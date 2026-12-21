@@ -44,7 +44,10 @@ export function ExploreSortHeader({
       direction={sortDirection}
       onSort={onSort}
       onDirection={onDirection}
-      directionLabel={`${t('explore.sortDirectionLabel')} - ${label}`}
+      directionLabel={t('explore.sortDirectionColumnLabel', {
+        direction: t('explore.sortDirectionLabel'),
+        column: label,
+      })}
       directionIcon={<Icon size={12} aria-hidden="true" />}
     />
   );

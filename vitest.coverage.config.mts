@@ -6,6 +6,7 @@ export default defineConfig({
     projects: [
       ['core', 'vitest.config.mts'],
       ['util', 'vitest.config.mts'],
+      ['i18n', 'vitest.config.mts'],
       ['api', 'vitest.config.mts'],
       ['ui', 'vite.config.ts'],
       ['ui-grid', 'vite.config.ts'],

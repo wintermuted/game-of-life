@@ -1,6 +1,8 @@
 import type { MouseEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+const INFO_GLYPH = 'i';
+
 /** Props for {@link SimulationSettingsPanel}. */
 export interface SimulationSettingsPanelProps {
   /** Whether the stability overlay is on. */
@@ -71,7 +73,7 @@ export function SimulationSettingsPanel({
                 onMouseLeave={onHideHelp}
               >
                 <span className="rules-popover-trigger-icon" aria-hidden="true">
-                  i
+                  {INFO_GLYPH}
                 </span>
               </span>
             </span>

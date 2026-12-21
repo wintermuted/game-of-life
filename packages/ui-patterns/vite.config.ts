@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       '@game-of-life/ui-patterns': path.resolve(import.meta.dirname, './src/index.ts'),
       '@game-of-life/ui': path.resolve(import.meta.dirname, '../ui/src/index.ts'),
+      '@game-of-life/i18n': path.resolve(import.meta.dirname, '../i18n/src/index.ts'),
       '@game-of-life/core': path.resolve(import.meta.dirname, '../core/src/index.ts'),
     },
   },

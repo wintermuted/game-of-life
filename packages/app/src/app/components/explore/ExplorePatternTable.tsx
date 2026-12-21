@@ -134,7 +134,10 @@ export function ExplorePatternTable({
                   <button
                     className="wm-badge wm-badge-neutral explore-filter-badge"
                     type="button"
-                    aria-label={`${t('explore.categoryFilterLabel')}: ${pattern.category}`}
+                    aria-label={t('explore.labelWithValue', {
+                      label: t('explore.categoryFilterLabel'),
+                      value: pattern.category,
+                    })}
                     onClick={() => setSelectedCategories(new Set([pattern.category]))}
                   >
                     {pattern.category}
@@ -144,7 +147,10 @@ export function ExplorePatternTable({
                   <button
                     className="wm-badge wm-badge-neutral explore-pattern-ruleset-badge explore-filter-badge"
                     type="button"
-                    aria-label={`${t('explore.rulesetFilterLabel')}: ${getRulesetLabel(getPatternRulesetId(pattern))}`}
+                    aria-label={t('explore.labelWithValue', {
+                      label: t('explore.rulesetFilterLabel'),
+                      value: getRulesetLabel(getPatternRulesetId(pattern)),
+                    })}
                     onClick={() => setSelectedRulesets(new Set([getPatternRulesetId(pattern)]))}
                   >
                     {getRulesetLabel(getPatternRulesetId(pattern))}
@@ -157,7 +163,10 @@ export function ExplorePatternTable({
                         key={tag}
                         className="wm-badge wm-badge-neutral explore-pattern-tag explore-filter-badge"
                         type="button"
-                        aria-label={`${t('explore.tagFilterLabel')}: ${tag}`}
+                        aria-label={t('explore.labelWithValue', {
+                          label: t('explore.tagFilterLabel'),
+                          value: tag,
+                        })}
                         onClick={() => setSelectedTags(new Set([tag]))}
                       >
                         {tag}

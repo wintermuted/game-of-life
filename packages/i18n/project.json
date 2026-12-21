@@ -1,0 +1,23 @@
+{
+  "name": "@game-of-life/i18n",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/i18n/src",
+  "projectType": "library",
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": { "command": "npm run lint", "cwd": "packages/i18n" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/dist"],
+      "cache": false,
+      "options": { "command": "npm run build", "cwd": "packages/i18n" }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": { "command": "vitest run", "cwd": "packages/i18n" }
+    }
+  },
+  "tags": ["type:lib", "scope:i18n"]
+}

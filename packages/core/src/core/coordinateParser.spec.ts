@@ -1,4 +1,4 @@
-import { parseCoordinates } from './coordinateParser';
+import { CoordinateParseError, parseCoordinates } from './coordinateParser';
 import { LifeGrid } from '../interfaces';
 
 function toBooleanGrid(grid: LifeGrid): Record<string, true> {
@@ -109,6 +109,18 @@ describe('parseCoordinates', () => {
   });
 
   describe('edge cases', () => {
+    test('throws a CoordinateParseError with a code and detail a UI can translate', () => {
+      expect.assertions(4);
+      try {
+        parseCoordinates('{"a,b": true}');
+      } catch (error) {
+        expect(error).toBeInstanceOf(CoordinateParseError);
+        expect((error as CoordinateParseError).code).toBe('invalidCoordinateFormat');
+        expect((error as CoordinateParseError).detail).toBe('a,b');
+        expect((error as CoordinateParseError).message).toBe('Invalid coordinate format: a,b');
+      }
+    });
+
     test('throws error for empty input', () => {
       expect(() => parseCoordinates('')).toThrow('Input cannot be empty');
     });

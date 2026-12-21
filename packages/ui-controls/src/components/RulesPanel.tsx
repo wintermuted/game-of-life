@@ -1,7 +1,12 @@
 import { GameRule, GameRuleKey, GameRules, RULESETS, STANDARD_RULESET } from '@game-of-life/core';
+import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import { ChangeEvent, MouseEvent, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+
+const BIRTH_NOTATION_PREFIX = 'B';
+const SURVIVAL_NOTATION_PREFIX = 'S';
+const INFO_GLYPH = 'i';
 
 /** Props for {@link RulesPanel}. */
 interface Props {
@@ -53,6 +58,7 @@ function RulesPanel({
   activeRulesetClassification = STANDARD_RULESET.classification,
 }: Props) {
   const { t } = useTranslation();
+  const { rulesetName, ruleName, ruleDescription } = useCatalogLabels();
   const rulesetSelectId = useId();
   const [hoverPopover, setHoverPopover] = useState<null | {
     text: string;
@@ -74,8 +80,8 @@ function RulesPanel({
   const getExperimentalRuleLabel = (ruleName: string): string =>
     ruleName.replace(/^Experimental Species /, '');
 
-  const getRuleDisplayName = (ruleName: string, isExperimental: boolean): string => {
-    return isExperimental ? getExperimentalRuleLabel(ruleName) : ruleName;
+  const getRuleDisplayName = (rule: GameRule, isExperimental: boolean): string => {
+    return ruleName(rule.id, isExperimental ? getExperimentalRuleLabel(rule.name) : rule.name);
   };
 
   const getRuleNotation = (ruleId: GameRuleKey): string | null => {
@@ -91,7 +97,8 @@ function RulesPanel({
       return t('rules.highlifeReproductionDescription');
     }
 
-    return (rules[ruleId] as GameRule).description;
+    const rule = rules[ruleId] as GameRule;
+    return ruleDescription(rule.id, rule.description);
   };
 
   const handleRulesetSelectChange = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -153,7 +160,7 @@ function RulesPanel({
           >
             {RULESETS.filter((ruleset) => ruleset.implemented).map((ruleset) => (
               <option key={ruleset.id} value={ruleset.id}>
-                {ruleset.name}
+                {rulesetName(ruleset.id, ruleset.name)}
               </option>
             ))}
             {selectedRulesetId === 'custom' ? (
@@ -165,7 +172,9 @@ function RulesPanel({
         <details className="rules-subsection rules-subsection-collapsible" open>
           <summary className="rules-subsection-summary">
             <h5 className="rules-subsection-heading">
-              {t('rules.standardSection')} ({activeRulesetClassification})
+              {t('rules.standardSectionWithClassification', {
+                classification: activeRulesetClassification,
+              })}
             </h5>
           </summary>
           <div className="rules-subsection-content">
@@ -173,15 +182,19 @@ function RulesPanel({
               <div className="wm-toggle-list">
                 <div className="rules-toggle-item">
                   <span className="rules-checkbox-main">
-                    <span className="rules-checkbox-label">Birth</span>
-                    <code className="rules-rule-notation">B{lifeLikeProfile.birth.join('')}</code>
+                    <span className="rules-checkbox-label">{t('rules.birthLabel')}</span>
+                    <code className="rules-rule-notation">
+                      {BIRTH_NOTATION_PREFIX}
+                      {lifeLikeProfile.birth.join('')}
+                    </code>
                   </span>
                 </div>
                 <div className="rules-toggle-item">
                   <span className="rules-checkbox-main">
-                    <span className="rules-checkbox-label">Survival</span>
+                    <span className="rules-checkbox-label">{t('rules.survivalLabel')}</span>
                     <code className="rules-rule-notation">
-                      S{lifeLikeProfile.survival.join('')}
+                      {SURVIVAL_NOTATION_PREFIX}
+                      {lifeLikeProfile.survival.join('')}
                     </code>
                   </span>
                 </div>
@@ -200,7 +213,7 @@ function RulesPanel({
                           disabled={disabled || rulesLocked}
                         />
                         <span className="rules-checkbox-label">
-                          {getRuleDisplayName(rule.name, false)}
+                          {getRuleDisplayName(rule, false)}
                         </span>
                         {getRuleNotation(key) ? (
                           <code className="rules-rule-notation">{getRuleNotation(key)}</code>
@@ -218,7 +231,7 @@ function RulesPanel({
                           onMouseLeave={hidePopover}
                         >
                           <span className="rules-popover-trigger-icon" aria-hidden="true">
-                            i
+                            {INFO_GLYPH}
                           </span>
                         </span>
                       </span>
@@ -249,19 +262,21 @@ function RulesPanel({
                           disabled={disabled || rulesLocked}
                         />
                         <span className="rules-checkbox-label">
-                          {getRuleDisplayName(rule.name, true)}
+                          {getRuleDisplayName(rule, true)}
                         </span>
                       </label>
                       <span className="rules-popover-wrap">
                         <span
                           className="rules-popover-trigger"
-                          aria-label={rule.description}
+                          aria-label={ruleDescription(rule.id, rule.description)}
                           role="img"
-                          onMouseEnter={(event) => showPopover(event, rule.description)}
+                          onMouseEnter={(event) =>
+                            showPopover(event, ruleDescription(rule.id, rule.description))
+                          }
                           onMouseLeave={hidePopover}
                         >
                           <span className="rules-popover-trigger-icon" aria-hidden="true">
-                            i
+                            {INFO_GLYPH}
                           </span>
                         </span>
                       </span>

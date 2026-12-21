@@ -52,7 +52,7 @@ describe('LanguageSwitcher', () => {
     expect(spanish).toHaveFocus();
     fireEvent.click(spanish);
     expect(i18n.language).toBe('es');
-    expect(trigger).toHaveAccessibleName('Change language: Español');
+    expect(trigger).toHaveAccessibleName('Cambiar idioma: Español');
     expect(trigger).toHaveFocus();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     fireEvent.click(trigger);

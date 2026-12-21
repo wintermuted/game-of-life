@@ -3,6 +3,7 @@ import { BookOpen, SkipForward, User } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RULESETS } from '@game-of-life/core';
+import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import LandingSimulation from './LandingSimulation';
 import { encodeGridToBase64 } from '@game-of-life/util';
 import { LANDING_SHOWCASE_PATTERNS } from './landingShowcaseGrid';
@@ -15,12 +16,19 @@ const SHOWCASE_ROTATION_MS = 30_000;
  */
 function Landing() {
   const { t } = useTranslation();
+  const { rulesetName } = useCatalogLabels();
   const [showcaseIndex, setShowcaseIndex] = useState(0);
   const showcase = LANDING_SHOWCASE_PATTERNS[showcaseIndex];
   const showcasePattern = encodeGridToBase64(showcase.grid);
   const ruleset = RULESETS.find((candidate) => candidate.id === showcase.rulesetId);
   const rulesetLabel = ruleset
-    ? `${ruleset.id === 'standard' ? 'Conway' : ruleset.name} (${ruleset.classification})`
+    ? t('rulesetLabel', {
+        name:
+          ruleset.id === 'standard'
+            ? t('landing.standardRulesetName')
+            : rulesetName(ruleset.id, ruleset.name),
+        classification: ruleset.classification,
+      })
     : showcase.rulesetId;
 
   function showNextPattern() {

@@ -13,6 +13,7 @@
     }
   },
   "dependencies": {
+    "@game-of-life/i18n": "*",
     "@wintermuted/ui-react": "^1.1.0"
   },
   "peerDependencies": {

@@ -6,6 +6,7 @@ import {
   type AccountBoardSummary,
 } from '@game-of-life/api';
 import { useIdentity } from '../../identity/useIdentity';
+import { type AccountBoardMessage, toAccountBoardMessage } from './accountBoardMessages';
 import {
   deleteAccountBoard,
   listAccountBoards,
@@ -38,7 +39,7 @@ export interface AccountBoardsState {
    * The outcome of the last request: `listed`, `saved`, `loaded` or `deleted`
    * on success, an error code on failure, or an empty string.
    */
-  message: string;
+  message: AccountBoardMessage | '';
   /** Fetches the user's boards into {@link AccountBoardsState.records}. */
   list: () => Promise<void>;
   /**
@@ -79,7 +80,7 @@ export function useAccountBoards(): AccountBoardsState {
   const [editorRecord, setEditorRecord] = useState<AccountBoardSummary | null>(null);
   const [title, setTitle] = useState('');
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<AccountBoardMessage | ''>('');
   useEffect(() => {
     request.current?.abort();
     request.current = null;
@@ -94,7 +95,7 @@ export function useAccountBoards(): AccountBoardsState {
   async function run<T>(
     work: (owner: string, signal: AbortSignal) => Promise<T>,
     apply: (result: T) => void,
-    success: string,
+    success: AccountBoardMessage,
   ): Promise<void> {
     if (!owner || !csrf || request.current) return;
     const controller = new AbortController();
@@ -117,7 +118,11 @@ export function useAccountBoards(): AccountBoardsState {
         setRecords(null);
         setTarget(null);
       }
-      setMessage(success === 'deleted' && code === 'unavailable' ? 'delete_unconfirmed' : code);
+      setMessage(
+        success === 'deleted' && code === 'unavailable'
+          ? 'delete_unconfirmed'
+          : toAccountBoardMessage(code),
+      );
       void identity.refresh();
     } finally {
       if (request.current === controller) {

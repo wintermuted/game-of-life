@@ -1,6 +1,7 @@
 import { patterns, Pattern, LifeGrid, RULESETS } from '@game-of-life/core';
 import PatternPreview from './PatternPreview';
 import { DEFAULT_PALETTE_ID, getPaletteById } from '@game-of-life/ui';
+import { useCatalogLabels } from '../hooks/useCatalogLabels';
 
 /** Props for {@link PatternSelector}. */
 interface Props {
@@ -25,6 +26,7 @@ function PatternSelector({
   selectedPaletteId = DEFAULT_PALETTE_ID,
 }: Props) {
   const palette = getPaletteById(selectedPaletteId);
+  const { rulesetName } = useCatalogLabels();
 
   function formatPatternTitle(name: string) {
     return name
@@ -42,7 +44,8 @@ function PatternSelector({
 
   function getRulesetName(pattern: Pattern): string {
     const rulesetId = pattern.rulesetId ?? 'standard';
-    return RULESETS.find((ruleset) => ruleset.id === rulesetId)?.name ?? rulesetId;
+    const ruleset = RULESETS.find((candidate) => candidate.id === rulesetId);
+    return ruleset ? rulesetName(ruleset.id, ruleset.name) : rulesetId;
   }
 
   return (

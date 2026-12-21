@@ -102,5 +102,21 @@ export function toCreatorSlug(name: string): string {
     .replace(/\s+/g, '-');
 }
 
+/**
+ * Returns the play link for a board's grid.
+ *
+ * @param hash - The encoded grid for the `pattern` parameter.
+ * @param boardId - The saved board's id. It is added as `board` only when it differs from `hash`.
+ * @returns A path such as `/play?pattern=abc`.
+ */
+export function getBoardHref(hash: string, boardId?: string): string {
+  const params = new URLSearchParams();
+  params.set('pattern', hash);
+  if (boardId && boardId !== hash) {
+    params.set('board', boardId);
+  }
+  return `/play?${params.toString()}`;
+}
+
 /** The pattern the playground starts with when the URL has no grid. */
 export const baseGame = rPentomino;

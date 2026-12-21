@@ -37,7 +37,8 @@ export function useExploreResults(
   favoriteHashes: Set<string>,
   patternMetrics: MetricsByHash,
 ): ExploreResultsState {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const {
     searchQuery,
     selectedCategories,
@@ -79,16 +80,17 @@ export function useExploreResults(
         query.sortField,
         query.sortDirection,
         t,
+        locale,
       ),
-    [browsablePatterns, context, patternMetrics, query.sortField, query.sortDirection, t],
+    [browsablePatterns, context, patternMetrics, query.sortField, query.sortDirection, t, locale],
   );
   const groupedPatterns = useMemo(
     () => groupExplorePatterns(filteredPatterns, query.groupMode, labels, t),
     [filteredPatterns, query.groupMode, labels, t],
   );
   const facets = useMemo(
-    () => getExploreFacets(browsablePatterns, context),
-    [browsablePatterns, context],
+    () => getExploreFacets(browsablePatterns, context, locale),
+    [browsablePatterns, context, locale],
   );
   return { filteredCount: filteredPatterns.length, groupedPatterns, facets };
 }

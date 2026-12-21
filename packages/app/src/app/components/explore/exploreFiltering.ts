@@ -113,6 +113,7 @@ export function patternMatchesFilters(
  * built-in patterns under the translated system label.
  * @param sortDirection - The sort direction.
  * @param t - The translation function.
+ * @param locale - The language to order text by. When omitted, the runtime's default.
  */
 export function sortExplorePatterns(
   filtered: ExplorePattern[],
@@ -120,7 +121,9 @@ export function sortExplorePatterns(
   sortField: SortField,
   sortDirection: SortDirection,
   t: TFunction,
+  locale?: string,
 ): ExplorePattern[] {
+  const collator = new Intl.Collator(locale);
   return [...filtered].sort((leftPattern, rightPattern) => {
     const leftMetrics = patternMetrics[getPatternHash(leftPattern.grid)] ?? {
       favorites: 0,
@@ -133,9 +136,10 @@ export function sortExplorePatterns(
     let baseDelta: number;
     if (sortField === 'favorites') baseDelta = leftMetrics.favorites - rightMetrics.favorites;
     else if (sortField === 'forks') baseDelta = leftMetrics.forks - rightMetrics.forks;
-    else if (sortField === 'name') baseDelta = leftPattern.name.localeCompare(rightPattern.name);
+    else if (sortField === 'name')
+      baseDelta = collator.compare(leftPattern.name, rightPattern.name);
     else if (sortField === 'category')
-      baseDelta = leftPattern.category.localeCompare(rightPattern.category);
+      baseDelta = collator.compare(leftPattern.category, rightPattern.category);
     else {
       const leftUser =
         leftPattern.source === 'user' ? (leftPattern.creatorName ?? '') : t('patternSource.system');
@@ -143,10 +147,10 @@ export function sortExplorePatterns(
         rightPattern.source === 'user'
           ? (rightPattern.creatorName ?? '')
           : t('patternSource.system');
-      baseDelta = leftUser.localeCompare(rightUser);
+      baseDelta = collator.compare(leftUser, rightUser);
     }
     if (baseDelta !== 0) return sortDirection === 'asc' ? baseDelta : -baseDelta;
-    return leftPattern.name.localeCompare(rightPattern.name);
+    return collator.compare(leftPattern.name, rightPattern.name);
   });
 }
 

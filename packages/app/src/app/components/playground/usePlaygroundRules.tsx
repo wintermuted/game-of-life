@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { GameRules, DEFAULT_RULES } from '@game-of-life/core';
 import { useTranslation } from 'react-i18next';
 import { upsertSavedBoard } from '@game-of-life/api';
+import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import { cloneGameRules, getImplementedRulesetById } from './playgroundRules';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
@@ -49,6 +50,7 @@ export function usePlaygroundRules(input: {
     input.metadata;
   const { notify } = input.notifications;
   const { t } = useTranslation();
+  const { rulesetName } = useCatalogLabels();
   const [isUnlockRulesModalOpen, setIsUnlockRulesModalOpen] = useState(false);
 
   const applySavedBoardRules = useEffectEvent(() => {
@@ -103,7 +105,10 @@ export function usePlaygroundRules(input: {
     const nextRules = cloneGameRules(ruleset.rules);
     handleRulesChange(nextRules);
     notify(
-      t('messages.rulesetApplied', { name: ruleset.name, classification: ruleset.classification }),
+      t('messages.rulesetApplied', {
+        name: rulesetName(ruleset.id, ruleset.name),
+        classification: ruleset.classification,
+      }),
     );
   }
 

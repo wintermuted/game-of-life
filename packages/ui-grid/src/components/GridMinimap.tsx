@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { getCellColor, isLiveCell, LifeGrid } from '@game-of-life/core';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useFormatters } from '@game-of-life/i18n';
 import useMinimapGeometry, {
   MINIMAP_SIZE,
   MINIMAP_PADDING,
@@ -127,6 +128,7 @@ export default function GridMinimap({
   const [isMiniMapPanning, setIsMiniMapPanning] = useState(false);
   const isMiniMapPanningRef = useRef(false);
   const { t } = useTranslation();
+  const { formatNumber } = useFormatters();
   const panUpLabel = t('controls.panUp');
   const panLeftLabel = t('controls.panLeft');
   const centerViewLabel = t('controls.centerView');
@@ -318,12 +320,12 @@ export default function GridMinimap({
       <div
         className="grid-overlay-minimap-zoom-row"
         role="group"
-        aria-label="Minimap view controls"
+        aria-label={t('controls.miniMapViewControls')}
       >
         <div
           className="grid-overlay-minimap-zoom-group"
           role="group"
-          aria-label="Minimap zoom controls"
+          aria-label={t('controls.miniMapZoomControls')}
         >
           <span className="control-tooltip-trigger" data-tooltip={zoomOutLabel}>
             <button
@@ -340,7 +342,7 @@ export default function GridMinimap({
             className="grid-overlay-btn grid-overlay-btn-static grid-overlay-minimap-zoom-value"
             aria-live="polite"
           >
-            {cellSize}
+            {formatNumber(cellSize)}
           </span>
           <span className="control-tooltip-trigger" data-tooltip={zoomInLabel}>
             <button

@@ -17,6 +17,7 @@ evidence and remaining work; linked runbooks own actual operation contracts.
 | [0002](0002-ci-only-hosted-lifecycle-and-approval-gates.md)      | CI-only hosted lifecycle and approval gates      | Accepted | Accepted direction; database source added, hosted execution unverified |
 | [0003](0003-hosted-credential-custody-and-recovery.md)           | Hosted credential custody and recovery           | Accepted | Accepted custody model; provider issuance handoff proposed             |
 | [0004](0004-record-architecture-decisions.md)                    | Record architecture decisions                    | Accepted |                                                                        |
+| [0005](0005-shared-internationalization-package.md)              | Shared internationalization package              | Proposed |                                                                        |
 
 For changes, distinguish an established decision from its implementation and
 live evidence. Record alternatives and consequences; supersede a decision

@@ -1,9 +1,14 @@
+import type en from './en';
+import about from './esAbout';
+import data from './esData';
 import play from './esPlay';
+import type { Translation } from './translation';
 
 /** The Spanish translations for the app, in the default namespace. */
-export default {
+const es: Translation<typeof en> = {
   app: {
     title: 'Juego de la Vida',
+    alphaBadge: 'Alfa',
   },
   account: {
     title: 'Cuenta',
@@ -33,6 +38,11 @@ export default {
     deletionImpact:
       'La eliminación afecta a Player Character y a todas las aplicaciones inscritas, incluidos los tableros privados de Game of Life. Se cierran todas las sesiones de la cuenta. Se conservan los tableros del navegador y las cuadrículas sin guardar. Revisa las aplicaciones afectadas, verifica tu contraseña y confirma en Player Character. Su página de estado muestra el progreso; abrirla no elimina nada.',
     reviewDeletion: 'Revisar eliminación de cuenta compartida (abre una pestaña nueva)',
+    idleWarning:
+      'Tu sesión del navegador termina en menos de un minuto. Elige Mantener sesión iniciada para seguir usando los tableros de la cuenta.',
+    staySignedIn: 'Mantener sesión iniciada',
+    editsKept:
+      'Se conservan tu cuadrícula editada y los tableros del navegador. Puedes seguir jugando sin iniciar sesión.',
     localProfile: 'Perfil local',
     myBoardsNote: 'Abre, copia y elimina los tableros guardados en esta cuenta.',
     profileNote:
@@ -67,6 +77,7 @@ export default {
     list: 'Listar tableros de cuenta',
     empty: 'No hay tableros guardados en esta cuenta.',
     revision: 'Revisión {{revision}}',
+    recordSummary: '{{title}} — Revisión {{revision}}',
     load: 'Cargar',
     loadNamed: 'Cargar {{title}}',
     confirmLoad: 'Reemplazar el editor con el tablero de cuenta',
@@ -96,8 +107,12 @@ export default {
     localEmpty: 'No hay tableros guardados en el modo de almacenamiento actual.',
     reviewImport: 'Revisar copias seleccionadas / reintentar',
     confirmImport: 'Confirmar copia a esta cuenta',
-    importDestination:
-      '¿Copiar {{count}} tablero(s) seleccionado(s) a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+    importDestination_one:
+      '¿Copiar {{count, number}} tablero seleccionado a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+    importDestination_other:
+      '¿Copiar {{count, number}} tableros seleccionados a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+    importDestination_many:
+      '¿Copiar {{count, number}} de tableros seleccionados a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
     notImported: 'Sin copiar.',
     imported:
       'Copia confirmada (o ya copiada). Se conservaron los cambios más recientes de la cuenta.',
@@ -142,6 +157,8 @@ export default {
     darkTheme: 'Oscuro',
     lightTheme: 'Claro',
     viewSource: 'Ver código fuente en GitHub',
+    primaryNavigation: 'Navegación principal',
+    changeLanguage: 'Cambiar idioma',
   },
   footer: {
     label: 'Pie global',
@@ -151,7 +168,7 @@ export default {
     shortcuts: {
       menuLabel: 'Atajos de teclado',
       title: 'Atajos de teclado',
-      currentContext: 'Contexto actual: {{context}}',
+      currentContext: 'Contexto actual: {{place}}',
       focusHint:
         'Las teclas rapidas solo funcionan cuando el foco no esta dentro de un campo de entrada, selector, area de texto o boton.',
       controlPrefix: 'Control: {{control}}',
@@ -217,34 +234,11 @@ export default {
     feature1: 'Cuadricula infinita interactiva',
     feature2: 'Patrones predefinidos y semillas personalizadas',
     feature3: 'Reglas configurables, diagnosticos y URLs compartibles',
+    standardRulesetName: 'Conway',
   },
   ...play,
-  about: {
-    title: 'Acerca del Juego de la Vida de Conway',
-    whatIsIt: '¿Qué es el Juego de la Vida de Conway?',
-    description1:
-      'El Juego de la Vida de Conway es un autómata celular ideado por el matemático John Horton Conway en 1970. Es un juego de cero jugadores, lo que significa que su evolución está determinada por su estado inicial, sin requerir más entradas.',
-    description2:
-      'El juego consiste en una cuadrícula de células que pueden estar vivas o muertas. Cada célula interactúa con sus ocho vecinos según cuatro reglas simples:',
-    rule1: 'Cualquier célula viva con 2-3 vecinos vivos sobrevive',
-    rule2: 'Cualquier célula muerta con exactamente 3 vecinos vivos se vuelve viva',
-    rule3: 'Todas las demás células vivas mueren en la siguiente generación',
-    rule4: 'Todas las demás células muertas permanecen muertas',
-    description3:
-      'A pesar de estas reglas simples, el Juego de la Vida puede producir patrones y comportamientos increíblemente complejos, convirtiéndolo en un ejemplo fascinante de complejidad emergente.',
-    projectTitle: 'Acerca de Este Proyecto',
-    projectDescription:
-      'Esta es una implementación en TypeScript del Juego de la Vida de Conway que incluye:',
-    feature1: 'Lógica central funcional pura con pruebas unitarias exhaustivas',
-    feature2: 'Interfaz interactiva basada en React con componentes personalizados de Wintermuted',
-    feature3: 'Estructura de datos basada en diccionario optimizada para cuadrículas dispersas',
-    feature4:
-      'Patrones precargados que incluyen vidas inmóviles, osciladores, naves espaciales y matusalenes',
-    feature5: 'Compartir patrones basado en URL',
-    linksTitle: 'Enlaces',
-    viewSource: 'Ver Código Fuente en GitHub',
-    wikiLink: 'Juego de la Vida de Conway en Wikipedia',
-  },
+  ...data,
+  about,
   explore: {
     title: 'Explorar Patrones',
     subtitle:
@@ -252,7 +246,7 @@ export default {
     searchPlaceholder: 'Buscar patrones o categorias',
     categoryFilterLabel: 'Categoria',
     categoryAll: 'Todas las categorias',
-    showMoreFilterOptions: 'Mostrar {{count}} mas',
+    showMoreFilterOptions: 'Mostrar {{count, number}} más',
     showFewerFilterOptions: 'Mostrar menos',
     noFiltersAvailable: 'No hay filtros disponibles.',
     sourceFilterLabel: 'Origen',
@@ -284,7 +278,9 @@ export default {
     favoritesOnly: 'Solo favoritos',
     forkedOnly: 'Solo clonados',
     clearFilters: 'Limpiar filtros',
-    resultsCount: '{{count}} patrones',
+    resultsCount_one: '{{count, number}} patrón',
+    resultsCount_other: '{{count, number}} patrones',
+    resultsCount_many: '{{count, number}} de patrones',
     noResultsTitle: 'No se encontraron patrones',
     noResults: 'Ningun patron coincide con los filtros actuales.',
     tablePattern: 'Patron',
@@ -303,6 +299,9 @@ export default {
     favorite: 'Estrellas',
     favorited: 'Con estrellas',
     forkSuffix: 'Clon',
+    forkTitle: '{{name}} ({{suffix}})',
+    labelWithValue: '{{label}}: {{value}}',
+    sortDirectionColumnLabel: '{{direction}} - {{column}}',
   },
   profile: {
     title: 'Perfil',
@@ -380,8 +379,12 @@ export default {
     forkedFrom: 'Clonado de {{name}}',
     removeStar: 'Quitar estrella',
     openBoard: 'Abrir Tablero',
-    liveCells: '{{count}} celulas vivas',
+    liveCells_one: '{{count, number}} célula viva',
+    liveCells_other: '{{count, number}} células vivas',
+    liveCells_many: '{{count, number}} de células vivas',
     storageModeLabel: 'Modo de almacenamiento',
+    storageModeLine: '{{label}}: {{mode}}',
+    summaryLabel: 'Resumen del perfil',
     persistenceNote:
       'Estos tableros se guardan solo en este navegador. Los tableros guardados en tu cuenta están en',
   },
@@ -485,3 +488,5 @@ export default {
     yesReset: 'Sí, Reiniciar',
   },
 };
+
+export default es;

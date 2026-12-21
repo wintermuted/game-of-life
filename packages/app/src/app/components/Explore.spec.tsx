@@ -14,15 +14,21 @@ import { getPatternHash } from './explore/exploreCatalog';
 import Explore from './Explore';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: translate }),
+  useTranslation: () => ({ t: translate, i18n: { resolvedLanguage: 'en', language: 'en' } }),
 }));
 vi.mock('@game-of-life/ui-patterns', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@game-of-life/ui-patterns')>()),
   PatternPreview: (): React.JSX.Element => <div data-testid="preview" />,
 }));
 
-function translate(key: string): string {
-  return key === 'patternSource.system' ? 'Sistema' : key;
+function translate(key: string, options?: Record<string, string>): string {
+  if (key === 'patternSource.system') return 'Sistema';
+  if (key === 'explore.labelWithValue') return `${options?.label}: ${options?.value}`;
+  if (key === 'explore.sortDirectionColumnLabel') {
+    return `${options?.direction} - ${options?.column}`;
+  }
+  if (key === 'explore.forkTitle') return `${options?.name} (${options?.suffix})`;
+  return key;
 }
 
 function RouteProbe(): React.JSX.Element {

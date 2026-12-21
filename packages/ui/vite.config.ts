@@ -7,6 +7,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@game-of-life/ui': path.resolve(import.meta.dirname, './src/index.ts'),
+      '@game-of-life/i18n': path.resolve(import.meta.dirname, '../i18n/src/index.ts'),
     },
   },
   build: {

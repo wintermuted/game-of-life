@@ -3,7 +3,10 @@ import { vi } from 'vitest';
 import { PatternCard, PatternInfoPanel, PatternMetadataBadges, PatternSourceBadge } from '../index';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string): string => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { label?: string; value?: string }): string =>
+      key === 'explore.labelWithValue' ? `${options?.label}: ${options?.value}` : key,
+  }),
 }));
 afterEach(cleanup);
 

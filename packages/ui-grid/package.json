@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@game-of-life/core": "*",
+    "@game-of-life/i18n": "*",
     "@game-of-life/ui": "*",
     "@game-of-life/util": "*",
     "lucide-react": "^1.73.0",

@@ -26,7 +26,10 @@ export function PatternSourceBadge({
   const sourceLabel = t(source === 'system' ? 'patternSource.system' : 'patternSource.user');
   const label = source === 'user' ? (creatorName ?? sourceLabel) : sourceLabel;
   const Icon = source === 'user' ? User : Cpu;
-  const filterLabel = `${t('explore.sourceFilterLabel')}: ${sourceLabel}`;
+  const filterLabel = t('explore.labelWithValue', {
+    label: t('explore.sourceFilterLabel'),
+    value: sourceLabel,
+  });
   const content = (
     <span className="pattern-source-badge-content">
       <Icon size={11} aria-hidden="true" />

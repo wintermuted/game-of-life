@@ -29,5 +29,10 @@
     "**/*.test.ts",
     "**/*.test.tsx"
   ],
-  "references": [{ "path": "../core" }, { "path": "../util" }, { "path": "../ui" }]
+  "references": [
+    { "path": "../core" },
+    { "path": "../i18n" },
+    { "path": "../util" },
+    { "path": "../ui" }
+  ]
 }
