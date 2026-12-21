@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { frameImage } from '../domain';
 import PixelCanvas, { PixelDrag, PixelPoint } from './PixelCanvas';
 import { PixelEditor } from './usePixelEditor';
@@ -47,6 +48,7 @@ export default function CanvasViewport({
   onPickPixel,
   onDragPixels,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
   const { cursor, zoom } = editor;
 
@@ -110,8 +112,12 @@ export default function CanvasViewport({
       onDragPixels={onDragPixels}
     />
   );
-  const action = onPickPixel ? 'selects a cell' : `paints with the ${editor.tool}`;
-  const subject = editor.document.sheet ? 'Spritesheet canvas' : 'Pixel canvas';
+  const action = onPickPixel
+    ? t('canvas.actionPick')
+    : editor.tool === 'pencil'
+      ? t('canvas.actionPaintPencil')
+      : t('canvas.actionPaintEraser');
+  const subject = editor.document.sheet ? t('canvas.spritesheet') : t('canvas.pixel');
 
   return (
     <div
@@ -119,7 +125,12 @@ export default function CanvasViewport({
       className="pixel-viewport"
       tabIndex={0}
       role="application"
-      aria-label={`${subject}, ${editor.document.width} by ${editor.document.height}. Arrow keys move the cursor, Space ${action}.`}
+      aria-label={t('canvas.description', {
+        subject,
+        width: editor.document.width,
+        height: editor.document.height,
+        action,
+      })}
       aria-describedby="keyboard-help"
       onKeyDown={handleKeyDown}
       // Drawing ends the preview so strokes land on the frame being shown.

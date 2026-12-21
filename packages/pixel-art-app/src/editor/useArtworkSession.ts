@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   MAX_NAME_LENGTH,
   PixelDocument,
@@ -16,6 +17,8 @@ import {
   withIdentity,
 } from '../domain';
 import { SheetAnimation, makeSheetGrid, sheetAnimationFrames } from '../domain/spritesheet';
+import { PixelArtError } from '../i18n/PixelArtError';
+import { errorText, failureText } from '../i18n/errorText';
 import { downloadBlob, jsonFileName, newDocumentId } from '../storage/files';
 import { LibraryListing } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
@@ -41,7 +44,10 @@ export interface ArtworkSession {
   connectionError: string | null;
   /** Whether another canvas panel holds the writable lease for this artwork. */
   readOnly: boolean;
-  /** A short confirmation to show the user, or `null` if there is none. */
+  /**
+   * A short confirmation to show the user, or `null` if there is none. It stays in the language
+   * it was written in if the user switches language while it is showing.
+   */
   notice: string | null;
   /** Whether a save is in progress. */
   busy: boolean;
@@ -98,6 +104,10 @@ export default function useArtworkSession(
   confirmDiscard: () => boolean,
   initialRevision: string | null = null,
 ): ArtworkSession {
+  const { t } = useTranslation();
+  // Effects that must not restart when the language changes read the latest `t` from here.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [revision, setRevision] = useState<string | null>(initialRevision);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [readOnly, setReadOnly] = useState(false);
@@ -118,10 +128,11 @@ export default function useArtworkSession(
 
   const refresh = useCallback(async () => {
     const [nextListing, nextDrafts] = await Promise.all([store.list(), store.listDrafts()]);
+    const text = tRef.current;
     if (nextListing.ok) setListing(nextListing.value);
-    else setError(`Could not list saved artwork: ${nextListing.error}`);
+    else setError(text('messages.listFailed', { detail: failureText(text, nextListing) }));
     if (nextDrafts.ok) setDrafts(nextDrafts.value);
-    else setError(`Could not list recoverable drafts: ${nextDrafts.error}`);
+    else setError(text('messages.listDraftsFailed', { detail: failureText(text, nextDrafts) }));
   }, [store]);
 
   useEffect(() => {
@@ -142,7 +153,13 @@ export default function useArtworkSession(
     };
     const unsubscribe = store.subscribe((event) => {
       if (event.type === 'connection') {
-        setConnectionError(event.connected ? null : (event.message ?? 'Disconnected.'));
+        setConnectionError(
+          event.connected
+            ? null
+            : event.localized
+              ? errorText(tRef.current, event.localized)
+              : (event.message ?? tRef.current('errors.disconnected')),
+        );
         return;
       }
       if (event.type === 'ownership') {
@@ -169,26 +186,24 @@ export default function useArtworkSession(
       if (dirtyRef.current) {
         // Never replace unsaved edits; the next save will be rejected as a conflict anyway.
         setConflict(true);
-        setError(
-          'This artwork was changed elsewhere while you have unsaved edits. Save as a copy to keep both.',
-        );
+        setError(tRef.current('messages.changedWhileDirty'));
         return;
       }
       if (event.revision === null) {
         setRevision(null);
-        setNotice('This artwork was deleted elsewhere; saving will create it again.');
+        setNotice(tRef.current('messages.deletedElsewhere'));
         return;
       }
       reloading = store.load(event.id).then((result) => {
         if (!result.ok || documentRef.current.id !== event.id) return;
         if (dirtyRef.current) {
           setConflict(true);
-          setError('This artwork was changed elsewhere. Save as a copy to keep your edits.');
+          setError(tRef.current('messages.changedElsewhere'));
           return;
         }
         load(result.value.document, { saved: true });
         setRevision(result.value.revision);
-        setNotice(`Reloaded "${result.value.document.name}" after it was changed elsewhere.`);
+        setNotice(tRef.current('messages.reloaded', { name: result.value.document.name }));
       });
     });
     return () => {
@@ -202,7 +217,11 @@ export default function useArtworkSession(
     const timer = setTimeout(() => {
       void store.saveDraft(document, revisionRef.current).then((result) => {
         setDraftError(
-          result.ok ? null : `Unsaved edits could not be backed up as a draft: ${result.error}`,
+          result.ok
+            ? null
+            : tRef.current('messages.draftFailed', {
+                detail: failureText(tRef.current, result),
+              }),
         );
         if (result.ok) void store.listDrafts().then((next) => next.ok && setDrafts(next.value));
       });
@@ -219,10 +238,11 @@ export default function useArtworkSession(
       const result = await store.save(target, { expectedRevision: revision });
       if (!result.ok) {
         setConflict(result.code === 'conflict');
+        const detail = failureText(t, result);
         setError(
           result.code === 'conflict'
-            ? `Not saved: ${result.error} Your edits are still open; save them as a copy to keep both.`
-            : `Save failed; your edits are still open. ${result.error}`,
+            ? t('messages.notSaved', { detail })
+            : t('messages.saveFailed', { detail }),
         );
         return false;
       }
@@ -231,25 +251,28 @@ export default function useArtworkSession(
       // Only mark clean if nothing changed while the save was in flight.
       if (documentRef.current === target) markSaved(target);
       setError(null);
-      setNotice(result.value.warning ?? `Saved "${target.name}" to ${store.label.toLowerCase()}.`);
+      setNotice(
+        result.value.warning ??
+          t('messages.saved', { name: target.name, place: t(`store.${store.kind}`) }),
+      );
       await refresh();
       return true;
     } finally {
       setBusy(false);
     }
-  }, [store, revision, markSaved, refresh]);
+  }, [t, store, revision, markSaved, refresh]);
 
   const saveAsCopy = useCallback(async (): Promise<boolean> => {
     const source = documentRef.current;
-    const suffix = ' (copy)';
+    const overhead = t('messages.copyName', { name: '' }).length;
     const copy = withIdentity(
       source,
       newDocumentId(),
-      `${source.name.slice(0, MAX_NAME_LENGTH - suffix.length)}${suffix}`,
+      t('messages.copyName', { name: source.name.slice(0, MAX_NAME_LENGTH - overhead) }),
     );
     const result = await store.save(copy, { expectedRevision: null });
     if (!result.ok) {
-      setError(`Copy not saved; your edits are still open. ${result.error}`);
+      setError(t('messages.copyFailed', { detail: failureText(t, result) }));
       return false;
     }
     await store.clearDraft(source.id);
@@ -257,35 +280,35 @@ export default function useArtworkSession(
     setRevision(result.value.revision);
     setConflict(false);
     setError(null);
-    setNotice(`Saved your edits as "${copy.name}"; the newer saved artwork was left intact.`);
+    setNotice(t('messages.savedAsCopy', { name: copy.name }));
     await refresh();
     return true;
-  }, [store, load, refresh]);
+  }, [t, store, load, refresh]);
 
   const open = useCallback(
     async (id: string) => {
       if (!guard()) return;
       const result = await store.load(id);
       if (!result.ok) {
-        setError(`Could not open artwork: ${result.error}`);
+        setError(t('messages.openFailed', { detail: failureText(t, result) }));
         return;
       }
       load(result.value.document, { saved: true });
       setRevision(result.value.revision);
       setError(null);
     },
-    [store, guard, load],
+    [t, store, guard, load],
   );
 
   const remove = useCallback(
     async (id: string) => {
       const target = await store.load(id);
       const result = await store.remove(id, target.ok ? target.value.revision : null);
-      if (!result.ok) setError(`Could not delete artwork: ${result.error}`);
+      if (!result.ok) setError(t('messages.deleteFailed', { detail: failureText(t, result) }));
       if (result.ok && id === documentRef.current.id) setRevision(null);
       await refresh();
     },
-    [store, refresh],
+    [t, store, refresh],
   );
 
   const recoverDraft = useCallback(
@@ -293,25 +316,25 @@ export default function useArtworkSession(
       if (id !== documentRef.current.id && !guard()) return;
       const draft = await store.loadDraft(id);
       if (!draft.ok) {
-        setError(`Could not recover draft: ${draft.error}`);
+        setError(t('messages.recoverFailed', { detail: failureText(t, draft) }));
         return;
       }
       // Keep the draft's base revision so saving cannot clobber artwork saved after it.
       load(draft.value.document, { saved: false });
       setRevision(draft.value.revision);
       setConflict(false);
-      setNotice(`Recovered unsaved draft of "${draft.value.document.name}". Save to keep it.`);
+      setNotice(t('messages.recovered', { name: draft.value.document.name }));
     },
-    [store, guard, load],
+    [t, store, guard, load],
   );
 
   const discardDraft = useCallback(
     async (id: string) => {
       const result = await store.clearDraft(id);
-      if (!result.ok) setError(`Could not discard draft: ${result.error}`);
+      if (!result.ok) setError(t('messages.discardFailed', { detail: failureText(t, result) }));
       await refresh();
     },
-    [store, refresh],
+    [t, store, refresh],
   );
 
   const createNew = useCallback(
@@ -331,10 +354,10 @@ export default function useArtworkSession(
       setRevision(null);
       setConflict(false);
       setError(null);
-      setNotice(`Imported "${imported.name}" as a new artwork. Save to keep it.`);
+      setNotice(t('messages.imported', { name: imported.name }));
       return true;
     },
-    [guard, load],
+    [t, guard, load],
   );
 
   const importJson = useCallback(
@@ -342,10 +365,10 @@ export default function useArtworkSession(
       try {
         importArtwork(parsePixelDocument(text));
       } catch (cause) {
-        setError(`Import failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+        setError(t('messages.importFailed', { detail: errorText(t, cause) }));
       }
     },
-    [importArtwork],
+    [t, importArtwork],
   );
 
   const openExample = useCallback(
@@ -356,9 +379,9 @@ export default function useArtworkSession(
       setRevision(null);
       setConflict(false);
       setError(null);
-      setNotice(`Opened the "${example.name}" example as a new artwork. Save to keep your copy.`);
+      setNotice(t('messages.openedExample', { name: example.name }));
     },
-    [guard, load],
+    [t, guard, load],
   );
 
   const exportJson = useCallback(() => {
@@ -369,46 +392,52 @@ export default function useArtworkSession(
         jsonFileName(target.name),
       );
     } catch (cause) {
-      setError(`JSON export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+      setError(t('messages.exportJsonFailed', { detail: errorText(t, cause) }));
     }
-  }, []);
+  }, [t]);
 
-  const exportPng = useCallback((scale: PngScale, frameIndex = 0) => {
-    const target: PixelDocument = documentRef.current;
-    try {
-      const bytes = encodePng(target, scale, frameIndex);
-      downloadBlob(
-        new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }),
-        pngFileName(target, scale),
-      );
-    } catch (cause) {
-      setError(`PNG export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
-    }
-  }, []);
+  const exportPng = useCallback(
+    (scale: PngScale, frameIndex = 0) => {
+      const target: PixelDocument = documentRef.current;
+      try {
+        const bytes = encodePng(target, scale, frameIndex);
+        downloadBlob(
+          new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' }),
+          pngFileName(target, scale),
+        );
+      } catch (cause) {
+        setError(t('messages.exportPngFailed', { detail: errorText(t, cause) }));
+      }
+    },
+    [t],
+  );
 
-  const exportGif = useCallback((scale: PngScale, animation?: SheetAnimation) => {
-    const target = documentRef.current;
-    try {
-      if (target.sheet && !animation) throw new Error('Choose a sheet animation to export.');
-      const grid = target.sheet && makeSheetGrid(target.width, target.height, target.sheet.grid);
-      const frames =
-        grid && animation
-          ? sheetAnimationFrames(frameImage(target), grid, animation).map(
-              ({ pixels, delayMs }) => ({
-                image: { width: grid.width, height: grid.height, pixels },
-                delayMs,
-              }),
-            )
-          : documentGifFrames(target);
-      const bytes = encodeGif(frames, { scale, plays: animation?.plays ?? target.plays });
-      downloadBlob(
-        new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' }),
-        gifFileName(animation ? `${target.name} ${animation.name}` : target.name, scale),
-      );
-    } catch (cause) {
-      setError(`GIF export failed: ${cause instanceof Error ? cause.message : String(cause)}`);
-    }
-  }, []);
+  const exportGif = useCallback(
+    (scale: PngScale, animation?: SheetAnimation) => {
+      const target = documentRef.current;
+      try {
+        if (target.sheet && !animation) throw new PixelArtError('chooseSheetAnimation');
+        const grid = target.sheet && makeSheetGrid(target.width, target.height, target.sheet.grid);
+        const frames =
+          grid && animation
+            ? sheetAnimationFrames(frameImage(target), grid, animation).map(
+                ({ pixels, delayMs }) => ({
+                  image: { width: grid.width, height: grid.height, pixels },
+                  delayMs,
+                }),
+              )
+            : documentGifFrames(target);
+        const bytes = encodeGif(frames, { scale, plays: animation?.plays ?? target.plays });
+        downloadBlob(
+          new Blob([bytes.buffer as ArrayBuffer], { type: 'image/gif' }),
+          gifFileName(animation ? `${target.name} ${animation.name}` : target.name, scale),
+        );
+      } catch (cause) {
+        setError(t('messages.exportGifFailed', { detail: errorText(t, cause) }));
+      }
+    },
+    [t],
+  );
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 

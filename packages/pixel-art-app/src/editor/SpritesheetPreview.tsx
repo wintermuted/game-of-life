@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SheetGrid, sheetCellAt } from '../domain/spritesheet';
 import SheetGridOverlay from './SheetGridOverlay';
 
@@ -24,6 +25,7 @@ export default function SpritesheetPreview({
   count,
   onSelectCell,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const preview = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     preview.current?.getContext('2d')?.putImageData(image, 0, 0);
@@ -39,7 +41,7 @@ export default function SpritesheetPreview({
         width={image.width}
         height={image.height}
         role="img"
-        aria-label="Full spritesheet"
+        aria-label={t('sheet.canvas')}
         className={grid ? 'sheet-preview-selectable' : undefined}
         onClick={(event) => {
           if (!grid) return;

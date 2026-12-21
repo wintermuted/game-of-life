@@ -25,6 +25,7 @@ import {
   withIdentity,
 } from '../domain';
 import { SheetAnimation, readSheetMetadata } from '../domain/spritesheet';
+import { PixelArtError } from '../i18n/PixelArtError';
 import { PixelPoint } from './PixelCanvas';
 
 /** The drawing tool: `pencil` paints the current color, `eraser` makes pixels transparent. */
@@ -280,8 +281,7 @@ export default function usePixelEditor(
   const setSheetAnimations = useCallback(
     (animations: readonly SheetAnimation[]): void => {
       const current = historyRef.current.present;
-      if (pausedRef.current || !current.sheet)
-        throw new Error('This spritesheet cannot be changed right now.');
+      if (pausedRef.current || !current.sheet) throw new PixelArtError('sheetNotEditable');
       const sheet = readSheetMetadata(
         { grid: current.sheet.grid, animations },
         current.width,

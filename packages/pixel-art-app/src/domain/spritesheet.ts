@@ -1,6 +1,8 @@
+import { PixelArtError } from '../i18n/PixelArtError';
 import type { Pixel, PixelFrame, PixelImage } from './document';
 import {
   DEFAULT_FRAME_DELAY_MS,
+  MAX_DIMENSION,
   MAX_FRAME_DELAY_MS,
   MAX_NAME_LENGTH,
   MAX_PLAYS,
@@ -9,6 +11,9 @@ import {
   maxFramesFor,
   normalizeName,
 } from './documentLimits';
+
+/** The largest margin or gap, in pixels, of a spritesheet grid. */
+const MAX_SPACING = 4096;
 
 /** The largest width or height, in pixels, of a spritesheet that can be edited as a bitmap. */
 export const MAX_EDITABLE_SHEET_SIDE = 512;
@@ -87,7 +92,7 @@ export function canEditSheet({ width, height }: Pick<PixelImage, 'width' | 'heig
  * @param sheetWidth - The sheet width, in pixels.
  * @param sheetHeight - The sheet height, in pixels.
  * @param settings - The cell size, margins and gaps.
- * @throws `Error` if a setting is out of range or no whole cell fits.
+ * @throws `PixelArtError` if a setting is out of range or no whole cell fits.
  */
 export function makeSheetGrid(
   sheetWidth: number,
@@ -96,19 +101,18 @@ export function makeSheetGrid(
 ): SheetGrid {
   const { width, height, marginX, marginY, gapX, gapY } = settings;
   if (!isValidDimension(width) || !isValidDimension(height))
-    throw new Error('Frame width and height must each be 1–128 pixels.');
+    throw new PixelArtError('frameSize', { max: MAX_DIMENSION });
   if (
     ![marginX, marginY, gapX, gapY].every(
-      (value) => Number.isInteger(value) && value >= 0 && value <= 4096,
+      (value) => Number.isInteger(value) && value >= 0 && value <= MAX_SPACING,
     )
   )
-    throw new Error('Margins and spacing must be whole numbers from 0 to 4,096.');
+    throw new PixelArtError('marginRange', { max: MAX_SPACING });
   const usableWidth = sheetWidth - 2 * marginX;
   const usableHeight = sheetHeight - 2 * marginY;
   const columns = Math.floor((usableWidth + gapX) / (width + gapX));
   const rows = Math.floor((usableHeight + gapY) / (height + gapY));
-  if (columns < 1 || rows < 1)
-    throw new Error('No complete frames fit. Reduce the frame size or margins.');
+  if (columns < 1 || rows < 1) throw new PixelArtError('noFramesFit');
   return {
     ...settings,
     columns,
@@ -182,7 +186,7 @@ export function sliceSheet(
 /**
  * Returns the 1-based cell numbers from `first` to `last`, inclusive.
  *
- * @throws `Error` if the cells are out of order or range, or are more frames than
+ * @throws `PixelArtError` if the cells are out of order or range, or are more frames than
  * {@link maxFramesFor} allows at the cell size.
  */
 function sheetRange(grid: SheetGrid, first: number, last: number): number[] {
@@ -193,12 +197,9 @@ function sheetRange(grid: SheetGrid, first: number, last: number): number[] {
     last < first ||
     last > grid.columns * grid.rows
   )
-    throw new Error(
-      `Choose a first and last cell in order, from 1 to ${grid.columns * grid.rows}.`,
-    );
+    throw new PixelArtError('cellRange', { max: grid.columns * grid.rows });
   const maxFrames = maxFramesFor(grid);
-  if (last - first + 1 > maxFrames)
-    throw new Error(`Select at most ${maxFrames} frames at this size.`);
+  if (last - first + 1 > maxFrames) throw new PixelArtError('frameLimit', { count: maxFrames });
 
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
@@ -242,7 +243,7 @@ export function readSheetBitmap(image: ImageData): { frame: PixelFrame; hasParti
 /**
  * Cuts an animation's cells out of a sheet bitmap, each frame with the animation's delay.
  *
- * @throws `Error` if the animation's cells are out of order or range, or too many.
+ * @throws `PixelArtError` if the animation's cells are out of order or range, or too many.
  */
 export function sheetAnimationFrames(
   image: PixelImage,
@@ -280,7 +281,8 @@ function readRecord(value: unknown, keys: string[], label: string): Record<strin
 /**
  * Checks a raw value as a spritesheet animation that fits a grid.
  *
- * @throws `Error` with a user-facing message if any field is missing or invalid.
+ * @throws `PixelArtError` for a name, cells, delay or play count that is missing or invalid, and
+ * `Error` if `value` isn't a plain object with only the animation's fields.
  */
 export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimation {
   const { name, first, last, delayMs, plays } = readRecord(
@@ -294,14 +296,12 @@ export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimat
     name.length === 0 ||
     name.length > MAX_NAME_LENGTH
   )
-    throw new Error(`Use an animation name with 1–${MAX_NAME_LENGTH} characters.`);
-  if (typeof first !== 'number' || typeof last !== 'number')
-    throw new Error('Choose a first and last cell.');
+    throw new PixelArtError('animationName', { max: MAX_NAME_LENGTH });
+  if (typeof first !== 'number' || typeof last !== 'number') throw new PixelArtError('chooseCells');
   sheetRange(grid, first, last);
-  if (!isFrameDelay(delayMs))
-    throw new Error(`Use a frame delay of 0–${MAX_FRAME_DELAY_MS.toLocaleString()} ms.`);
+  if (!isFrameDelay(delayMs)) throw new PixelArtError('frameDelay', { max: MAX_FRAME_DELAY_MS });
   if (typeof plays !== 'number' || !Number.isInteger(plays) || plays < 0 || plays > MAX_PLAYS)
-    throw new Error(`Use a play count of 0–${MAX_PLAYS.toLocaleString()} (0 loops forever).`);
+    throw new PixelArtError('playCount', { max: MAX_PLAYS });
   return { name, first, last, delayMs, plays };
 }
 
@@ -312,8 +312,9 @@ export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimat
  * @param width - The sheet width, in pixels.
  * @param height - The sheet height, in pixels.
  * @returns The metadata, with only the grid settings (not the fitted counts).
- * @throws `Error` with a user-facing message if the grid or any animation is invalid, there
- * are too many animations or two share a name ignoring case.
+ * @throws `PixelArtError` if the grid or any animation is invalid, there are too many
+ * animations or two share a name ignoring case, and `Error` if a field isn't an object or
+ * number as the file format requires.
  */
 export function readSheetMetadata(value: unknown, width: number, height: number): SheetMetadata {
   const { grid, animations } = readRecord(value, ['grid', 'animations'], 'Spritesheet');
@@ -341,9 +342,9 @@ export function readSheetMetadata(value: unknown, width: number, height: number)
   const settings = { width: cellWidth, height: cellHeight, marginX, marginY, gapX, gapY };
   const validatedGrid = makeSheetGrid(width, height, settings);
   if (!Array.isArray(animations) || animations.length > MAX_SHEET_ANIMATIONS)
-    throw new Error(`Use at most ${MAX_SHEET_ANIMATIONS} spritesheet animations.`);
+    throw new PixelArtError('animationLimit', { count: MAX_SHEET_ANIMATIONS });
   const clips = Array.from(animations, (clip) => readSheetAnimation(clip, validatedGrid));
   if (new Set(clips.map(({ name }) => name.toLowerCase())).size !== clips.length)
-    throw new Error('Animation names must be distinct.');
+    throw new PixelArtError('animationNamesDistinct');
   return { grid: settings, animations: clips };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge,
   Button,
@@ -14,10 +15,13 @@ import {
 } from '@wintermuted/ui-react';
 import { Braces, Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
 import { MAX_NAME_LENGTH, PNG_SCALES, PngScale } from '../domain';
+import { errorText } from '../i18n/errorText';
 import { readTextFile } from '../storage/files';
 import SpritesheetImport from './SpritesheetImport';
 import { ArtworkSession } from './useArtworkSession';
 import { PixelEditor } from './usePixelEditor';
+
+const SAVE_HOTKEY = 'Ctrl+S';
 
 /** Props for {@link DocumentPanel}. */
 interface Props {
@@ -25,8 +29,8 @@ interface Props {
   editor: PixelEditor;
   /** The session that saves, imports and exports the open artwork. */
   session: ArtworkSession;
-  /** The name of the place artwork is saved to, shown in the Save button's tooltip. */
-  storeLabel: string;
+  /** The name of the place artwork is saved to, in lowercase, shown in the Save button's tooltip. */
+  place: string;
   /** Called when the user asks to create a new artwork. */
   onNew: () => void;
 }
@@ -35,12 +39,8 @@ interface Props {
  * Shows the open artwork's name, size and save state, and lets the user rename, save, create,
  * import and export it as PNG, GIF or JSON.
  */
-export default function DocumentPanel({
-  editor,
-  session,
-  storeLabel,
-  onNew,
-}: Props): React.JSX.Element {
+export default function DocumentPanel({ editor, session, place, onNew }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const { document } = editor;
   const animated = document.frames.length > 1;
   const [name, setName] = useState(document.name);
@@ -56,22 +56,22 @@ export default function DocumentPanel({
 
   const commitName = () => {
     if (editor.rename(name)) setNameError(undefined);
-    else setNameError(`Use 1-${MAX_NAME_LENGTH} characters without control characters.`);
+    else setNameError(t('document.nameInvalid', { max: MAX_NAME_LENGTH }));
   };
 
   return (
     <Card aria-labelledby="document-heading">
       <CardHeader>
-        <CardTitle id="document-heading">Artwork</CardTitle>
+        <CardTitle id="document-heading">{t('document.heading')}</CardTitle>
         <span className="pixel-hint pixel-meta" data-testid="document-meta">
-          {document.width} × {document.height} px{' '}
+          {t('common.size', { width: document.width, height: document.height })}{' '}
           <Badge tone={editor.dirty ? 'warning' : 'success'}>
-            {editor.dirty ? 'Unsaved' : 'Saved'}
+            {editor.dirty ? t('document.unsaved') : t('document.saved')}
           </Badge>
         </span>
       </CardHeader>
       <CardBody className="pixel-stack">
-        <FieldGroup label="Name" htmlFor="document-name" error={nameError}>
+        <FieldGroup label={t('common.name')} htmlFor="document-name" error={nameError}>
           <Input
             id="document-name"
             value={name}
@@ -84,7 +84,7 @@ export default function DocumentPanel({
           />
         </FieldGroup>
         <div className="pixel-actions">
-          <Tooltip text={`Save to ${storeLabel.toLowerCase()} (Ctrl+S)`}>
+          <Tooltip text={t('document.saveTitle', { place, hotkey: SAVE_HOTKEY })}>
             <Button
               variant="primary"
               size="sm"
@@ -92,11 +92,11 @@ export default function DocumentPanel({
               onClick={() => void session.save()}
               disabled={session.busy}
             >
-              Save
+              {t('document.save')}
             </Button>
           </Tooltip>
           <Button variant="secondary" size="sm" icon={<FilePlus size={16} />} onClick={onNew}>
-            New
+            {t('document.new')}
           </Button>
           <Button
             variant="secondary"
@@ -104,14 +104,14 @@ export default function DocumentPanel({
             icon={<FileUp size={16} />}
             onClick={() => setImportMode('choose')}
           >
-            Import
+            {t('document.import')}
           </Button>
           <input
             ref={fileInput}
             type="file"
             accept=".json,application/json"
             className="pixel-sr-only"
-            aria-label="Import pixel art JSON file"
+            aria-label={t('document.importFile')}
             data-testid="import-input"
             onChange={async (event) => {
               const file = event.target.files?.[0];
@@ -120,9 +120,7 @@ export default function DocumentPanel({
               try {
                 session.importJson(await readTextFile(file));
               } catch (cause) {
-                session.reportError(
-                  `Import failed: ${cause instanceof Error ? cause.message : String(cause)}`,
-                );
+                session.reportError(t('messages.importFailed', { detail: errorText(t, cause) }));
               }
             }}
           />
@@ -131,7 +129,7 @@ export default function DocumentPanel({
           <Dialog
             open
             className={importMode === 'png' ? 'sheet-import-dialog' : undefined}
-            title={importMode === 'choose' ? 'Import artwork' : 'Import PNG spritesheet'}
+            title={importMode === 'choose' ? t('document.importChoose') : t('document.importSheet')}
             onClose={() => setImportMode(null)}
           >
             {importMode === 'choose' ? (
@@ -143,10 +141,10 @@ export default function DocumentPanel({
                     fileInput.current?.click();
                   }}
                 >
-                  Pixel art JSON
+                  {t('document.importJson')}
                 </Button>
                 <Button variant="secondary" onClick={() => setImportMode('png')}>
-                  PNG spritesheet
+                  {t('document.importPng')}
                 </Button>
               </div>
             ) : (
@@ -159,7 +157,7 @@ export default function DocumentPanel({
         )}
         <hr className="wm-separator" />
         {!document.sheet && (
-          <FieldGroup label="Export size" htmlFor="png-scale">
+          <FieldGroup label={t('document.exportSize')} htmlFor="png-scale">
             <Select
               id="png-scale"
               value={String(scale)}
@@ -167,56 +165,64 @@ export default function DocumentPanel({
             >
               {PNG_SCALES.map((option) => (
                 <option key={option} value={option}>
-                  {option}× · {document.width * option}×{document.height * option} px
+                  {t('document.exportScale', {
+                    scale: option,
+                    width: document.width * option,
+                    height: document.height * option,
+                  })}
                 </option>
               ))}
             </Select>
           </FieldGroup>
         )}
-        <div className="pixel-actions" role="group" aria-label="Export">
+        <div className="pixel-actions" role="group" aria-label={t('document.export')}>
           <Tooltip
             text={
               document.sheet
-                ? 'Whole sheet at its original size'
+                ? t('document.sheetTitle')
                 : animated
-                  ? `PNG of frame ${editor.frameIndex + 1}`
-                  : 'Transparent PNG'
+                  ? t('document.frameTitle', { frame: editor.frameIndex + 1 })
+                  : t('document.transparentTitle')
             }
           >
             <Button
               variant="secondary"
               size="sm"
               icon={<Download size={16} />}
-              aria-label={document.sheet ? 'Export spritesheet PNG' : 'Export PNG'}
+              aria-label={document.sheet ? t('document.exportSheetPng') : t('document.exportPng')}
               onClick={() => session.exportPng(document.sheet ? 1 : scale, editor.frameIndex)}
             >
-              {document.sheet ? 'Sheet PNG' : 'PNG'}
+              {document.sheet ? t('document.sheetPng') : t('common.png')}
             </Button>
           </Tooltip>
           {!document.sheet && (
             <Tooltip
-              text={animated ? `Animated GIF of all ${document.frames.length} frames` : 'GIF image'}
+              text={
+                animated
+                  ? t('document.gifAnimatedTitle', { count: document.frames.length })
+                  : t('document.gifTitle')
+              }
             >
               <Button
                 variant="secondary"
                 size="sm"
                 icon={<Film size={16} />}
-                aria-label="Export GIF"
+                aria-label={t('document.exportGif')}
                 onClick={() => session.exportGif(scale)}
               >
-                GIF
+                {t('common.gif')}
               </Button>
             </Tooltip>
           )}
-          <Tooltip text="Editable .pixel.json file">
+          <Tooltip text={t('document.jsonTitle')}>
             <Button
               variant="ghost"
               size="sm"
               icon={<Braces size={16} />}
-              aria-label="Export JSON"
+              aria-label={t('document.exportJson')}
               onClick={session.exportJson}
             >
-              JSON
+              {t('common.json')}
             </Button>
           </Tooltip>
         </div>

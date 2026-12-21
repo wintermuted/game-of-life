@@ -1,18 +1,37 @@
-/** The shared play-count choices for GIF export and animated artwork; `0` loops forever. */
-export const PLAY_OPTIONS: readonly { value: number; label: string }[] = [
-  { value: 0, label: 'Forever' },
-  { value: 1, label: 'Once' },
-  { value: 2, label: '2 times' },
-  { value: 3, label: '3 times' },
-  { value: 5, label: '5 times' },
-];
+import type { TFunction } from 'i18next';
+
+/** The play counts both GIF export and animated artwork offer; `0` loops forever. */
+const PLAY_VALUES: readonly number[] = [0, 1, 2, 3, 5];
+
+/** A play count and its label in the reader's language. */
+export interface PlayOption {
+  /** The play count; `0` loops forever. */
+  value: number;
+  /** The label, such as `Forever`, `Once` or `3 times`. */
+  label: string;
+}
 
 /**
- * Returns the play-count choices for an artwork: {@link PLAY_OPTIONS}, plus its own play count
- * at the end when it is not a preset, so it stays selectable.
+ * Returns the label for a play count in the reader's language.
+ *
+ * @param t - The translate function for the active language.
+ * @param plays - The play count; `0` loops forever.
  */
-export function playOptionsFor(plays: number): readonly { value: number; label: string }[] {
-  return PLAY_OPTIONS.some((option) => option.value === plays)
-    ? PLAY_OPTIONS
-    : [...PLAY_OPTIONS, { value: plays, label: `${plays} times` }];
+function playLabel(t: TFunction, plays: number): string {
+  if (plays === 0) return t('plays.forever');
+  if (plays === 1) return t('plays.once');
+  return t('plays.times', { count: plays });
+}
+
+/**
+ * Returns the play-count choices for GIF export and animated artwork, plus `plays` at the end
+ * when it is not a preset, so a count an artwork already has stays selectable.
+ *
+ * @param t - The translate function for the active language.
+ * @param plays - An extra play count to keep selectable. Defaults to none.
+ */
+export function playOptionsFor(t: TFunction, plays?: number): readonly PlayOption[] {
+  const values =
+    plays === undefined || PLAY_VALUES.includes(plays) ? PLAY_VALUES : [...PLAY_VALUES, plays];
+  return values.map((value) => ({ value, label: playLabel(t, value) }));
 }

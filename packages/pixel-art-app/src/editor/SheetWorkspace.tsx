@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
@@ -28,6 +29,7 @@ import {
   sheetAnimationFrames,
   sheetCellAt,
 } from '../domain/spritesheet';
+import { errorText } from '../i18n/errorText';
 import CanvasViewport from './CanvasViewport';
 import { PixelDrag } from './PixelCanvas';
 import PixelThumbnail from './PixelThumbnail';
@@ -68,6 +70,7 @@ export default function SheetWorkspace({
   hidden,
   onExport,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const {
     width,
     height,
@@ -174,7 +177,7 @@ export default function SheetWorkspace({
       setDraft(null);
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(t, cause));
     }
   }
 
@@ -185,7 +188,7 @@ export default function SheetWorkspace({
       stop();
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(t, cause));
     }
   }
 
@@ -217,7 +220,7 @@ export default function SheetWorkspace({
       />
       <Card aria-labelledby="sheet-animations-heading">
         <CardHeader>
-          <CardTitle id="sheet-animations-heading">Sheet animations</CardTitle>
+          <CardTitle id="sheet-animations-heading">{t('sheet.title')}</CardTitle>
           {!editing && (
             <Button
               size="sm"
@@ -225,7 +228,7 @@ export default function SheetWorkspace({
               disabled={animations.length >= MAX_SHEET_ANIMATIONS}
               onClick={() => edit()}
             >
-              Add animation
+              {t('sheet.add')}
             </Button>
           )}
         </CardHeader>
@@ -247,11 +250,11 @@ export default function SheetWorkspace({
               <p className="pixel-hint" aria-live="polite">
                 {range.anchor === null
                   ? editing === 'existing'
-                    ? 'Drag the highlighted range to move it, or drag from outside it to select a new range. You can also tap both ends or enter their numbers.'
-                    : 'Drag across the cells, tap both ends, or enter their numbers.'
-                  : `Cell ${range.anchor} selected. Pick the other end of the range.`}
+                    ? t('sheet.hintMove')
+                    : t('sheet.hintNew')
+                  : t('sheet.hintAnchor', { cell: range.anchor })}
               </p>
-              <FieldGroup label="Animation name" htmlFor={nameId}>
+              <FieldGroup label={t('sheet.animationName')} htmlFor={nameId}>
                 <Input
                   id={nameId}
                   value={name}
@@ -261,28 +264,28 @@ export default function SheetWorkspace({
               </FieldGroup>
               <div className="pixel-fields">
                 <SheetNumberField
-                  label="First cell"
+                  label={t('common.firstCell')}
                   min={1}
                   max={total}
                   value={dragged ? String(first) : range.first}
                   onChange={range.setFirst}
                 />
                 <SheetNumberField
-                  label="Last cell"
+                  label={t('common.lastCell')}
                   min={1}
                   max={total}
                   value={dragged ? String(last) : range.last}
                   onChange={range.setLast}
                 />
                 <SheetNumberField
-                  label="Frame delay (ms)"
+                  label={t('common.frameDelay')}
                   min={0}
                   max={MAX_FRAME_DELAY_MS}
                   value={delay}
                   onChange={setDelay}
                 />
                 <SheetNumberField
-                  label="Plays (0 = forever)"
+                  label={t('sheet.playsLabel')}
                   min={0}
                   max={MAX_PLAYS}
                   value={plays}
@@ -291,7 +294,7 @@ export default function SheetWorkspace({
               </div>
               <div className="pixel-actions">
                 <Button type="submit" size="sm" variant="primary">
-                  Save animation
+                  {t('sheet.save')}
                 </Button>
                 <Button
                   type="button"
@@ -302,7 +305,7 @@ export default function SheetWorkspace({
                     setError('');
                   }}
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               </div>
             </form>
@@ -312,7 +315,7 @@ export default function SheetWorkspace({
                 <div
                   className="sheet-animation-thumbnail"
                   role="img"
-                  aria-label={`${clip.name} preview`}
+                  aria-label={t('sheet.previewLabel', { name: clip.name })}
                 >
                   <PixelThumbnail
                     size={64}
@@ -324,7 +327,7 @@ export default function SheetWorkspace({
                   />
                 </div>
                 <div className="pixel-stack">
-                  <FieldGroup label="Animation" htmlFor={clipId}>
+                  <FieldGroup label={t('sheet.animation')} htmlFor={clipId}>
                     <Select
                       id={clipId}
                       value={String(active)}
@@ -335,15 +338,19 @@ export default function SheetWorkspace({
                       }}
                     >
                       {animations.map((animation, index) => (
-                        <option key={animation.name} value={index}>
+                        <option key={animation.name} value={index} translate="no">
                           {animation.name}
                         </option>
                       ))}
                     </Select>
                   </FieldGroup>
                   <p className="pixel-hint">
-                    Cells {clip.first}–{clip.last} · {frames.length}{' '}
-                    {frames.length === 1 ? 'frame' : 'frames'} · {clip.delayMs} ms
+                    {t('sheet.summary', {
+                      first: clip.first,
+                      last: clip.last,
+                      count: frames.length,
+                      delay: clip.delayMs,
+                    })}
                   </p>
                 </div>
               </div>
@@ -355,21 +362,21 @@ export default function SheetWorkspace({
                   aria-pressed={playback.playing}
                   onClick={playback.toggle}
                 >
-                  {playback.playing ? 'Pause' : 'Play'}
+                  {playback.playing ? t('common.pause') : t('common.play')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => edit(clip)}>
-                  Edit animation
+                  {t('sheet.edit')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => onExport(clip)}>
-                  Export GIF
+                  {t('common.exportGif')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={removeClip}>
-                  Remove animation
+                  {t('sheet.remove')}
                 </Button>
               </div>
             </>
           ) : (
-            <p className="pixel-hint">Add an animation to pick and preview a range of cells.</p>
+            <p className="pixel-hint">{t('sheet.empty')}</p>
           )}
         </CardBody>
       </Card>

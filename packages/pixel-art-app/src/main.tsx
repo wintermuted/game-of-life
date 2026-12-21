@@ -3,6 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { ThemeProvider } from '@wintermuted/ui-react';
 import '@wintermuted/ui-theme/index.css';
 import './styles.css';
+import i18n from './i18n/config';
+import { errorText } from './i18n/errorText';
 import PixelArtApp from './editor/PixelArtApp';
 import { BrowserArtworkStore, createBrowserStore } from './storage/store';
 import { LocalPixelLibrary } from './storage/localLibrary';
@@ -29,11 +31,11 @@ function unavailableStore(): BrowserArtworkStore {
 }
 
 const created = createBrowserStore();
-const store = typeof created === 'string' ? unavailableStore() : created;
+const store = created instanceof BrowserArtworkStore ? created : unavailableStore();
 const storeError =
-  typeof created === 'string'
-    ? `${created} Saves last only for this tab; export JSON to keep your work.`
-    : null;
+  created instanceof BrowserArtworkStore
+    ? null
+    : i18n.t('messages.startupStorage', { detail: errorText(i18n.t, created) });
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

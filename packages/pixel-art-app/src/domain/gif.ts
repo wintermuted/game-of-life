@@ -1,3 +1,4 @@
+import { ErrorKey, ErrorValues, PixelArtError } from '../i18n/PixelArtError';
 import { PixelDocument, PixelImage, frameImage, isPixelColor, isValidDimension } from './document';
 import { PngScale, isPngScale, PNG_SCALES } from './png';
 
@@ -14,6 +15,8 @@ export const MAX_GIF_DELAY_MS = 655_350;
 export const DEFAULT_GIF_DELAY_MS = 100;
 /** The most frames one GIF can have. */
 export const MAX_GIF_FRAMES = 256;
+/** The most times a GIF can be set to play. */
+const MAX_GIF_PLAYS = 65_536;
 
 const TRANSPARENT_INDEX = 0;
 const MAX_LZW_CODES = 4096;
@@ -40,10 +43,15 @@ export interface GifOptions {
 }
 
 /** An error thrown when frames can't be encoded as a GIF. */
-export class GifEncodeError extends Error {
-  /** Creates an error with a user-facing message. */
-  constructor(message: string) {
-    super(message);
+export class GifEncodeError extends PixelArtError {
+  /**
+   * Creates an error from a catalog message.
+   *
+   * @param key - The error message's id.
+   * @param values - The values for the message's placeholders.
+   */
+  constructor(key: ErrorKey, values?: ErrorValues) {
+    super(key, values);
     this.name = 'GifEncodeError';
   }
 }
@@ -52,7 +60,7 @@ export class GifEncodeError extends Error {
 export class GifTooLargeError extends GifEncodeError {
   /** Creates an error that names the byte limit that was passed. */
   constructor(maxBytes: number) {
-    super(`The GIF would be larger than ${maxBytes} bytes.`);
+    super('gifTooLarge', { max: maxBytes });
     this.name = 'GifTooLargeError';
   }
 }
@@ -65,8 +73,7 @@ export class GifTooLargeError extends GifEncodeError {
  * @throws `GifEncodeError` if the delay is negative or not finite.
  */
 export function gifDelayUnits(delayMs: number): number {
-  if (!Number.isFinite(delayMs) || delayMs < 0)
-    throw new GifEncodeError('Frame delay must be a non-negative number of milliseconds.');
+  if (!Number.isFinite(delayMs) || delayMs < 0) throw new GifEncodeError('gifDelay');
   const clamped = Math.min(MAX_GIF_DELAY_MS, Math.max(MIN_GIF_DELAY_MS, delayMs));
   return Math.round(clamped / 10);
 }
@@ -131,9 +138,7 @@ function buildPalette(images: readonly PixelImage[]): Map<string, number> {
     for (const pixel of image.pixels)
       if (pixel && !palette.has(pixel)) {
         if (palette.size === MAX_GIF_COLORS)
-          throw new GifEncodeError(
-            `GIF supports at most ${MAX_GIF_COLORS} colors across all frames.`,
-          );
+          throw new GifEncodeError('gifColors', { max: MAX_GIF_COLORS });
         palette.set(pixel, palette.size + 1);
       }
   return palette;
@@ -243,15 +248,14 @@ function validImage(image: PixelImage): boolean {
  * if any image is invalid or differs in size from the first.
  */
 function validateFrames(frames: readonly GifFrame[]): PixelImage[] {
-  if (frames.length === 0) throw new GifEncodeError('A GIF needs at least one frame.');
+  if (frames.length === 0) throw new GifEncodeError('gifNoFrames');
   if (frames.length > MAX_GIF_FRAMES)
-    throw new GifEncodeError(`A GIF supports at most ${MAX_GIF_FRAMES} frames.`);
+    throw new GifEncodeError('gifFrameLimit', { count: MAX_GIF_FRAMES });
   const images = frames.map((frame) => frame.image);
-  if (!images.every(validImage))
-    throw new GifEncodeError('Every GIF frame must be a valid pixel image.');
+  if (!images.every(validImage)) throw new GifEncodeError('gifInvalidImage');
   const [{ width, height }] = images;
   if (images.some((image) => image.width !== width || image.height !== height))
-    throw new GifEncodeError('Every GIF frame must have the same width and height.');
+    throw new GifEncodeError('gifFrameSize');
   return images;
 }
 
@@ -288,10 +292,9 @@ export function sequenceGifFrames(
  */
 export function encodeGif(frames: readonly GifFrame[], options: GifOptions = {}): Uint8Array {
   const { scale = 1, plays = 0, maxBytes = Infinity } = options;
-  if (!isPngScale(scale))
-    throw new GifEncodeError(`GIF scale must be one of ${PNG_SCALES.join(', ')}`);
-  if (!Number.isInteger(plays) || plays < 0 || plays > 65_536)
-    throw new GifEncodeError('Plays must be 0 (forever) or a whole number up to 65536.');
+  if (!isPngScale(scale)) throw new GifEncodeError('gifScale', { scales: PNG_SCALES.join(', ') });
+  if (!Number.isInteger(plays) || plays < 0 || plays > MAX_GIF_PLAYS)
+    throw new GifEncodeError('gifPlays', { max: MAX_GIF_PLAYS });
   const images = validateFrames(frames);
   const delays = frames.map((frame) => gifDelayUnits(frame.delayMs));
   const palette = buildPalette(images);

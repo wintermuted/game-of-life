@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { vi } from 'vitest';
 
+// The canvas-server specs run in node, where there is no document to keep in step.
+if (typeof document !== 'undefined') await import('./i18n/config');
+
 if (
   typeof HTMLCanvasElement !== 'undefined' &&
   !vi.isMockFunction(HTMLCanvasElement.prototype.getContext)

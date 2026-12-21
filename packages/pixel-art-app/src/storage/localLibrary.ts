@@ -5,6 +5,7 @@ import {
   assertPixelDocument,
   serializePixelDocument,
 } from '../domain';
+import { PixelArtError } from '../i18n/PixelArtError';
 
 const PREFIX = 'pixel-art:v1:';
 const DOCUMENT_PREFIX = `${PREFIX}doc:`;
@@ -43,20 +44,39 @@ export interface RevisionedDocument {
 }
 
 /** The outcome of a storage operation, which never throws. */
-export type StorageResult<T> = { ok: true; value: T } | { ok: false; error: string; code?: string };
+export type StorageResult<T> =
+  | { ok: true; value: T }
+  | {
+      ok: false;
+      /** The English reason. */
+      error: string;
+      /** The failure code, such as `'conflict'`. */
+      code?: string;
+      /** The reason as a message the editor translates, when it has one. */
+      localized?: PixelArtError;
+    };
 
 /** An error thrown when a write would overwrite or delete newer artwork. */
-export class StorageConflictError extends Error {
+export class StorageConflictError extends PixelArtError {
   /** The failure code reported in {@link StorageResult}, always `'conflict'`. */
   readonly code = 'conflict';
 }
 
-/** Returns a user-facing message for a storage or validation error. */
+/**
+ * Returns the error as a message the editor can translate, turning a full browser store into
+ * `storageFull`. Other errors have no translation and show their own text.
+ */
+function localize(error: unknown): PixelArtError | undefined {
+  if (error instanceof PixelArtError) return error;
+  if (error instanceof DOMException && /quota/i.test(error.name))
+    return new PixelArtError('storageFull');
+  return undefined;
+}
+
+/** Returns an English message for a storage or validation error. */
 function describe(error: unknown): string {
   if (error instanceof PixelDocumentError) return error.errors.join('; ');
-  if (error instanceof DOMException && /quota/i.test(error.name))
-    return 'Browser storage is full. Export the JSON or free space, then retry.';
-  return error instanceof Error ? error.message : String(error);
+  return localize(error)?.message ?? (error instanceof Error ? error.message : String(error));
 }
 
 /** Runs storage work, returning its value or a failure with `code` set for conflicts. */
@@ -64,9 +84,11 @@ function attempt<T>(work: () => T): StorageResult<T> {
   try {
     return { ok: true, value: work() };
   } catch (error) {
+    const localized = localize(error);
     return {
       ok: false,
       error: describe(error),
+      ...(localized ? { localized } : {}),
       ...(error instanceof StorageConflictError ? { code: error.code } : {}),
     };
   }
@@ -116,12 +138,16 @@ export class LocalPixelLibrary {
     this.storage = storage;
   }
 
-  /** Creates a library over `window.localStorage`, or returns why it is unavailable. */
-  static fromWindow(): LocalPixelLibrary | { ok: false; error: string } {
+  /**
+   * Creates a library over `window.localStorage`, or returns why it is unavailable.
+   *
+   * @returns The library, or an error whose `values.detail` is the browser's reason.
+   */
+  static fromWindow(): LocalPixelLibrary | PixelArtError {
     try {
       return new LocalPixelLibrary(window.localStorage);
     } catch (error) {
-      return { ok: false, error: `Browser storage is unavailable: ${describe(error)}` };
+      return new PixelArtError('storageUnavailable', { detail: describe(error) });
     }
   }
 
@@ -152,13 +178,11 @@ export class LocalPixelLibrary {
       const existing = this.storage.getItem(key);
       const current = existing === null ? null : decode(existing, document.id).revision;
       if (existing !== null && expectedRevision === null)
-        throw new StorageConflictError(
-          `Artwork ${document.id} already exists; not overwriting it.`,
-        );
+        throw new StorageConflictError('alreadyExists', { id: document.id });
       if (existing === null && expectedRevision !== null)
-        throw new StorageConflictError('The saved artwork was deleted since it was opened.');
+        throw new StorageConflictError('deletedSinceOpened');
       if (existing !== null && current !== expectedRevision)
-        throw new StorageConflictError('The saved artwork changed since these edits began.');
+        throw new StorageConflictError('changedSinceEdits');
       const entry = { document, revision: newRevision() };
       this.storage.setItem(key, encode(entry));
       return entry;
@@ -175,7 +199,7 @@ export class LocalPixelLibrary {
       const existing = this.storage.getItem(key);
       if (existing === null) return;
       if (decode(existing, id).revision !== expectedRevision)
-        throw new StorageConflictError('The saved artwork changed; reopen it before deleting.');
+        throw new StorageConflictError('changedBeforeDelete');
       this.storage.removeItem(key);
     });
   }
