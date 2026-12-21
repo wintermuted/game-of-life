@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - uses: hashicorp/setup-terraform@v3
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -92,6 +92,10 @@ jobs:
         run: npx tsc --project packages/server/cloudflare/tsconfig.json
       - name: Build dedicated hosted UI and BFF image without deployment credentials
         run: docker build --file packages/server/Dockerfile.hosted --tag life-hosted-ci .
+      - name: Run the server tests on the hosted image's Node runtime
+        # hosted.spec.ts covers the Worker ingress, which isn't in the image; hosted-contracts runs it.
+        # Storage tests need PostgreSQL and run in the server job's image instead.
+        run: docker run --rm life-hosted-ci sh -c 'node --version && node --import tsx --test $(ls src/*.spec.ts | grep -vx src/hosted.spec.ts)'
   database-isolation:
     if: github.event_name == 'workflow_dispatch' || inputs.database
     runs-on: ubuntu-latest
@@ -129,7 +133,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify dedicated-project bootstrap and refusal on local privilege leakage
@@ -217,7 +221,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Test isolated provisioning cleanup
@@ -280,7 +284,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.2
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm ci --ignore-scripts --no-audit --no-fund

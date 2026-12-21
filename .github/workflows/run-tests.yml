@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Select affected packages and specialized jobs
@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Check lockfiles resolve from the public npm registry
@@ -101,16 +101,13 @@ jobs:
     needs: changes
     if: needs.changes.outputs.workspace == 'true'
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [22.x, 24.x]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Lint, test, build and typecheck affected browser packages
@@ -118,7 +115,7 @@ jobs:
           AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
         run: npx nx run-many -t lint,test,build --projects="$AFFECTED_PROJECTS"
       - name: Upload product component catalog
-        if: matrix.node-version == '24.x' && contains(needs.changes.outputs.projects, '@game-of-life/storybook')
+        if: contains(needs.changes.outputs.projects, '@game-of-life/storybook')
         uses: actions/upload-artifact@v4
         with:
           name: product-component-library
@@ -137,7 +134,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Install Chromium and browser dependencies
@@ -159,7 +156,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Install Chromium and browser dependencies

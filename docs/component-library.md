@@ -99,7 +99,7 @@ Wintermuted primitives rather than copying upstream implementations.
 
 `npm run build:storybook` produces `packages/storybook/build` for any static host.
 The `npm run build` CI gate includes the catalog and its TypeScript configuration
-on Node 22 and 24; Node 24 uploads a `product-component-library` artifact.
+and uploads a `product-component-library` artifact.
 
 Pages publishes the catalog alongside the demo. PR catalogs live in the demo
 preview's `storybook/` subdirectory. Relative asset URLs support both locations
