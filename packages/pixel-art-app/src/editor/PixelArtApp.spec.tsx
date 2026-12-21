@@ -279,6 +279,8 @@ describe('Pixel Art Builder', () => {
       </ThemeProvider>,
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Recover draft Smoke' }));
+    // Recovering is async; wait until its revision is in place so Save is checked against it.
+    expect(await screen.findByText(/Recovered unsaved draft/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByTestId('storage-error')).toHaveTextContent(/changed since/);
     expect((await store.load(initial.id)).ok && (await store.load(initial.id))).toMatchObject({
