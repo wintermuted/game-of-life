@@ -12,6 +12,7 @@ import { ColorPalette, useThemeMode } from '@game-of-life/ui';
 import GridMinimap from './GridMinimap';
 import { parseCoordinateKey, ViewportMetrics } from './useMinimapGeometry';
 import { useTranslation } from 'react-i18next';
+import { useFormatters } from '@game-of-life/i18n';
 
 /** Props for {@link Grid}. */
 interface Props {
@@ -178,6 +179,7 @@ function Grid({
   const handleZoomOut = () => setCellSize((prev) => Math.max(prev - ZOOM_STEP, MIN_CELL_SIZE));
   const cursorLabel = t('controls.hoveredCell');
   const hoveredCellValue = hoveredCoordinate ?? t('controls.hoveredCellNone');
+  const { formatNumber } = useFormatters();
   const selectedLiveCellsLabel = t('controls.liveCellsSelected', { count: selectionCount });
 
   const viewportCenter = useMemo(() => {
@@ -373,10 +375,13 @@ function Grid({
         )}
         <div className="grid-overlay-readout grid-overlay-readout-bottom-right" aria-live="polite">
           <span className="grid-overlay-readout-coordinates">
-            Center: ({viewportCenter.x}, {viewportCenter.y})
+            {t('controls.centerReadout', {
+              x: formatNumber(viewportCenter.x),
+              y: formatNumber(viewportCenter.y),
+            })}
           </span>
           <span className="grid-overlay-readout-coordinates">
-            {cursorLabel}: {hoveredCellValue}
+            {t('controls.cursorReadout', { label: cursorLabel, value: hoveredCellValue })}
           </span>
         </div>
         {playOverlayContent && (

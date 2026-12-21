@@ -72,7 +72,10 @@ export function PlaybackControls({
         <div className="grid-controls-actions-row">
           <span
             className="control-tooltip-trigger"
-            data-tooltip={`${modeToggleLabel} (${modeToggleHotkeyLabel})`}
+            data-tooltip={t('controls.withHotkey', {
+              label: modeToggleLabel,
+              hotkey: modeToggleHotkeyLabel,
+            })}
           >
             <button
               className={`btn btn-sm ${isEditMode ? 'btn-primary' : 'btn-secondary-neutral'} grid-controls-mode-button`}

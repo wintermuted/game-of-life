@@ -53,16 +53,19 @@ export function getFacetCounts(
  * @param counts - The number of matching patterns for each value.
  * @param selected - The selected values, which are never disabled.
  * @param getLabel - Returns the display label for a value.
+ * @param locale - The language to order labels by. When omitted, the runtime's default.
  */
 export function buildFacet(
   values: string[],
   counts: Record<string, number>,
   selected: Set<string>,
   getLabel: (value: string) => string,
+  locale?: string,
 ): ExploreFacet {
+  const collator = new Intl.Collator(locale);
   const options = [...values].sort((left, right) => {
     const countDelta = (counts[right] ?? 0) - (counts[left] ?? 0);
-    return countDelta !== 0 ? countDelta : getLabel(left).localeCompare(getLabel(right));
+    return countDelta !== 0 ? countDelta : collator.compare(getLabel(left), getLabel(right));
   });
   return {
     counts,
@@ -72,10 +75,17 @@ export function buildFacet(
   };
 }
 
-/** Returns the category, author, ruleset and tag facets for the patterns. */
+/**
+ * Returns the category, author, ruleset and tag facets for the patterns.
+ *
+ * @param patterns - The patterns to count.
+ * @param context - The filters, labels and translate function.
+ * @param locale - The language to order option labels by. When omitted, the runtime's default.
+ */
 export function getExploreFacets(
   patterns: ExplorePattern[],
   context: FilterContext,
+  locale?: string,
 ): ExploreFacets {
   const { labels, filters } = context;
   const identity = (value: string): string => value;
@@ -86,24 +96,28 @@ export function getExploreFacets(
       getFacetCounts(patterns, context, 'category'),
       filters.selectedCategories,
       identity,
+      locale,
     ),
     author: buildFacet(
       withoutAll(labels.authorOptions),
       getFacetCounts(patterns, context, 'author'),
       filters.selectedAuthors,
       labels.getAuthorLabel,
+      locale,
     ),
     ruleset: buildFacet(
       labels.rulesetOptions,
       getFacetCounts(patterns, context, 'ruleset'),
       filters.selectedRulesets,
       labels.getRulesetLabel,
+      locale,
     ),
     tag: buildFacet(
       withoutAll(labels.tagOptions),
       getFacetCounts(patterns, context, 'tag'),
       filters.selectedTags,
       identity,
+      locale,
     ),
   };
 }

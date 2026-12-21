@@ -9,6 +9,7 @@ import {
 } from '@game-of-life/api';
 import { decodeBase64ToGrid } from '@game-of-life/util';
 import { importAccountBoard } from '../../identity/boards';
+import { type AccountBoardMessage, toAccountBoardMessage } from './accountBoardMessages';
 
 /** A browser-saved board offered for import into a hosted account. */
 export interface BoardImportItem {
@@ -24,7 +25,7 @@ export interface BoardImportItem {
    */
   key?: string;
   /** `notImported`, `imported`, or the error code of a failed import. */
-  outcome: string;
+  outcome: AccountBoardMessage;
 }
 
 /**
@@ -91,14 +92,14 @@ export function useBoardImports(
 ): {
   items: BoardImportItem[] | null;
   pending: boolean;
-  message: string;
+  message: AccountBoardMessage | '';
   browse: () => void;
   toggle: (index: number) => void;
   start: () => Promise<void>;
 } {
   const [items, setItems] = useState<BoardImportItem[] | null>(null);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<AccountBoardMessage | ''>('');
   const request = useRef<AbortController | null>(null);
   const scope = unverified ? undefined : `${owner ?? ''}:${csrf ?? ''}`;
   const current = useRef(scope);
@@ -176,7 +177,8 @@ export function useBoardImports(
         } catch (error) {
           if (controller.signal.aborted || current.current !== scope) break;
           console.warn('Selected browser board import was not confirmed.');
-          item.outcome = error instanceof AccountBoardError ? error.code : 'unavailable';
+          item.outcome =
+            error instanceof AccountBoardError ? toAccountBoardMessage(error.code) : 'unavailable';
           if (['session_ended', 'session_changed', 'unavailable'].includes(item.outcome)) {
             setMessage('import_stopped');
             break;

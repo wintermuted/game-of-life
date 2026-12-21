@@ -1,5 +1,6 @@
 import { COLOR_PALETTES } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { translateOrDefault } from '@game-of-life/i18n';
 import { ToggleGroup } from '@wintermuted/ui-react';
 import type { ReactElement } from 'react';
 
@@ -26,9 +27,13 @@ function ColorPaletteSelector({
       <ToggleGroup
         options={COLOR_PALETTES.map((palette) => ({
           value: palette.id,
-          label: palette.name,
+          label: translateOrDefault(t, `palettes.${palette.id}.name`, palette.name),
           swatchColor: palette.liveCell,
-          title: palette.description || palette.name,
+          title: translateOrDefault(
+            t,
+            `palettes.${palette.id}.description`,
+            palette.description || palette.name,
+          ),
         }))}
         value={selectedPaletteId}
         onChange={onPaletteChange}

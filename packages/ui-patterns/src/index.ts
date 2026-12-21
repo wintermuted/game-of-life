@@ -26,6 +26,8 @@ export type { PatternGallerySectionProps } from './components/PatternGallerySect
 export { CatalogEmptyState } from './components/CatalogEmptyState';
 export type { CatalogEmptyStateProps } from './components/CatalogEmptyState';
 export { PatternCatalogToolbar } from './components/PatternCatalogToolbar';
+export { useCatalogLabels } from './hooks/useCatalogLabels';
+export type { CatalogLabels } from './hooks/useCatalogLabels';
 export type {
   PatternCatalogToolbarProps,
   CatalogGroupMode,

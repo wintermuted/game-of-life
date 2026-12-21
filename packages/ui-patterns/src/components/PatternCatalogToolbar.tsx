@@ -208,7 +208,10 @@ export function PatternCatalogToolbar(props: PatternCatalogToolbarProps): React.
         <details className="header-user-menu explore-sort-menu">
           <summary
             className="header-user-menu-trigger explore-sort-menu-trigger"
-            aria-label={`${t('explore.sortLabel')}: ${selectedSortLabel}`}
+            aria-label={t('explore.labelWithValue', {
+              label: t('explore.sortLabel'),
+              value: selectedSortLabel,
+            })}
           >
             <span className="explore-sort-menu-selected">
               <SortFieldIcon size={12} aria-hidden="true" />

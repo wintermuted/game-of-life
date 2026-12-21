@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { parseCoordinates, LifeGrid } from '@game-of-life/core';
+import { CoordinateParseError, parseCoordinates, LifeGrid } from '@game-of-life/core';
 import { useTranslation } from 'react-i18next';
+
+const EXAMPLE_JSON = '{ "1,0": true, "0,1": true }';
+const EXAMPLE_SPACE_SEPARATED = '1 0 0 1 1 1';
+const EXAMPLE_LINE_SEPARATED = '1 0\n0 1\n1 1';
 
 /** Props for {@link CustomPatternInput}. */
 interface Props {
@@ -19,7 +23,7 @@ interface Props {
  */
 function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
   const [input, setInput] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<CoordinateParseError | 'unknown' | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const { t } = useTranslation();
 
@@ -30,11 +34,7 @@ function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
       onLoadPattern(grid);
       setInput('');
     } catch (e) {
-      if (e instanceof Error) {
-        setError(e.message);
-      } else {
-        setError('Failed to parse coordinates');
-      }
+      setError(e instanceof CoordinateParseError ? e : 'unknown');
     }
   }
 
@@ -62,7 +62,9 @@ function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
 
       {error && (
         <div className="feedback feedback-error" style={{ marginBottom: '0.75rem' }} role="alert">
-          {error}
+          {error === 'unknown'
+            ? t('patterns.parseError')
+            : t(`patterns.errors.${error.code}`, { detail: error.detail })}
         </div>
       )}
 
@@ -101,21 +103,21 @@ function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
           >
             <div>
               <div style={{ marginBottom: '0.2rem', color: 'var(--wm-color-text-muted)' }}>
-                JSON
+                {t('patterns.formatJson')}
               </div>
-              <code>{`{ "1,0": true, "0,1": true }`}</code>
+              <code>{EXAMPLE_JSON}</code>
             </div>
             <div>
               <div style={{ marginBottom: '0.2rem', color: 'var(--wm-color-text-muted)' }}>
-                Space-separated
+                {t('patterns.formatSpaceSeparated')}
               </div>
-              <code>{'1 0 0 1 1 1'}</code>
+              <code>{EXAMPLE_SPACE_SEPARATED}</code>
             </div>
             <div>
               <div style={{ marginBottom: '0.2rem', color: 'var(--wm-color-text-muted)' }}>
-                Line-separated
+                {t('patterns.formatLineSeparated')}
               </div>
-              <pre style={{ margin: 0, fontSize: '0.75rem' }}>{'1 0\n0 1\n1 1'}</pre>
+              <pre style={{ margin: 0, fontSize: '0.75rem' }}>{EXAMPLE_LINE_SEPARATED}</pre>
             </div>
           </div>
         </div>

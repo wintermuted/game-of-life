@@ -73,7 +73,7 @@ export function PatternInfoPanel({
       <div className="play-about-content">
         <p className="play-about-description">{description}</p>
         {tags.length > 0 && (
-          <div className="play-about-tags" aria-label="Tags">
+          <div className="play-about-tags" aria-label={t('playground.tagsLabel')}>
             {tags.map((tag) => (
               <Fragment key={tag.label}>
                 {renderLink({
@@ -92,7 +92,7 @@ export function PatternInfoPanel({
             target="_blank"
             rel="noreferrer"
           >
-            Wikipedia
+            {t('playground.referenceLinkLabel')}
           </a>
         )}
         <div className="play-about-meta-list">

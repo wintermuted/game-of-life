@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -18,7 +18,8 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom/vitest", "node"],
     "paths": {
-      "@game-of-life/ui-grid/canvas": ["../ui-grid/src/canvas.ts"]
+      "@game-of-life/ui-grid/canvas": ["../ui-grid/src/canvas.ts"],
+      "@game-of-life/i18n": ["../i18n/src/index.ts"]
     }
   },
   "include": ["src", "canvas-server", "vite.config.ts"]

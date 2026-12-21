@@ -225,7 +225,10 @@ export function StampPickerView({
       </span>
       <span
         className="control-tooltip-trigger"
-        data-tooltip={`${rotateStampLabel} (${rotateStampHotkeyLabel})`}
+        data-tooltip={t('controls.withHotkey', {
+          label: rotateStampLabel,
+          hotkey: rotateStampHotkeyLabel,
+        })}
       >
         <button
           className={`btn btn-sm ${activeEditTool === 'stamp' ? 'btn-primary' : 'btn-secondary-neutral'} grid-controls-edit-tool-button grid-controls-edit-tool-button-right grid-controls-stamp-rotate${isRotateStampKeyPressed ? ' is-key-pressed' : ''}`}

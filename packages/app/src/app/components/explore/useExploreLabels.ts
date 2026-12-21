@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RULESETS } from '@game-of-life/core';
+import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import { getDescriptiveTags } from '../../util/patternMetadata';
 import {
   CUSTOM_RULESET_ID,
@@ -33,6 +34,7 @@ export interface ExploreLabels extends QueryOptions {
 /** Returns the Explore filter options and label functions for the patterns. */
 export function useExploreLabels(allPatterns: ExplorePattern[]): ExploreLabels {
   const { t } = useTranslation();
+  const { rulesetName } = useCatalogLabels();
   const getAuthorLabel = useCallback(
     (authorKey: string): string => {
       if (authorKey === SYSTEM_AUTHOR_KEY) {
@@ -54,9 +56,14 @@ export function useExploreLabels(allPatterns: ExplorePattern[]): ExploreLabels {
       if (rulesetId === 'standard') return t('diagnostics.rulesetStandardOption');
       if (rulesetId === 'highlife') return t('diagnostics.rulesetHighlifeOption');
       const ruleset = RULESETS.find((candidate) => candidate.id === rulesetId);
-      return ruleset ? `${ruleset.name} (${ruleset.classification})` : rulesetId;
+      return ruleset
+        ? t('rulesetLabel', {
+            name: rulesetName(ruleset.id, ruleset.name),
+            classification: ruleset.classification,
+          })
+        : rulesetId;
     },
-    [t],
+    [rulesetName, t],
   );
 
   const getPatternTags = useCallback(

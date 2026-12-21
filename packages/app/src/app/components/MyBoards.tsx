@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useFormatters } from '@game-of-life/i18n';
 import type { AccountBoardSummary } from '@game-of-life/api';
 import { useAccountBoards } from './playground/useAccountBoards';
 import { useBoardImports } from './playground/useBoardImports';
@@ -15,7 +16,8 @@ export const emptyEditorPath = '/play?pattern=e30%3D&mode=edit';
  * Lists the boards once per signed-in session; later refreshes are explicit.
  */
 export default function MyBoards(): React.JSX.Element {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const { formatDate } = useFormatters();
   const navigate = useNavigate();
   const storage = useAccountBoards();
   const [deletion, setDeletion] = useState<AccountBoardSummary | null>(null);
@@ -96,7 +98,10 @@ export default function MyBoards(): React.JSX.Element {
                         </td>
                         <td>
                           <time dateTime={record.updatedAt}>
-                            {new Date(record.updatedAt).toLocaleString(i18n.language)}
+                            {formatDate(new Date(record.updatedAt), {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            })}
                           </time>
                         </td>
                         <td>

@@ -6,6 +6,7 @@ const browserProjects = [
   'core',
   'util',
   'api',
+  'i18n',
   'ui',
   'ui-grid',
   'ui-patterns',

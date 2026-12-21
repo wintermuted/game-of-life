@@ -1,0 +1,110 @@
+# Internationalization
+
+The app is ready to translate. English is the source language and Spanish is the
+shipped translation. Adding a language means adding a catalog. This follows the
+wintermuted
+[internationalization standard](https://github.com/wintermuted/corpo/blob/main/i18n/STANDARD.md);
+the decision for the shared package is
+[ADR 0005](adr/0005-shared-internationalization-package.md).
+
+## Where things live
+
+| Location                                      | Contents                                                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs. |
+| `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                              |
+| `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                         |
+| `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.               |
+| `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                              |
+| `tools/i18n/`                                 | `catalog-check.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`.                                                                     |
+
+Copy `packages/i18n/src/pseudo-locale.ts` and `tools/i18n/*` byte for byte. They
+are excluded from the formatter, and changes belong in corpo.
+
+## Choosing the language
+
+`setupI18n` picks the language in this order: `?lng=`, a saved choice, then the
+browser. A `?lng=` value is never saved, so a shared link or a test visit does
+not change the reader's choice. Only picking a language in the app saves it
+(`localStorage` key `i18nextLng`). The detector's `caches` option is empty, and
+the save listener is attached after startup.
+
+`syncDocumentLanguage` keeps `<html lang>` and `dir` in step with the active
+language using `i18n.dir()`, so a right-to-left language mirrors the page.
+
+## Writing messages
+
+- Use typed keys: `t('explore.title')`. A key that is not in `en.ts` fails the
+  type check.
+- Use interpolation, never concatenation: `t('profile.storageModeLine', { label, mode })`.
+  `context` is reserved by i18next, so use another name such as `place`.
+- Use plural keys with `count`: `resultsCount_one` and `resultsCount_other` in
+  English. Every other language needs the forms `Intl.PluralRules` lists for it.
+  Spanish also needs `_many`, which covers counts such as one million
+  (`{{count, number}} de patrones`).
+- Put keyboard key names in `…Hotkey` keys. The pseudo-locale generator leaves
+  them as typed.
+- Glyphs and syntax, such as `ⓘ` or JSON brackets, belong in named constants, not
+  JSX literals.
+- Labels looked up by a runtime id, such as palettes and rules, use
+  `translateOrDefault(t, 'palettes.ocean.name', fallback)`, which falls back to
+  the English text that ships with the data.
+- The engine throws errors with codes, not UI text. `CoordinateParseError` has a
+  `code` that `CustomPatternInput` maps to `patterns.errors.<code>`; its English
+  `message` is for logs and tests.
+- Do not add or rename keys in only one language. Renaming a key is a breaking
+  change for translators and tests; add the new key and move callers.
+
+## Formatting
+
+Use `useFormatters()` from `@game-of-life/i18n` in components. It returns
+`formatNumber`, `formatDate`, `formatRelativeTime` and `formatList`, built on
+`Intl` with the active language. Do not call `toLocaleString()`,
+`toLocaleDateString()` or `new Intl.*(undefined, …)`. Sorting that users see uses
+`Intl.Collator` with the active language. Sorting that builds a URL parameter or
+storage key stays locale-independent on purpose.
+
+Tests run in English by default, so existing English assertions still hold.
+
+## Catalog data: content or UI text
+
+`packages/core/src/data/` holds the pattern catalog, rulesets and rules.
+
+| Data                                       | Decision | Why                                                                                                                                        |
+| ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pattern names                              | Content  | They are Life Lexicon proper names and link keys (`?catalog=`, fork parents, saved names). Translating them would break links and storage. |
+| Pattern categories and tags                | Content  | They are filter identifiers in URLs and storage, and people add their own tags.                                                            |
+| Pattern descriptions and reference URLs    | Content  | The engine has no i18n dependency, and there are only two descriptions.                                                                    |
+| Ruleset names, rule names and descriptions | UI text  | They label controls. They are translated by stable id in `locales/enData.ts` and `esData.ts` with the data's English text as the fallback. |
+| Palette names and descriptions             | UI text  | They label controls and are translated the same way.                                                                                       |
+
+Content shows as stored in every language. Translating categories or tags at the
+display edge is possible later, because the identifiers are stable.
+
+## Pseudo-locales and checks
+
+Development and test builds add two pseudo-locales generated from English:
+`en-XA` (accented, about 40% longer, left to right) and `en-Arab` (reversed text,
+right to left). Production builds drop them. Open any page with `?lng=en-XA` or
+`?lng=en-Arab` to look for text that did not come from a catalog, clipped text
+and layouts that do not mirror.
+
+Checks that run in CI:
+
+- **Catalog check.** `packages/app/src/i18n/catalogs.spec.ts` runs corpo's
+  `checkCatalogs`: every language has English's keys, plural forms and
+  interpolation variables, and every key the code uses exists. It cannot find
+  keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
+  report unused keys.
+
+## Not covered yet
+
+- Pattern names, categories, tags and descriptions are English in every language.
+- Seeded sample profiles and boards (`creatorProfileMap`, `StoredProfileUser`,
+  and `socialPatternCatalog.ts`) contain English display text.
+- The hosted server's diagnostic page (`packages/server/src/server.ts`) is
+  English only and sets `lang="en"`.
+- Language names in the language selector are endonyms by design (`English`,
+  `Español`) and are not translated.
+- Real translations beyond Spanish, and review of the Spanish text by a native
+  speaker. Strings translated by the agent are listed in each pull request.

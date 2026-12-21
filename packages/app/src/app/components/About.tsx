@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+const EXTERNAL_LINK_ARROW = '↗';
+
 /** Shows what the Game of Life is, the project's features and links. */
 function About() {
   const { t } = useTranslation();
@@ -46,7 +48,7 @@ function About() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('about.viewSource')} ↗
+              {t('about.viewSource')} <span aria-hidden="true">{EXTERNAL_LINK_ARROW}</span>
             </a>
           </li>
           <li>
@@ -55,7 +57,7 @@ function About() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t('about.wikiLink')} ↗
+              {t('about.wikiLink')} <span aria-hidden="true">{EXTERNAL_LINK_ARROW}</span>
             </a>
           </li>
         </ul>

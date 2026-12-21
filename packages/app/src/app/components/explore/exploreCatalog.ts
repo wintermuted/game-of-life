@@ -191,7 +191,10 @@ export function buildForkedPatterns(
         name:
           savedBoard?.title ||
           forkOrigin.forkedPatternTitle ||
-          `${forkOrigin.parentTitle} (${t('explore.forkSuffix')})`,
+          t('explore.forkTitle', {
+            name: forkOrigin.parentTitle,
+            suffix: t('explore.forkSuffix'),
+          }),
         category: savedBoard?.category || parentPattern.category,
         source: 'user' as const,
         creatorName: forkOrigin.forkerName,

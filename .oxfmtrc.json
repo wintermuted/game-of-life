@@ -14,6 +14,8 @@
     "scripts/lockfile-registry.mjs",
     "tools/jsdoc-scope-plugin.mjs",
     "tools/jsdoc-lint.test.mjs",
-    "tools/fixtures/jsdoc-lint/**"
+    "tools/fixtures/jsdoc-lint/**",
+    "packages/i18n/src/pseudo-locale.ts",
+    "tools/i18n/**"
   ]
 }

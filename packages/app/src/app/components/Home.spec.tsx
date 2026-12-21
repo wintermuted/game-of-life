@@ -474,9 +474,9 @@ describe('Home board transitions', () => {
     act(() => gridProps().toggleBoardMaximized?.());
     expect(document.body.classList.contains('gol-board-maximized')).toBe(true);
     await act(async () => {
-      fireEvent.click(screen.getByText('Copy'));
+      fireEvent.click(screen.getByText('controls.copy'));
     });
-    expect(screen.getByText('Copied!')).toBeTruthy();
+    expect(screen.getByText('controls.copied')).toBeTruthy();
     view.unmount();
     expect(document.body.classList.contains('gol-board-maximized')).toBe(false);
     const ownedTimers = schedule.mock.calls.flatMap((call, index) =>

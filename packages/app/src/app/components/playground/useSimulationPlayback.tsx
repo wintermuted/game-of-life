@@ -79,7 +79,7 @@ export function useSimulationPlayback(input: {
   const { currentPatternMetadata, isSystemPattern } = input.metadata;
   const { notify } = input.notifications;
   const { t } = useTranslation();
-  const intervalRef = useRef<ReturnType<typeof window.setInterval> | undefined>(undefined);
+  const intervalRef = useRef<number | undefined>(undefined);
   const STABILITY_GENERATION_THRESHOLD = 20;
   useEffect(() => () => window.clearInterval(intervalRef.current), []);
   const [generationSpeed, setGenerationSpeed] = useState(5);

@@ -177,13 +177,15 @@ function App(): React.JSX.Element {
             />
             <span className="docs-topbar-brand-title-wrap">
               <h1>{t('app.title')}</h1>
-              <span className="wm-badge wm-badge-neutral docs-topbar-alpha-badge">Alpha</span>
+              <span className="wm-badge wm-badge-neutral docs-topbar-alpha-badge">
+                {t('app.alphaBadge')}
+              </span>
             </span>
           </Link>
           <nav
             id="primary-navigation"
             className={`docs-topbar-nav wm-app-nav-nowrap${isMobileNavOpen ? ' is-mobile-open' : ''}`}
-            aria-label="Primary navigation"
+            aria-label={t('nav.primaryNavigation')}
           >
             <NavLink
               to="/play/select"
@@ -333,7 +335,7 @@ function App(): React.JSX.Element {
             tabIndex={0}
           >
             <p className="shortcuts-context-line">
-              {t('footer.shortcuts.currentContext', { context: currentContextLabel })}
+              {t('footer.shortcuts.currentContext', { place: currentContextLabel })}
             </p>
             <p className="shortcuts-hint">{t('footer.shortcuts.focusHint')}</p>
 

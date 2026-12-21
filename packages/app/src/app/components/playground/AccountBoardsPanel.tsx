@@ -97,7 +97,10 @@ export function AccountBoardsPanel({
             <ul>
               {storage.records.map((record) => (
                 <li key={record.id}>
-                  {record.title} — {t('accountBoards.revision', { revision: record.revision })}{' '}
+                  {t('accountBoards.recordSummary', {
+                    title: record.title,
+                    revision: record.revision,
+                  })}{' '}
                   <button
                     className="btn btn-sm btn-secondary-neutral"
                     type="button"

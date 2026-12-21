@@ -40,7 +40,10 @@ export function PatternMetadataBadges({
         <button
           className="wm-badge wm-badge-neutral explore-filter-badge"
           type="button"
-          aria-label={`${t('explore.categoryFilterLabel')}: ${category}`}
+          aria-label={t('explore.labelWithValue', {
+            label: t('explore.categoryFilterLabel'),
+            value: category,
+          })}
           onClick={() => onCategorySelect(category)}
         >
           {category}
@@ -50,7 +53,10 @@ export function PatternMetadataBadges({
         <button
           className="wm-badge wm-badge-neutral explore-pattern-ruleset-badge explore-filter-badge"
           type="button"
-          aria-label={`${t('explore.rulesetFilterLabel')}: ${rulesetLabel}`}
+          aria-label={t('explore.labelWithValue', {
+            label: t('explore.rulesetFilterLabel'),
+            value: rulesetLabel,
+          })}
           onClick={() => onRulesetSelect(rulesetId)}
         >
           {rulesetLabel}
@@ -63,7 +69,10 @@ export function PatternMetadataBadges({
               key={tag}
               className="wm-badge wm-badge-neutral explore-pattern-tag explore-filter-badge"
               type="button"
-              aria-label={`${t('explore.tagFilterLabel')}: ${tag}`}
+              aria-label={t('explore.labelWithValue', {
+                label: t('explore.tagFilterLabel'),
+                value: tag,
+              })}
               onClick={() => onTagSelect(tag)}
             >
               {tag}

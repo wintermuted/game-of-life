@@ -53,7 +53,7 @@ export function DiagnosticsPanel(props: {
   return (
     <Tabs
       className="right-column wm-sidebar-layout-aside wm-sidebar-layout-aside-no-divider playground-tabs sidebar-panel-tabs"
-      label="Simulation panels"
+      label={t('diagnostics.panelsLabel')}
       value={activeSidebarTab}
       onValueChange={(value) => {
         if (value === 'patterns' || value === 'diagnostics') setActiveSidebarTab(value);

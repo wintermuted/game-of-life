@@ -304,7 +304,9 @@ export function useBoardPersistence(input: {
 
   function openForkNameModal(): void {
     setNameModalMode('fork');
-    setPatternNameDraft(`${headerTitle} (${t('playground.forkSuffix')})`);
+    setPatternNameDraft(
+      t('playground.forkedBoardTitle', { name: headerTitle, suffix: t('playground.forkSuffix') }),
+    );
     setActivePopularityModal(null);
     setIsEditNameModalOpen(true);
   }

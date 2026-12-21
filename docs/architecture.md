@@ -25,11 +25,12 @@ Use root scripts or Nx targets rather than the deprecated root Vite entry.
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@game-of-life/core`          | Pure TypeScript game rules, Grid state, pattern definitions (oscillators, still lifes, spaceships, methuselahs), and engine types. No UI frameworks.                                                                                                                                                     |
 | `@game-of-life/app`           | Vite/React startup, routes/pages, assets, translations, persisted theme preferences, and simulation orchestration. Composes all UI libraries with API/util/core and loads the theme stylesheet.                                                                                                          |
-| `@game-of-life/ui`            | Shared primitives, disclosure composition, segmented controls, language/palette selectors, palette types/constants, and controlled `ThemeModeProvider`. No engine or feature-package dependencies.                                                                                                       |
+| `@game-of-life/ui`            | Shared primitives, disclosure composition, segmented controls, language/palette selectors, palette types/constants, and controlled `ThemeModeProvider`. No engine or feature-package dependencies beyond i18n.                                                                                           |
 | `@game-of-life/ui-grid`       | `Grid`, `CanvasGrid`, `GridSquares`, `GridMinimap`, cell-color helpers, and engine-free canvas geometry/hit-testing/cell drawing in `src/canvas.ts`. Exports grid CSS as `@game-of-life/ui-grid/style.css`. Depends on ui/core/util, not controls.                                                       |
 | `@game-of-life/ui-patterns`   | Pattern previews, selectors, standard/custom inputs, cards, source/metadata badges, and information panels. Depends on ui/core, not grid or controls.                                                                                                                                                    |
 | `@game-of-life/ui-controls`   | `GridControls`, `RulesPanel`, playback/edit tools, drawing colors, stamps, and simulation metrics. Depends on ui-patterns/ui/core; translated integration tests live in app.                                                                                                                             |
 | `@game-of-life/api`           | Browser-backed boards, template names, recents, favorites, forks, and profile. Owns local/session storage selection and migration, preserving storage keys and synchronous APIs; no HTTP server. Depends on util/core.                                                                                   |
+| `@game-of-life/i18n`          | Shared internationalization mechanics: i18next setup, language detection, `<html lang>`/`dir` sync, `Intl` formatters and the pseudo-locale generator. No catalogs, no engine or feature imports. See [Internationalization](internationalization.md).                                                   |
 | `@game-of-life/util`          | Grid encoding/decoding, URL state, coordinate/viewport translation, generation speed, and relative-time helpers. Depends only on core and Lodash; no React or theme dependencies.                                                                                                                        |
 | `@game-of-life/pixel-art-app` | Standalone Pixel Art Builder (Vite/React, Wintermuted UI). Pure document/PNG domain plus browser storage; uses only `@game-of-life/ui-grid/canvas`, never Life types or the simulator. Not deployed to Pages. Also served as a worktree-local Copilot canvas by `.github/extensions/pixel-art-builder/`. |
 | `@game-of-life/storybook`     | Standalone React/Vite product component catalog with generated docs, controls, and accessibility inspection. Hosts existing styles/translations without mounting app or persistence.                                                                                                                     |
@@ -44,7 +45,9 @@ tests do not import app's translation configuration.
 Base UI receives theme state and translation initialization from its host. It
 does not own startup, routes, assets, API calls, or preference persistence, and
 does not re-export feature components or a stylesheet. React and translation
-frameworks are peer dependencies.
+frameworks are peer dependencies. UI libraries may import `@game-of-life/i18n`
+for formatters, but never an app's catalogs; each app owns its catalogs and
+passes them to `setupI18n`.
 
 ## Shared design system
 

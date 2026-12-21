@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { LifeGrid, RULESETS, patterns } from '@game-of-life/core';
 import { encodeGridToBase64 } from '@game-of-life/util';
 import { useTranslation } from 'react-i18next';
+import { useFormatters } from '@game-of-life/i18n';
+import { useCatalogLabels } from '@game-of-life/ui-patterns';
 import {
   ensureSeededSocialData,
   getFavoriteBoards,
@@ -18,6 +20,7 @@ import {
 import { RulesetSelectionId, PlayPatternMetadata } from './playgroundTypes';
 import { detectRulesetSelection } from './playgroundRules';
 import {
+  getBoardHref,
   getGridSignature,
   getPatternHashFromURL,
   getBoardIdFromURL,
@@ -136,6 +139,8 @@ export function usePlaygroundMetadata(input: {
 }): PlaygroundMetadata {
   const { currentPattern, rules } = input.board;
   const { t } = useTranslation();
+  const { formatDate } = useFormatters();
+  const { rulesetName } = useCatalogLabels();
   const selectedRulesetId = detectRulesetSelection(rules);
 
   const selectedRulesetDefinition = RULESETS.find((ruleset) => ruleset.id === selectedRulesetId);
@@ -148,13 +153,13 @@ export function usePlaygroundMetadata(input: {
   const activeRulesetName =
     selectedRulesetId === 'custom'
       ? t('diagnostics.rulesetCustomOption')
-      : (selectedRulesetDefinition?.name ?? t('diagnostics.rulesetCustomOption'));
+      : selectedRulesetDefinition
+        ? rulesetName(selectedRulesetDefinition.id, selectedRulesetDefinition.name)
+        : t('diagnostics.rulesetCustomOption');
 
   const [savedTemplateNames, setSavedTemplateNamesState] = useState<Record<string, string>>(() =>
     getSavedTemplateNames(),
   );
-
-  const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
   const presetTitleBySignature = patterns.reduce<Record<string, string>>((acc, pattern) => {
     acc[getGridSignature(pattern.grid)] = pattern.name;
@@ -207,7 +212,10 @@ export function usePlaygroundMetadata(input: {
           name:
             getSavedTemplateNames()[activeForkRecord.hash] ||
             activeForkRecord.forkedPatternTitle ||
-            `${activeForkRecord.parentTitle} (${t('playground.forkSuffix')})`,
+            t('playground.forkedBoardTitle', {
+              name: activeForkRecord.parentTitle,
+              suffix: t('playground.forkSuffix'),
+            }),
           category:
             knownPatternMetadataByHash[activeForkRecord.parentHash]?.category ??
             t('playground.categoryUnknown'),
@@ -266,13 +274,12 @@ export function usePlaygroundMetadata(input: {
     currentGridHash === emptyBoardHash &&
     Object.keys(currentPattern).length === 0;
 
-  const todayLabel = new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date());
+  const todayLabel = formatDate(new Date(), { year: 'numeric', month: 'short', day: 'numeric' });
 
-  const unsavedBoardDefaultName = `${storedProfileName}'s New Game - ${todayLabel}`;
+  const unsavedBoardDefaultName = t('playground.newGameName', {
+    name: storedProfileName,
+    date: todayLabel,
+  });
 
   const headerTitle =
     input.accountBoard?.title ||
@@ -434,8 +441,8 @@ export function usePlaygroundMetadata(input: {
       boardGrid,
       forker: entry.forkerName || storedProfileName,
       pattern: entry.forkedPatternTitle || forkingPatternTitle,
-      forkedAt: dateFormatter.format(new Date(entry.createdAt)),
-      updatedAt: dateFormatter.format(new Date(savedBoard?.updatedAt ?? entry.createdAt)),
+      forkedAt: formatDate(new Date(entry.createdAt)),
+      updatedAt: formatDate(new Date(savedBoard?.updatedAt ?? entry.createdAt)),
       stars: getFavoriteBoards().filter((favoriteEntry) => favoriteEntry.hash === entry.hash)
         .length,
     };
@@ -443,14 +450,6 @@ export function usePlaygroundMetadata(input: {
 
   const forkedByRecords = forkRecordsFromStorage;
 
-  function getBoardHref(hash: string, boardId?: string): string {
-    const params = new URLSearchParams();
-    params.set('pattern', hash);
-    if (boardId && boardId !== hash) {
-      params.set('board', boardId);
-    }
-    return `/play?${params.toString()}`;
-  }
   return {
     currentPatternMetadata,
     isSystemPattern,

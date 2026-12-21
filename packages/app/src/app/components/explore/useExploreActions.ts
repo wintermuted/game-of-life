@@ -82,7 +82,10 @@ export function useExploreActions(
     const hash = getPatternHash(pattern.grid);
     const forkBoardId = `${hash}-fork-${Date.now().toString(36)}`;
     const patternName = pattern.name;
-    const forkTitle = `${patternName} (${t('explore.forkSuffix')})`;
+    const forkTitle = t('explore.forkTitle', {
+      name: patternName,
+      suffix: t('explore.forkSuffix'),
+    });
     const currentTemplateNames = getSavedTemplateNames();
 
     setSavedTemplateNames({

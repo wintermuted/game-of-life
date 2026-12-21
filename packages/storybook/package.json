@@ -12,6 +12,7 @@
   "dependencies": {
     "@game-of-life/app": "*",
     "@game-of-life/core": "*",
+    "@game-of-life/i18n": "*",
     "@game-of-life/ui": "*",
     "@game-of-life/ui-grid": "*",
     "@game-of-life/ui-patterns": "*",

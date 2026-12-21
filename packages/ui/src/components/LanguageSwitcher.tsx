@@ -27,15 +27,18 @@ interface LanguageSwitcherProps {
  * Changes the language through i18next.
  */
 function LanguageSwitcher({ className, dropUp = false }: LanguageSwitcherProps): ReactElement {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const activeLanguage = i18n.resolvedLanguage ?? i18n.language;
   return (
     <LanguageSelector
       options={languages}
-      value={i18n.language.startsWith('es') ? 'es' : 'en'}
+      value={
+        languages.some((language) => language.value === activeLanguage) ? activeLanguage : 'en'
+      }
       onChange={(value) => {
         void i18n.changeLanguage(value);
       }}
-      label="Change language"
+      label={t('nav.changeLanguage')}
       variant={dropUp ? 'dropup' : 'native'}
       className={className || (dropUp ? '' : 'docs-topbar-version docs-topbar-language')}
     />

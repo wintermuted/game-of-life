@@ -2,6 +2,7 @@ import { RankedBarList, StatCard } from '@wintermuted/ui-react';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GameStats } from '@game-of-life/core';
+import { useFormatters } from '@game-of-life/i18n';
 
 /** The number of cells of one color. */
 export interface SimulationColorCount {
@@ -73,6 +74,7 @@ export function SimulationMetrics({
   diagnostics,
 }: SimulationMetricsProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { formatNumber } = useFormatters();
   const {
     liveColorLeaderboard,
     maxLiveColorCount,
@@ -85,18 +87,26 @@ export function SimulationMetrics({
   return (
     <>
       <div className="diagnostics-stats-grid">
-        <StatCard variant="compact" label={t('diagnostics.generations')} value={generation} />
-        <StatCard variant="compact" label={t('diagnostics.liveCells')} value={stats.liveCells} />
+        <StatCard
+          variant="compact"
+          label={t('diagnostics.generations')}
+          value={formatNumber(generation)}
+        />
+        <StatCard
+          variant="compact"
+          label={t('diagnostics.liveCells')}
+          value={formatNumber(stats.liveCells)}
+        />
         <StatCard
           variant="compact"
           label={t('diagnostics.totalBirths')}
-          value={stats.births}
+          value={formatNumber(stats.births)}
           tone="success"
         />
         <StatCard
           variant="compact"
           label={t('diagnostics.totalDeaths')}
-          value={stats.deaths}
+          value={formatNumber(stats.deaths)}
           tone="danger"
         />
       </div>
@@ -151,7 +161,15 @@ export function SimulationMetrics({
                   label: color,
                   color,
                   value: count,
-                  valueLabel: `${t('diagnostics.experimentalBirthsCount', { count })}${tieBreakCount > 0 ? ` (${t('diagnostics.tieBreakBirthsCount', { count: tieBreakCount })})` : ''}`,
+                  valueLabel:
+                    tieBreakCount > 0
+                      ? t('diagnostics.experimentalBirthsWithTieBreak', {
+                          births: t('diagnostics.experimentalBirthsCount', { count }),
+                          tieBreaks: t('diagnostics.tieBreakBirthsCount', {
+                            count: tieBreakCount,
+                          }),
+                        })
+                      : t('diagnostics.experimentalBirthsCount', { count }),
                 }))
               : []
           }

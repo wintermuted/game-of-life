@@ -1,9 +1,12 @@
+import about from './enAbout';
+import data from './enData';
 import play from './enPlay';
 
 /** The English translations for the app, in the default namespace. */
 export default {
   app: {
     title: 'Game of Life',
+    alphaBadge: 'Alpha',
   },
   account: {
     title: 'Account',
@@ -70,6 +73,7 @@ export default {
     list: 'List account boards',
     empty: 'No boards saved to this account.',
     revision: 'Revision {{revision}}',
+    recordSummary: '{{title}} — Revision {{revision}}',
     load: 'Load',
     loadNamed: 'Load {{title}}',
     confirmLoad: 'Replace editor with account board',
@@ -98,8 +102,10 @@ export default {
     localEmpty: 'No saved boards in the current browser storage mode.',
     reviewImport: 'Review selected copies / retry',
     confirmImport: 'Confirm copy to this account',
-    importDestination:
-      'Copy {{count}} selected board(s) to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
+    importDestination_one:
+      'Copy {{count, number}} selected board to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
+    importDestination_other:
+      'Copy {{count, number}} selected boards to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
     notImported: 'Not copied.',
     imported: 'Copy confirmed (or already copied). Newer account changes were kept.',
     importPending: 'Copying selected boards. Results appear beside each original.',
@@ -139,6 +145,8 @@ export default {
     darkTheme: 'Dark',
     lightTheme: 'Light',
     viewSource: 'View source on GitHub',
+    primaryNavigation: 'Primary navigation',
+    changeLanguage: 'Change language',
   },
   footer: {
     label: 'Global footer',
@@ -148,7 +156,7 @@ export default {
     shortcuts: {
       menuLabel: 'Keyboard shortcuts',
       title: 'Keyboard shortcuts',
-      currentContext: 'Current context: {{context}}',
+      currentContext: 'Current context: {{place}}',
       focusHint:
         'Shortcut keys are active only when focus is not inside an input, select, textarea, or button.',
       controlPrefix: 'Control: {{control}}',
@@ -212,32 +220,11 @@ export default {
     feature1: 'Interactive infinite grid',
     feature2: 'Pattern presets and custom seeds',
     feature3: 'Rule toggles, diagnostics, and shareable URLs',
+    standardRulesetName: 'Conway',
   },
   ...play,
-  about: {
-    title: "About Conway's Game of Life",
-    whatIsIt: "What is Conway's Game of Life?",
-    description1:
-      "Conway's Game of Life is a cellular automaton devised by mathematician John Horton Conway in 1970. It's a zero-player game, meaning its evolution is determined by its initial state, requiring no further input.",
-    description2:
-      'The game consists of a grid of cells that can be either alive or dead. Each cell interacts with its eight neighbors according to four simple rules:',
-    rule1: 'Any live cell with 2-3 live neighbors survives',
-    rule2: 'Any dead cell with exactly 3 live neighbors becomes alive',
-    rule3: 'All other live cells die in the next generation',
-    rule4: 'All other dead cells stay dead',
-    description3:
-      'Despite these simple rules, the Game of Life can produce incredibly complex patterns and behaviors, making it a fascinating example of emergent complexity.',
-    projectTitle: 'About This Project',
-    projectDescription: "This is a TypeScript implementation of Conway's Game of Life featuring:",
-    feature1: 'Pure functional core logic with comprehensive unit tests',
-    feature2: 'React-based interactive UI with custom Wintermuted components',
-    feature3: 'Dictionary-based data structure optimized for sparse grids',
-    feature4: 'Pre-loaded patterns including still lifes, oscillators, spaceships, and methuselahs',
-    feature5: 'URL-based pattern sharing',
-    linksTitle: 'Links',
-    viewSource: 'View Source Code on GitHub',
-    wikiLink: "Conway's Game of Life on Wikipedia",
-  },
+  ...data,
+  about,
   explore: {
     title: 'Explore Patterns',
     subtitle:
@@ -245,7 +232,7 @@ export default {
     searchPlaceholder: 'Search patterns or categories',
     categoryFilterLabel: 'Category',
     categoryAll: 'All categories',
-    showMoreFilterOptions: 'Show {{count}} more',
+    showMoreFilterOptions: 'Show {{count, number}} more',
     showFewerFilterOptions: 'Show less',
     noFiltersAvailable: 'No filters available.',
     sourceFilterLabel: 'Source',
@@ -277,7 +264,8 @@ export default {
     favoritesOnly: 'Favorites only',
     forkedOnly: 'Forked only',
     clearFilters: 'Clear filters',
-    resultsCount: '{{count}} patterns',
+    resultsCount_one: '{{count, number}} pattern',
+    resultsCount_other: '{{count, number}} patterns',
     noResultsTitle: 'No patterns found',
     noResults: 'No patterns match your current filters.',
     tablePattern: 'Pattern',
@@ -296,6 +284,9 @@ export default {
     favorite: 'Stars',
     favorited: 'Starred',
     forkSuffix: 'Fork',
+    forkTitle: '{{name}} ({{suffix}})',
+    labelWithValue: '{{label}}: {{value}}',
+    sortDirectionColumnLabel: '{{direction}} - {{column}}',
   },
   profile: {
     title: 'Profile',
@@ -372,8 +363,11 @@ export default {
     forkedFrom: 'Forked from {{name}}',
     removeStar: 'Remove star',
     openBoard: 'Open Board',
-    liveCells: '{{count}} live cells',
+    liveCells_one: '{{count, number}} live cell',
+    liveCells_other: '{{count, number}} live cells',
     storageModeLabel: 'Storage mode',
+    storageModeLine: '{{label}}: {{mode}}',
+    summaryLabel: 'Profile summary',
     persistenceNote:
       'These boards are saved in this browser only. Boards saved to your signed-in account are in',
   },

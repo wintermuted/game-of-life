@@ -2,11 +2,13 @@ import { ToggleGroup } from '@wintermuted/ui-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { ParseKeys } from 'i18next';
 import { identityEnabled } from '../identity/session';
 import { Clock3, GitFork, LayoutGrid, Rows3, Star } from 'lucide-react';
 import { LifeGrid, glider, blinker, pulsar, patterns } from '@game-of-life/core';
 import ProfileBoardSection, { BoardGalleryItem } from './ProfileBoardSection';
 import { encodeGridToBase64, formatRelativeTime } from '@game-of-life/util';
+import { useFormatters } from '@game-of-life/i18n';
 import {
   getBrowserStorageMode,
   getFavoriteBoards,
@@ -26,9 +28,9 @@ interface FallbackBoard {
   /** The gallery item ID. */
   id: string;
   /** The translation key for the board title. */
-  titleKey: string;
+  titleKey: ParseKeys;
   /** The translation key for the "updated" label. */
-  updatedKey: string;
+  updatedKey: ParseKeys;
   /** The board's live cells. */
   grid: LifeGrid;
   /** Where the board comes from: the pattern library or the user. */
@@ -125,7 +127,7 @@ function Profile(): React.JSX.Element {
   const isOwnProfile = viewedUser.name === user.name;
   const savedTemplateNames = getSavedTemplateNames();
 
-  const relativeFormatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const { formatRelativeTime: formatRelativeUnit } = useFormatters();
 
   const savedBoardsFromStorage = getSavedBoards()
     .map((entry) => {
@@ -138,9 +140,7 @@ function Profile(): React.JSX.Element {
         hash: entry.hash,
         boardId: entry.boardId,
         grid,
-        updatedLabel: formatRelativeTime(entry.updatedAt, (value, unit) =>
-          relativeFormatter.format(value, unit),
-        ),
+        updatedLabel: formatRelativeTime(entry.updatedAt, formatRelativeUnit),
         source: libraryPatternHashes.has(entry.hash) ? 'system' : 'user',
       } as BoardGalleryItem;
     })
@@ -157,9 +157,7 @@ function Profile(): React.JSX.Element {
         hash: entry.hash,
         boardId: entry.boardId,
         grid,
-        updatedLabel: formatRelativeTime(entry.openedAt, (value, unit) =>
-          relativeFormatter.format(value, unit),
-        ),
+        updatedLabel: formatRelativeTime(entry.openedAt, formatRelativeUnit),
         source: libraryPatternHashes.has(entry.hash) ? 'system' : 'user',
       } as BoardGalleryItem;
     })
@@ -177,9 +175,7 @@ function Profile(): React.JSX.Element {
         hash: entry.hash,
         boardId: entry.hash,
         grid,
-        updatedLabel: formatRelativeTime(entry.favoritedAt, (value, unit) =>
-          relativeFormatter.format(value, unit),
-        ),
+        updatedLabel: formatRelativeTime(entry.favoritedAt, formatRelativeUnit),
         source: libraryPatternHashes.has(entry.hash) ? 'system' : 'user',
       } as BoardGalleryItem;
     })
@@ -262,7 +258,7 @@ function Profile(): React.JSX.Element {
       </header>
 
       <div className="profile-page-body">
-        <aside className="profile-sidebar" aria-label="Profile summary">
+        <aside className="profile-sidebar" aria-label={t('profile.summaryLabel')}>
           <section className="card card-body profile-card">
             <div className="profile-identity-row">
               <div className="profile-avatar" aria-hidden="true">
@@ -294,10 +290,13 @@ function Profile(): React.JSX.Element {
             </dl>
 
             <p className="profile-storage-mode-line">
-              {t('profile.storageModeLabel')}:{' '}
-              {storageMode === 'local'
-                ? t('settings.storage.local')
-                : t('settings.storage.session')}
+              {t('profile.storageModeLine', {
+                label: t('profile.storageModeLabel'),
+                mode:
+                  storageMode === 'local'
+                    ? t('settings.storage.local')
+                    : t('settings.storage.session'),
+              })}
             </p>
             {identityEnabled && (
               <p className="profile-persistence-note">

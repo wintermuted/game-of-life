@@ -83,12 +83,12 @@ describe('Board compositions', () => {
       '{\n  "-2,3": "#abcdef",\n  "0,0": "#123456"\n}',
     );
     fireEvent.click(screen.getByRole('button', { name: '"-2,3"' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'controls.copy' }));
     expect(onCoordinateSelect).toHaveBeenCalledWith('-2,3');
     expect(onCopy).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('button', { name: 'Copied!' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'controls.copied' })).not.toBeInTheDocument();
     rerender(<CellDataInspector {...props} entries={[]} copied />);
-    expect(screen.getByRole('button', { name: 'Copied!' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'controls.copied' })).toBeInTheDocument();
     expect(container.querySelector('code')?.textContent).toBe('{\n}');
   });
 
