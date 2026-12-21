@@ -81,6 +81,27 @@ Tests run in English by default, so existing English assertions still hold.
 Content shows as stored in every language. Translating categories or tags at the
 display edge is possible later, because the identifiers are stable.
 
+## Pixel Art Builder
+
+The Pixel Art Builder (`packages/pixel-art-app`) has its own catalogs in
+`src/i18n/locales/` and uses the same `setupI18n`, with a language picker in the
+editor and credits headers. The catalogs are split by area (`enSheet`,
+`enErrors`, `enMessages`) and typed against English like the app's.
+
+- Errors the reader sees are thrown as `PixelArtError(key, values)`. The UI
+  translates them with `errorText(t, cause)`; the English `message` comes from
+  the `enErrors` catalog, so the domain code, the canvas server and the tests keep
+  English text and do not need i18next.
+- Notices and error prefixes are translated when they are created, so a notice
+  already on screen keeps its language until the next one replaces it.
+- Artwork names, sample spritesheet names and credits, and the names people give
+  frames and artwork are content, like pattern names. They are wrapped in
+  `translate="no"` where they appear.
+- Messages from the file-format validator (`PixelDocumentError`) and the canvas
+  server stay English; they are diagnostics, not interface text.
+- `ThemeSelect` in `@wintermuted/ui-react` has fixed English labels, so the builder
+  uses a small local `ThemeSelect` with translated options.
+
 ## Pseudo-locales and checks
 
 Development and test builds add two pseudo-locales generated from English:
@@ -91,7 +112,8 @@ and layouts that do not mirror.
 
 Checks that run in CI:
 
-- **Catalog check.** `packages/app/src/i18n/catalogs.spec.ts` runs corpo's
+- **Catalog check.** `packages/app/src/i18n/catalogs.spec.ts` and
+  `packages/pixel-art-app/src/i18n/catalogs.spec.ts` run corpo's
   `checkCatalogs`: every language has English's keys, plural forms and
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
@@ -106,5 +128,10 @@ Checks that run in CI:
   English only and sets `lang="en"`.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated.
+- `@wintermuted/ui-react` has fixed English text in the `Dialog` close button
+  label and in `ThemeSelect`. The Pixel Art Builder works around `ThemeSelect`
+  locally; the dialog label needs a change in that package.
+- Pixel Art Builder file-format validation messages and canvas-server messages are
+  English only.
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.
