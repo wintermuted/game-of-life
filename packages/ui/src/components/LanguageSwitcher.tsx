@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { LANGUAGE_OPTIONS } from '@game-of-life/i18n';
 import { LanguageSelector } from '@wintermuted/ui-react';
 import type { ReactElement } from 'react';
 
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'es', label: 'Español' },
-];
+const languages = LANGUAGE_OPTIONS;
 
 /** Props for {@link LanguageSwitcher}. */
 interface LanguageSwitcherProps {

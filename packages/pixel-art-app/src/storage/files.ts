@@ -1,4 +1,5 @@
 import { MAX_DOCUMENT_JSON_LENGTH } from '../domain';
+import { PixelArtError } from '../i18n/PixelArtError';
 
 /** Returns a new random document id (a lowercase UUID). */
 export function newDocumentId(): string {
@@ -21,11 +22,10 @@ export function downloadBlob(blob: Blob, fileName: string): void {
 /**
  * Reads a chosen file as text.
  *
- * @throws `Error` if the file is too large to be a pixel art document.
+ * @throws `PixelArtError` if the file is too large to be a pixel art document.
  */
 export async function readTextFile(file: File): Promise<string> {
-  if (file.size > MAX_DOCUMENT_JSON_LENGTH * 4)
-    throw new Error('File is too large to be a pixel art document.');
+  if (file.size > MAX_DOCUMENT_JSON_LENGTH * 4) throw new PixelArtError('fileTooLarge');
   return file.text();
 }
 

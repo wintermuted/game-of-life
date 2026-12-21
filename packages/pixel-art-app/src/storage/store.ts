@@ -1,4 +1,5 @@
 import { PixelDocument } from '../domain';
+import { PixelArtError } from '../i18n/PixelArtError';
 import {
   LibraryListing,
   LocalPixelLibrary,
@@ -22,7 +23,14 @@ export interface SaveOptions {
 export type StoreEvent =
   | { type: 'asset-changed'; id: string; revision: string | null; origin: string }
   | { type: 'drafts-changed' }
-  | { type: 'connection'; connected: boolean; message?: string }
+  | {
+      type: 'connection';
+      connected: boolean;
+      /** Why the store is disconnected, in English. */
+      message?: string;
+      /** The same reason as a translatable message, when there is one. */
+      localized?: PixelArtError;
+    }
   | { type: 'ownership'; writable: boolean }
   // Another writer is about to commit this artwork: stop edits and acknowledge.
   | { type: 'pause'; requestId: string; id: string }
@@ -32,8 +40,6 @@ export type StoreEvent =
 export interface ArtworkStore {
   /** Which kind of store this is. */
   kind: 'browser' | 'canvas';
-  /** The store's display name. */
-  label: string;
   /**
    * Starts sending changes from other writers to a listener. Only shared stores have this.
    *
@@ -69,8 +75,6 @@ export interface ArtworkStore {
 export class BrowserArtworkStore implements ArtworkStore {
   /** Always `'browser'`. */
   readonly kind = 'browser' as const;
-  /** The display name, `This browser`. */
-  readonly label = 'This browser';
   private readonly library: LocalPixelLibrary;
 
   /** Creates a store over a browser library. */
@@ -128,7 +132,7 @@ export class BrowserArtworkStore implements ArtworkStore {
 }
 
 /** Creates a store in this browser's `localStorage`, or returns why storage is unavailable. */
-export function createBrowserStore(): ArtworkStore | string {
+export function createBrowserStore(): ArtworkStore | PixelArtError {
   const library = LocalPixelLibrary.fromWindow();
-  return library instanceof LocalPixelLibrary ? new BrowserArtworkStore(library) : library.error;
+  return library instanceof LocalPixelLibrary ? new BrowserArtworkStore(library) : library;
 }

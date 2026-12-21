@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button, Card, CardBody } from '@wintermuted/ui-react';
 import AssetAttribution from './AssetAttribution';
+import LanguageSelect from './LanguageSelect';
 import { CRYPTKIN_CREDIT, SPRITESHEET_SAMPLES } from './spritesheetSamples';
 
 const ASSET_CREDITS = [
@@ -26,6 +28,7 @@ const CREDIT_ENTRIES = [
  * the editor. Calls `onBack` when the user leaves the page, and focuses the heading when it opens.
  */
 export default function AssetCreditsPage({ onBack }: { onBack: () => void }): React.JSX.Element {
+  const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -37,22 +40,23 @@ export default function AssetCreditsPage({ onBack }: { onBack: () => void }): Re
       <header className="pixel-header">
         <div className="wm-app-brand">
           <h1 ref={heading} tabIndex={-1}>
-            Asset credits
+            {t('app.assetCredits')}
           </h1>
-          <p className="wm-app-byline">Pixel Art Builder</p>
+          <p className="wm-app-byline">{t('app.title')}</p>
         </div>
+        <LanguageSelect />
         <Button size="sm" variant="ghost" onClick={onBack}>
-          Back to editor
+          {t('credits.back')}
         </Button>
       </header>
       <main className="pixel-credits">
         <Card>
           <CardBody>
-            <p>Credits for the animations in Examples and the sample PNG spritesheets.</p>
+            <p>{t('credits.intro')}</p>
             <dl className="pixel-credit-list">
               {CREDIT_ENTRIES.map(({ asset, credit }) => (
                 <div key={asset}>
-                  <dt>{asset}</dt>
+                  <dt translate="no">{asset}</dt>
                   <dd>
                     <AssetAttribution {...credit} />
                   </dd>

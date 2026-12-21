@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@wintermuted/ui-react';
 import { EXAMPLE_DOCUMENTS, PixelDocument, frameImage } from '../domain';
 import PixelThumbnail from './PixelThumbnail';
@@ -15,16 +16,17 @@ export default function GalleryPanel({
   onOpen,
   examples = EXAMPLE_DOCUMENTS,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   return (
-    <section className="pixel-stack" aria-label="Examples">
-      <p className="pixel-hint">Open an example as a new copy to edit and save.</p>
-      <ul className="pixel-gallery" aria-label="Example artwork">
+    <section className="pixel-stack" aria-label={t('gallery.label')}>
+      <p className="pixel-hint">{t('gallery.hint')}</p>
+      <ul className="pixel-gallery" aria-label={t('gallery.list')}>
         {examples.map((example) => (
           <li key={example.id}>
             <Button
               variant="secondary"
               className="pixel-gallery-item"
-              aria-label={`Open example ${example.name}`}
+              aria-label={t('gallery.open', { name: example.name })}
               onClick={() => onOpen(example)}
             >
               <span className="pixel-gallery-preview">

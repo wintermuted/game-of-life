@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Accordion,
   Alert,
@@ -18,6 +19,7 @@ import DocumentPanel from './DocumentPanel';
 import FramePanel from './FramePanel';
 import GalleryPanel from './GalleryPanel';
 import GifExportPanel from './GifExportPanel';
+import LanguageSelect from './LanguageSelect';
 import LibraryPanel from './LibraryPanel';
 import NewDocumentDialog from './NewDocumentDialog';
 import Palette from './Palette';
@@ -36,7 +38,7 @@ interface Props {
   store: ArtworkStore;
   /** An error from setting up the store, shown until the session reports its own error. */
   storeError?: string | null;
-  /** The artwork to open first. Defaults to a new blank artwork named `Untitled`. */
+  /** The artwork to open first. Defaults to a new blank artwork named `Untitled`, or its translation. */
   initialDocument?: PixelDocument;
   /**
    * The stored revision of `initialDocument`. `null`, the default, treats the initial artwork as
@@ -79,14 +81,14 @@ export default function PixelArtApp({
   confirm = (message) => window.confirm(message),
   showThemeSelect = true,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
+  const place = t(`store.${store.kind}`);
   const [initial] = useState(
-    () => initialDocument ?? createPixelDocument({ id: newDocumentId(), name: 'Untitled' }),
+    () =>
+      initialDocument ?? createPixelDocument({ id: newDocumentId(), name: t('document.untitled') }),
   );
   const editor = usePixelEditor(initial, initialRevision === null ? null : initial);
-  const confirmDiscard = useCallback(
-    () => confirm('Discard unsaved changes to the current artwork?'),
-    [confirm],
-  );
+  const confirmDiscard = useCallback(() => confirm(t('app.confirmDiscard')), [confirm, t]);
   const session = useArtworkSession(store, editor, confirmDiscard, initialRevision);
   const [newOpen, setNewOpen] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
@@ -146,9 +148,10 @@ export default function PixelArtApp({
     <div className="pixel-app" hidden={showCredits}>
       <header className="pixel-header">
         <div className="wm-app-brand">
-          <h1>Pixel Art Builder</h1>
-          <p className="wm-app-byline">Saving to {store.label.toLowerCase()}</p>
+          <h1>{t('app.title')}</h1>
+          <p className="wm-app-byline">{t('app.savingTo', { place })}</p>
         </div>
+        <LanguageSelect />
         <Button
           ref={creditsTrigger}
           size="sm"
@@ -159,7 +162,7 @@ export default function PixelArtApp({
             setShowCredits(true);
           }}
         >
-          Asset credits
+          {t('app.assetCredits')}
         </Button>
       </header>
       <div className="pixel-messages" aria-live="polite">
@@ -169,28 +172,27 @@ export default function PixelArtApp({
             <span className="pixel-actions">
               {session.conflict ? (
                 <Button size="sm" variant="secondary" onClick={() => void session.saveAsCopy()}>
-                  Save as copy
+                  {t('app.saveAsCopy')}
                 </Button>
               ) : (
                 <Button size="sm" variant="secondary" onClick={() => void session.save()}>
-                  Retry save
+                  {t('app.retrySave')}
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={session.exportJson}>
-                Export JSON backup
+                {t('app.exportJsonBackup')}
               </Button>
               <Button size="sm" variant="ghost" onClick={session.dismissError}>
-                Dismiss
+                {t('app.dismiss')}
               </Button>
             </span>
           </Alert>
         )}
         {session.readOnly && (
           <Alert tone="warning" data-testid="read-only">
-            Another canvas panel is editing this artwork, so this panel cannot save it or back up
-            drafts. Save as a copy to keep your changes.{' '}
+            {t('app.readOnly')}{' '}
             <Button size="sm" variant="secondary" onClick={() => void session.saveAsCopy()}>
-              Save as copy
+              {t('app.saveAsCopy')}
             </Button>
           </Alert>
         )}
@@ -210,24 +212,27 @@ export default function PixelArtApp({
           <DocumentPanel
             editor={editor}
             session={session}
-            storeLabel={store.label}
+            place={place}
             onNew={() => setNewOpen(true)}
           />
           <Card>
             <CardBody>
               <Tabs
-                label="Artwork sources"
+                label={t('app.artworkSources')}
                 defaultValue="library"
                 items={[
                   {
                     id: 'library',
                     label: (
                       <>
-                        Library{' '}
+                        {t('app.tabs.library')}{' '}
                         {session.drafts.entries.length > 0 && (
                           <span className="wm-tab-count">
                             {session.drafts.entries.length}
-                            <span className="pixel-sr-only"> recoverable drafts</span>
+                            <span className="pixel-sr-only">
+                              {' '}
+                              {t('app.recoverableDrafts', { count: session.drafts.entries.length })}
+                            </span>
                           </span>
                         )}
                       </>
@@ -236,21 +241,19 @@ export default function PixelArtApp({
                       <LibraryPanel
                         session={session}
                         currentId={editor.document.id}
-                        storeLabel={store.label}
-                        confirmDelete={(name) =>
-                          confirm(`Delete "${name}" from ${store.label.toLowerCase()}?`)
-                        }
+                        place={place}
+                        confirmDelete={(name) => confirm(t('app.confirmDelete', { name, place }))}
                       />
                     ),
                   },
                   {
                     id: 'examples',
-                    label: 'Examples',
+                    label: t('app.tabs.examples'),
                     content: <GalleryPanel onOpen={session.openExample} />,
                   },
                   {
                     id: 'combine',
-                    label: 'Combine',
+                    label: t('app.tabs.combine'),
                     content: <GifExportPanel store={store} entries={session.listing.entries} />,
                   },
                 ]}
@@ -283,7 +286,7 @@ export default function PixelArtApp({
           )}
         </main>
         <aside className="pixel-sidebar pixel-sidebar-right">
-          <Accordion title="Color" aria-label="Color" open>
+          <Accordion title={t('app.color')} aria-label={t('app.color')} open>
             <Palette color={editor.color} onChange={editor.setColor} />
           </Accordion>
           <ViewPanel view={view} onChange={setView} showThemeSelect={showThemeSelect} />
@@ -294,7 +297,7 @@ export default function PixelArtApp({
         open={Boolean(notice) && !error}
         message={notice ?? ''}
         onDismiss={dismissNotice}
-        dismissLabel="Dismiss notice"
+        dismissLabel={t('app.dismissNotice')}
       />
       {newOpen && (
         <NewDocumentDialog

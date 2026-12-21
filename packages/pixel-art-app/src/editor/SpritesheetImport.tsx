@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Button, FieldGroup, Input, Select } from '@wintermuted/ui-react';
 import {
   DEFAULT_FRAME_DELAY_MS,
@@ -21,6 +22,7 @@ import {
   readSheetBitmap,
   sliceSheet,
 } from '../domain/spritesheet';
+import { errorText } from '../i18n/errorText';
 import { decodeSpritesheet } from '../storage/spritesheetPng';
 import AssetAttribution from './AssetAttribution';
 import { SheetNumberField as NumberField } from './SheetFields';
@@ -47,11 +49,6 @@ const INITIAL_GRID = {
   gapY: '0',
 };
 
-/** Returns an error's message, or the thrown value as text. */
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 /** The sheet grid for the current settings, or `null` with the reason it is invalid. */
 type GridResult = {
   /** The grid, or `null` when there is no sheet or the settings are invalid. */
@@ -69,6 +66,7 @@ type SliceResult = {
 
 /** Lets the user load a PNG spritesheet or sample, pick a range of cells and import it. */
 export default function SpritesheetImport({ onImport, onClose }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState(INITIAL_GRID);
   const range = useSheetRange();
   const [delay, setDelay] = useState(String(DEFAULT_FRAME_DELAY_MS));
@@ -126,7 +124,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       if (current === request.current) {
         setSampleId('');
         if (fileInput.current) fileInput.current.value = '';
-        setFileError(errorText(error));
+        setFileError(errorText(t, error));
       }
     } finally {
       if (current === request.current) setLoading(false);
@@ -143,7 +141,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       const code = character.charCodeAt(0);
       return code < 32 || code === 127 ? ' ' : character;
     }).join('');
-    const name = normalizeName(stem).slice(0, MAX_NAME_LENGTH).trim() || 'Imported spritesheet';
+    const name = normalizeName(stem).slice(0, MAX_NAME_LENGTH).trim() || t('import.defaultName');
     void loadSource(name, () => decodeSpritesheet(file));
   }
 
@@ -155,8 +153,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       preset.name,
       async () => {
         const response = await fetch(preset.url);
-        if (!response.ok)
-          throw new Error(`Could not load "${preset.name}". Try selecting it again.`);
+        if (!response.ok) throw new Error(t('import.sampleLoadFailed', { name: preset.name }));
         return decodeSpritesheet(await response.blob());
       },
       preset,
@@ -179,9 +176,9 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
     try {
       return { grid: makeSheetGrid(source.image.width, source.image.height, dimensions) };
     } catch (error) {
-      return { grid: null, error: errorText(error) };
+      return { grid: null, error: errorText(t, error) };
     }
-  }, [source, dimensions]);
+  }, [t, source, dimensions]);
   const firstCell = wholeNumber(range.first);
   const lastCell = wholeNumber(range.last);
   const { selection, error: sliceError } = useMemo((): SliceResult => {
@@ -189,9 +186,9 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
     try {
       return { selection: sliceSheet(source.image, grid, firstCell, lastCell) };
     } catch (error) {
-      return { selection: null, error: errorText(error) };
+      return { selection: null, error: errorText(t, error) };
     }
-  }, [source, grid, firstCell, lastCell]);
+  }, [t, source, grid, firstCell, lastCell]);
   const count = selection?.frames.length ?? 0;
   const delayMs = wholeNumber(delay);
   const plays = loop === 'forever' ? 0 : loop === 'once' ? 1 : wholeNumber(playCount);
@@ -213,7 +210,13 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
           ? {
               grid: dimensions,
               animations: [
-                { name: 'Animation 1', first: firstCell, last: lastCell, delayMs, plays },
+                {
+                  name: t('sheet.defaultName'),
+                  first: firstCell,
+                  last: lastCell,
+                  delayMs,
+                  plays,
+                },
               ],
             }
           : undefined;
@@ -234,7 +237,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       )
         onClose();
     } catch (error) {
-      setFileError(errorText(error));
+      setFileError(errorText(t, error));
     }
   }
 
@@ -281,17 +284,17 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
           {grid && (
             <div className="sheet-instructions" aria-live="polite">
               <p className="pixel-hint" aria-hidden={range.anchor !== null}>
-                Select the first and last frames on the sheet, or enter their cell numbers.
+                {t('import.selectRange')}
               </p>
               <p className="pixel-hint" aria-hidden={range.anchor === null}>
-                Cell {range.anchor} selected. Select the other end of the range.
+                {t('import.anchor', { cell: range.anchor ?? 0 })}
               </p>
             </div>
           )}
         </div>
       )}
       <div className="pixel-stack sheet-controls">
-        <FieldGroup label="PNG spritesheet" htmlFor={fileId}>
+        <FieldGroup label={t('import.file')} htmlFor={fileId}>
           <Input
             ref={fileInput}
             id={fileId}
@@ -304,23 +307,23 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
             }}
           />
         </FieldGroup>
-        <FieldGroup label="Or try a sample" htmlFor={sampleFieldId}>
+        <FieldGroup label={t('import.sample')} htmlFor={sampleFieldId}>
           <Select
             id={sampleFieldId}
             value={sampleId}
             onChange={(event) => loadSample(event.target.value)}
           >
             <option value="" disabled>
-              Choose a spritesheet
+              {t('import.chooseSample')}
             </option>
             {SPRITESHEET_SAMPLES.map(({ id, name }) => (
-              <option key={id} value={id}>
+              <option key={id} value={id} translate="no">
                 {name}
               </option>
             ))}
           </Select>
         </FieldGroup>
-        {loading && <p role="status">Reading PNG…</p>}
+        {loading && <p role="status">{t('import.reading')}</p>}
         {fileError && (
           <Alert tone="danger" role="alert">
             {fileError}
@@ -329,7 +332,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
         {source && (
           <>
             <p className="pixel-hint">
-              {source.image.width} × {source.image.height} px
+              {t('common.size', { width: source.image.width, height: source.image.height })}
             </p>
             {sample && (
               <p className="pixel-hint">
@@ -337,16 +340,16 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
               </p>
             )}
             <div className="pixel-fields">
-              {gridField('width', 'Frame width (px)')}
-              {gridField('height', 'Frame height (px)')}
+              {gridField('width', t('import.frameWidth'))}
+              {gridField('height', t('import.frameHeight'))}
             </div>
             <details key={sampleId} open={sample?.margin ? true : undefined}>
-              <summary>Margins and spacing</summary>
+              <summary>{t('import.margins')}</summary>
               <div className="pixel-fields">
-                {gridField('marginX', 'Left and right margin (px)')}
-                {gridField('marginY', 'Top and bottom margin (px)')}
-                {gridField('gapX', 'Horizontal spacing (px)')}
-                {gridField('gapY', 'Vertical spacing (px)')}
+                {gridField('marginX', t('import.marginX'))}
+                {gridField('marginY', t('import.marginY'))}
+                {gridField('gapX', t('import.gapX'))}
+                {gridField('gapY', t('import.gapY'))}
               </div>
             </details>
             {gridError && (
@@ -357,15 +360,14 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
             {grid && (
               <>
                 <p className="pixel-hint">
-                  {grid.columns} columns × {grid.rows} rows. Cells are numbered left to right, then
-                  top to bottom.
+                  {t('import.grid', { columns: grid.columns, rows: grid.rows })}
                 </p>
                 {(grid.unusedX > 0 || grid.unusedY > 0) && (
-                  <Alert tone="warning">Incomplete edge cells are excluded from the grid.</Alert>
+                  <Alert tone="warning">{t('import.unusedEdges')}</Alert>
                 )}
                 <div className="pixel-fields">
                   <NumberField
-                    label="First cell"
+                    label={t('common.firstCell')}
                     min={1}
                     max={grid.columns * grid.rows}
                     value={range.first}
@@ -375,7 +377,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
                     }}
                   />
                   <NumberField
-                    label="Last cell"
+                    label={t('common.lastCell')}
                     min={1}
                     max={grid.columns * grid.rows}
                     value={range.last}
@@ -390,33 +392,29 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
                     {sliceError}
                   </Alert>
                 )}
-                {!!count && (
-                  <p role="status">
-                    {count} {count === 1 ? 'frame' : 'frames'} selected
-                  </p>
-                )}
+                {!!count && <p role="status">{t('import.selected', { count })}</p>}
                 <div className="pixel-fields">
                   <NumberField
-                    label="Frame delay (ms)"
+                    label={t('common.frameDelay')}
                     min={0}
                     max={MAX_FRAME_DELAY_MS}
                     value={delay}
                     onChange={setDelay}
                   />
-                  <FieldGroup label="Plays" htmlFor={loopId}>
+                  <FieldGroup label={t('common.plays')} htmlFor={loopId}>
                     <Select
                       id={loopId}
                       value={loop}
                       onChange={(event) => setLoop(event.target.value)}
                     >
-                      <option value="forever">Forever</option>
-                      <option value="once">Once</option>
-                      <option value="count">Set count</option>
+                      <option value="forever">{t('import.loop.forever')}</option>
+                      <option value="once">{t('import.loop.once')}</option>
+                      <option value="count">{t('import.loop.count')}</option>
                     </Select>
                   </FieldGroup>
                   {loop === 'count' && (
                     <NumberField
-                      label="Play count"
+                      label={t('import.playCount')}
                       min={2}
                       max={MAX_PLAYS}
                       value={playCount}
@@ -426,12 +424,12 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
                 </div>
                 {!isFrameDelay(delayMs) && (
                   <Alert tone="danger" role="alert">
-                    Enter a frame delay of 0–655,350 ms.
+                    {t('import.delayInvalid', { max: MAX_FRAME_DELAY_MS })}
                   </Alert>
                 )}
                 {!validPlays && (
                   <Alert tone="danger" role="alert">
-                    Enter a play count of 2–65,536.
+                    {t('import.playsInvalid', { max: MAX_PLAYS })}
                   </Alert>
                 )}
                 {(selection?.hasPartialAlpha || bitmap?.hasPartialAlpha) && (
@@ -442,15 +440,13 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
                         checked={confirmed}
                         onChange={(event) => setConfirmed(event.target.checked)}
                       />{' '}
-                      Convert partially transparent pixels: below 50% opacity becomes transparent;
-                      50% or above becomes opaque. Editing the sheet applies this to the entire PNG.
+                      {t('import.convertAlpha')}
                     </label>
                   </Alert>
                 )}
                 {!bitmap && (
                   <p className="pixel-hint">
-                    Edit sheet supports PNGs up to {MAX_EDITABLE_SHEET_SIDE} px per side. You can
-                    still import the selected frames.
+                    {t('import.editLimit', { max: MAX_EDITABLE_SHEET_SIDE })}
                   </p>
                 )}
               </>
@@ -460,7 +456,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       </div>
       <div className="pixel-actions pixel-actions-end">
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         {bitmap && (
           <Button
@@ -469,11 +465,11 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
             disabled={!canOpenSheet}
             onClick={() => importSelection(true)}
           >
-            Edit sheet
+            {t('import.editSheet')}
           </Button>
         )}
         <Button type="submit" variant="primary" disabled={!canImport}>
-          Import frames
+          {t('import.importFrames')}
         </Button>
       </div>
     </form>

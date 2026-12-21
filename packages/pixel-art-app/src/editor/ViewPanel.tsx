@@ -1,16 +1,22 @@
-import { Accordion, ColorPicker, ThemeSelect, ToggleGroup } from '@wintermuted/ui-react';
+import { useTranslation } from 'react-i18next';
+import { Accordion, ColorPicker, ToggleGroup } from '@wintermuted/ui-react';
+import ThemeSelect from './ThemeSelect';
 import { BackgroundMode, ViewSettings } from './view';
 
-const BACKGROUND_PRESETS: readonly { value: string; label: string }[] = [
-  { value: '#ffffff', label: 'White' },
-  { value: '#000000', label: 'Black' },
-  { value: '#7f8c8d', label: 'Gray' },
-  { value: '#1e2a3a', label: 'Night' },
-  { value: '#87ceeb', label: 'Sky' },
-  { value: '#4caf50', label: 'Grass' },
-  { value: '#f5deb3', label: 'Sand' },
-  { value: '#ff00ff', label: 'Magenta' },
-];
+const EXAMPLE_HEX = '#ff8800';
+/** The lowest zoom at which grid lines are drawn, as the Show button's tooltip says. */
+const GRID_LINES_MIN_ZOOM = 8;
+
+const BACKGROUND_PRESETS = [
+  { value: '#ffffff', name: 'white' },
+  { value: '#000000', name: 'black' },
+  { value: '#7f8c8d', name: 'gray' },
+  { value: '#1e2a3a', name: 'night' },
+  { value: '#87ceeb', name: 'sky' },
+  { value: '#4caf50', name: 'grass' },
+  { value: '#f5deb3', name: 'sand' },
+  { value: '#ff00ff', name: 'magenta' },
+] as const;
 
 /** Props for {@link ViewPanel}. */
 interface Props {
@@ -31,34 +37,44 @@ export default function ViewPanel({
   onChange,
   showThemeSelect = true,
 }: Props): React.JSX.Element {
+  const { t } = useTranslation();
   const update = (patch: Partial<ViewSettings>) => onChange({ ...view, ...patch });
   const setBackgroundColor = (backgroundColor: string) =>
     update({ background: 'color', backgroundColor });
   return (
-    <Accordion title="View" aria-label="View" open>
+    <Accordion title={t('view.title')} aria-label={t('view.title')} open>
       <div className="pixel-stack">
-        {showThemeSelect && <ThemeSelect label="Theme" />}
+        {showThemeSelect && <ThemeSelect />}
         <ToggleGroup<BackgroundMode>
-          label="Background"
+          label={t('view.background')}
           value={view.background}
           onChange={(background) => update({ background })}
           options={[
-            { value: 'checker', label: 'Checker', title: 'Show transparency as a checkerboard' },
-            { value: 'none', label: 'None', title: 'Hide the transparency background' },
-            { value: 'color', label: 'Color', title: 'Preview against a solid color' },
+            { value: 'checker', label: t('view.checker'), title: t('view.checkerTitle') },
+            { value: 'none', label: t('view.none'), title: t('view.noneTitle') },
+            { value: 'color', label: t('view.color'), title: t('view.colorTitle') },
           ]}
         />
         {view.background === 'color' && (
           <div className="pixel-custom-color">
             <ColorPicker
               value={view.backgroundColor}
-              groups={[{ id: 'backgrounds', label: 'Backgrounds', choices: BACKGROUND_PRESETS }]}
+              groups={[
+                {
+                  id: 'backgrounds',
+                  label: t('view.backgrounds'),
+                  choices: BACKGROUND_PRESETS.map((preset) => ({
+                    value: preset.value,
+                    label: t(`view.swatches.${preset.name}`),
+                  })),
+                },
+              ]}
               onSelect={setBackgroundColor}
               onChange={setBackgroundColor}
-              label="Background color"
-              inputLabel="Pick a background color"
-              hexLabel="Background hex color"
-              invalidLabel="Enter a 6-digit hex color such as #ff8800"
+              label={t('view.backgroundColor')}
+              inputLabel={t('view.pickBackground')}
+              hexLabel={t('view.backgroundHex')}
+              invalidLabel={t('common.invalidHex', { example: EXAMPLE_HEX })}
               placement="right"
             />
             <span className="pixel-color-readout" data-testid="background-color">
@@ -67,15 +83,19 @@ export default function ViewPanel({
           </div>
         )}
         <ToggleGroup<'show' | 'hide'>
-          label="Grid lines"
+          label={t('view.gridLines')}
           value={view.gridLines ? 'show' : 'hide'}
           onChange={(value) => update({ gridLines: value === 'show' })}
           options={[
-            { value: 'show', label: 'Show', title: 'Show lines between pixels (zoom 8× and up)' },
-            { value: 'hide', label: 'Hide', title: 'Hide lines between pixels' },
+            {
+              value: 'show',
+              label: t('view.show'),
+              title: t('view.showTitle', { zoom: GRID_LINES_MIN_ZOOM }),
+            },
+            { value: 'hide', label: t('view.hide'), title: t('view.hideTitle') },
           ]}
         />
-        <p className="pixel-hint">View only: not saved in the artwork or its PNG.</p>
+        <p className="pixel-hint">{t('view.hint')}</p>
       </div>
     </Accordion>
   );

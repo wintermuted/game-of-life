@@ -7,6 +7,8 @@ import HostThemeSync from './canvas/HostThemeSync';
 import { CanvasArtworkStore, readCanvasSession } from './canvas/canvasStore';
 import { PixelDocument } from './domain';
 import PixelArtApp from './editor/PixelArtApp';
+import i18n from './i18n/config';
+import { failureText } from './i18n/errorText';
 
 /** Replaces the page with a plain text message. */
 function renderMessage(message: string): void {
@@ -21,9 +23,7 @@ function renderMessage(message: string): void {
 async function start(): Promise<void> {
   const session = readCanvasSession(window.location);
   if (!session) {
-    renderMessage(
-      'This canvas link is missing its panel credentials. Reopen the Pixel Art Builder canvas.',
-    );
+    renderMessage(i18n.t('messages.missingCredentials'));
     return;
   }
   const store = new CanvasArtworkStore(session);
@@ -36,7 +36,10 @@ async function start(): Promise<void> {
       initialDocument = loaded.value.document;
       initialRevision = loaded.value.revision;
     } else {
-      storeError = `Could not open artwork ${session.documentId}: ${loaded.error} Check the recoverable drafts list.`;
+      storeError = i18n.t('messages.startupCanvas', {
+        id: session.documentId,
+        detail: failureText(i18n.t, loaded),
+      });
     }
   }
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

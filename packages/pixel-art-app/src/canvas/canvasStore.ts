@@ -1,4 +1,5 @@
 import { PixelDocument } from '../domain';
+import { PixelArtError } from '../i18n/PixelArtError';
 import { LibraryListing, StorageResult } from '../storage/localLibrary';
 import { ArtworkStore, SaveOptions, StoreEvent, StoredArtwork } from '../storage/store';
 
@@ -7,8 +8,7 @@ export const HEARTBEAT_MS = 5_000;
 /** The wait before reconnecting after the server's event stream drops, in milliseconds. */
 export const RECONNECT_MS = 2_000;
 
-const DISCONNECTED_MESSAGE =
-  'Lost connection to the canvas server; agent saves to this artwork are blocked until it reconnects.';
+const DISCONNECTED = new PixelArtError('canvasDisconnected');
 
 /** The credentials and initial artwork for one canvas panel, read from the panel's URL. */
 export interface CanvasSession {
@@ -55,8 +55,6 @@ interface PanelState {
 export class CanvasArtworkStore implements ArtworkStore {
   /** The kind of store: always `canvas`. */
   readonly kind = 'canvas' as const;
-  /** The name of the place artwork is saved to, shown to the user. */
-  readonly label = 'This worktree (pixel-art/)';
   private readonly session: CanvasSession;
   private readonly fetchImpl: Fetch;
   private readonly listeners = new Set<(event: StoreEvent) => void>();
@@ -104,19 +102,16 @@ export class CanvasArtworkStore implements ArtworkStore {
         | null;
       if (!response.ok) {
         const error = (payload as { error?: { code?: string; message?: string } } | null)?.error;
-        return {
-          ok: false,
-          code: error?.code,
-          error: error?.message ?? `Canvas server responded ${response.status}.`,
-        };
+        if (error?.message) return { ok: false, code: error.code, error: error.message };
+        const localized = new PixelArtError('canvasStatus', { status: response.status });
+        return { ok: false, code: error?.code, error: localized.message, localized };
       }
       return { ok: true, value: payload as T };
     } catch (cause) {
-      return {
-        ok: false,
-        code: 'offline',
-        error: `The canvas server is unreachable (${cause instanceof Error ? cause.message : String(cause)}).`,
-      };
+      const localized = new PixelArtError('canvasUnreachable', {
+        detail: cause instanceof Error ? cause.message : String(cause),
+      });
+      return { ok: false, code: 'offline', error: localized.message, localized };
     }
   }
 
@@ -212,7 +207,13 @@ export class CanvasArtworkStore implements ArtworkStore {
       do {
         this.reportAgain = false;
         const result = await this.request<{ writable: boolean }>('POST', 'panel', this.lastState);
-        if (!result.ok) this.emit({ type: 'connection', connected: false, message: result.error });
+        if (!result.ok)
+          this.emit({
+            type: 'connection',
+            connected: false,
+            message: result.error,
+            localized: result.localized,
+          });
         else this.emit({ type: 'ownership', writable: result.value.writable });
       } while (this.reportAgain);
     } finally {
@@ -279,7 +280,12 @@ export class CanvasArtworkStore implements ArtworkStore {
       }
       this.connection = null;
       if (signal.aborted) return;
-      this.emit({ type: 'connection', connected: false, message: DISCONNECTED_MESSAGE });
+      this.emit({
+        type: 'connection',
+        connected: false,
+        message: DISCONNECTED.message,
+        localized: DISCONNECTED,
+      });
       await new Promise((resolve) => setTimeout(resolve, RECONNECT_MS));
     }
   }
