@@ -29,7 +29,7 @@ import {
   sheetAnimationFrames,
   sheetCellAt,
 } from '../domain/spritesheet';
-import { errorText } from '../i18n/errorText';
+import { Message, causeMessage, messageText } from '../i18n/message';
 import CanvasViewport from './CanvasViewport';
 import { PixelDrag } from './PixelCanvas';
 import PixelThumbnail from './PixelThumbnail';
@@ -98,7 +98,7 @@ export default function SheetWorkspace({
   const [name, setName] = useState('');
   const [delay, setDelay] = useState('');
   const [plays, setPlays] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Message | null>(null);
   const range = useSheetRange();
   const [dragged, setDragged] = useState<{ first: number; last: number } | null>(null);
   const nameId = useId();
@@ -113,7 +113,7 @@ export default function SheetWorkspace({
 
   function edit(target?: SheetAnimation): void {
     stop();
-    setError('');
+    setError(null);
     setName(target?.name ?? '');
     setDelay(String(target?.delayMs ?? DEFAULT_FRAME_DELAY_MS));
     setPlays(String(target?.plays ?? 0));
@@ -175,9 +175,9 @@ export default function SheetWorkspace({
       editor.setSheetAnimations(next);
       setSelected(index);
       setDraft(null);
-      setError('');
+      setError(null);
     } catch (cause) {
-      setError(errorText(t, cause));
+      setError(causeMessage(cause));
     }
   }
 
@@ -186,9 +186,9 @@ export default function SheetWorkspace({
       editor.setSheetAnimations(animations.filter((_, index) => index !== active));
       setSelected(Math.max(0, Math.min(active, animations.length - 2)));
       stop();
-      setError('');
+      setError(null);
     } catch (cause) {
-      setError(errorText(t, cause));
+      setError(causeMessage(cause));
     }
   }
 
@@ -235,7 +235,7 @@ export default function SheetWorkspace({
         <CardBody className="pixel-stack">
           {error && (
             <Alert role="alert" tone="danger">
-              {error}
+              {messageText(t, error)}
             </Alert>
           )}
           {editing ? (
@@ -302,7 +302,7 @@ export default function SheetWorkspace({
                   variant="ghost"
                   onClick={() => {
                     setDraft(null);
-                    setError('');
+                    setError(null);
                   }}
                 >
                   {t('common.cancel')}
@@ -333,7 +333,7 @@ export default function SheetWorkspace({
                       value={String(active)}
                       onChange={(event) => {
                         stop();
-                        setError('');
+                        setError(null);
                         setSelected(Number(event.target.value));
                       }}
                     >

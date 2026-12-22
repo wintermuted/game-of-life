@@ -15,7 +15,7 @@ import {
 } from '@wintermuted/ui-react';
 import { Braces, Download, FilePlus, FileUp, Film, Save } from 'lucide-react';
 import { MAX_NAME_LENGTH, PNG_SCALES, PngScale } from '../domain';
-import { errorText } from '../i18n/errorText';
+import { causeMessage } from '../i18n/message';
 import { readTextFile } from '../storage/files';
 import SpritesheetImport from './SpritesheetImport';
 import { ArtworkSession } from './useArtworkSession';
@@ -44,19 +44,18 @@ export default function DocumentPanel({ editor, session, place, onNew }: Props):
   const { document } = editor;
   const animated = document.frames.length > 1;
   const [name, setName] = useState(document.name);
-  const [nameError, setNameError] = useState<string | undefined>();
+  const [nameInvalid, setNameInvalid] = useState(false);
   const [scale, setScale] = useState<PngScale>(4);
   const [importMode, setImportMode] = useState<'choose' | 'png' | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setName(document.name);
-    setNameError(undefined);
+    setNameInvalid(false);
   }, [document.id, document.name]);
 
   const commitName = () => {
-    if (editor.rename(name)) setNameError(undefined);
-    else setNameError(t('document.nameInvalid', { max: MAX_NAME_LENGTH }));
+    setNameInvalid(!editor.rename(name));
   };
 
   return (
@@ -71,7 +70,11 @@ export default function DocumentPanel({ editor, session, place, onNew }: Props):
         </span>
       </CardHeader>
       <CardBody className="pixel-stack">
-        <FieldGroup label={t('common.name')} htmlFor="document-name" error={nameError}>
+        <FieldGroup
+          label={t('common.name')}
+          htmlFor="document-name"
+          error={nameInvalid ? t('document.nameInvalid', { max: MAX_NAME_LENGTH }) : undefined}
+        >
           <Input
             id="document-name"
             value={name}
@@ -120,7 +123,10 @@ export default function DocumentPanel({ editor, session, place, onNew }: Props):
               try {
                 session.importJson(await readTextFile(file));
               } catch (cause) {
-                session.reportError(t('messages.importFailed', { detail: errorText(t, cause) }));
+                session.reportError({
+                  key: 'messages.importFailed',
+                  values: { detail: causeMessage(cause) },
+                });
               }
             }}
           />

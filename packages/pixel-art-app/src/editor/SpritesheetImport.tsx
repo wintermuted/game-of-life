@@ -23,6 +23,7 @@ import {
   sliceSheet,
 } from '../domain/spritesheet';
 import { errorText } from '../i18n/errorText';
+import { Message, MessageError, causeMessage, messageText } from '../i18n/message';
 import { decodeSpritesheet } from '../storage/spritesheetPng';
 import AssetAttribution from './AssetAttribution';
 import { SheetNumberField as NumberField } from './SheetFields';
@@ -74,7 +75,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
   const [playCount, setPlayCount] = useState('2');
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [fileError, setFileError] = useState('');
+  const [fileError, setFileError] = useState<Message | null>(null);
   const [sampleId, setSampleId] = useState('');
   const [source, setSource] = useState<{ image: ImageData; name: string } | null>(null);
   const request = useRef(0);
@@ -99,7 +100,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
     const current = ++request.current;
     setSampleId(preset?.id ?? '');
     setSource(null);
-    setFileError('');
+    setFileError(null);
     setLoading(true);
     range.reset();
     setConfirmed(false);
@@ -124,7 +125,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       if (current === request.current) {
         setSampleId('');
         if (fileInput.current) fileInput.current.value = '';
-        setFileError(errorText(t, error));
+        setFileError(causeMessage(error));
       }
     } finally {
       if (current === request.current) setLoading(false);
@@ -153,7 +154,8 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       preset.name,
       async () => {
         const response = await fetch(preset.url);
-        if (!response.ok) throw new Error(t('import.sampleLoadFailed', { name: preset.name }));
+        if (!response.ok)
+          throw new MessageError({ key: 'import.sampleLoadFailed', values: { name: preset.name } });
         return decodeSpritesheet(await response.blob());
       },
       preset,
@@ -237,7 +239,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
       )
         onClose();
     } catch (error) {
-      setFileError(errorText(t, error));
+      setFileError(causeMessage(error));
     }
   }
 
@@ -326,7 +328,7 @@ export default function SpritesheetImport({ onImport, onClose }: Props): React.J
         {loading && <p role="status">{t('import.reading')}</p>}
         {fileError && (
           <Alert tone="danger" role="alert">
-            {fileError}
+            {messageText(t, fileError)}
           </Alert>
         )}
         {source && (

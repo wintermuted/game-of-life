@@ -12,6 +12,7 @@ import {
 } from '@wintermuted/ui-react';
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, X } from 'lucide-react';
 import { MAX_NAME_LENGTH, MIN_GIF_DELAY_MS, PNG_SCALES, PngScale } from '../domain';
+import { messageText } from '../i18n/message';
 import { LibraryEntry } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
 import { playOptionsFor } from './playOptions';
@@ -197,7 +198,7 @@ export default function GifExportPanel({ store, entries }: Props): React.JSX.Ele
       </div>
       {gif.error && (
         <Alert tone="danger" role="alert" data-testid="gif-error">
-          {gif.error}
+          {messageText(t, gif.error)}
         </Alert>
       )}
       {gif.previewUrl && (
