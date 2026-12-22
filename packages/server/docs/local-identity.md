@@ -460,7 +460,11 @@ tests without provisioning cloud resources.
 
 `.github/workflows/identity-e2e.yml` runs the same `local.ps1 verify` suite on
 Ubuntu 24.04 for frontend/server changes in PRs to master and pushes to master, with
-a manual dispatch option. It installs Chromium, provisions the pinned real
+a manual dispatch option. It runs Chromium from the lockfile's
+`mcr.microsoft.com/playwright` image as a Playwright server on the runner's
+network, rather than installing Chromium and its system libraries through apt;
+the verification scripts connect to it through `PLAYWRIGHT_WS_ENDPOINT` and
+otherwise launch a local Chromium. It provisions the pinned real
 provider, inbox, separate PostgreSQL databases and both BFFs, then exercises
 registration/verification, login/consent, SSO, restart persistence, callback
 security, confirmed logout/device isolation, and React anonymous/account/outage

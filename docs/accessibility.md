@@ -37,9 +37,15 @@ They emulate reduced motion and set each theme before the page loads.
 
 The **Accessibility** job in `Validate Workspace` runs when change detection
 marks the app, the Pixel Art Builder or the component library as affected,
-including through a library they import. It installs Playwright's Chromium and
-runs the `a11y` target of each affected project. The **CI** check requires it to
-pass. Lint runs for every affected package in the existing lint job.
+including through a library they import. It runs in the lockfile's
+`mcr.microsoft.com/playwright` image, which already has Chromium and its system
+libraries, and runs the `a11y` target of each affected project. The **CI** check
+requires it to pass. Lint runs for every affected package in the existing lint job.
+
+A Playwright update in `package-lock.json` must also update the image tag in
+`.github/workflows/run-tests.yml` and `.github/workflows/identity-e2e.yml`;
+`.github/scripts/playwright-image.spec.cjs` fails until they match, and each job
+checks that its image has the lockfile's Chromium before using it.
 
 ### Lint configuration
 

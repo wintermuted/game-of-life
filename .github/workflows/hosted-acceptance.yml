@@ -74,6 +74,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Still installs Chromium's system libraries through apt, unlike the other browser jobs,
+      # which run Chromium from the lockfile's Playwright image. This job can only run against
+      # the hosted environment, which #149 is still setting up, so a change here can't be
+      # checked until then.
       - run: npx --no-install playwright install --with-deps chromium
       - name: Run only the explicitly approved fixture browser scope
         env:

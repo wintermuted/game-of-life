@@ -1,5 +1,5 @@
 import { createServer } from 'vite';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { identityHarness } from './identity-harness.mjs';
@@ -15,7 +15,7 @@ const vite = await createServer({
   configFile: join(root, 'vite.config.mts'),
   server: { host: '0.0.0.0', port: 0, open: false, hmr: false },
 });
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium();
 try {
   await vite.listen();
   const address = vite.httpServer.address();
