@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import {
@@ -9,6 +9,7 @@ import {
   toggleFavoriteBoard,
 } from '@game-of-life/api';
 import { encodeGridToBase64 } from '@game-of-life/util';
+import i18n from '../../i18n/config';
 import Profile from './Profile';
 
 vi.mock('@game-of-life/ui-patterns', async (importOriginal) => ({
@@ -20,7 +21,10 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 });
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  await act(() => i18n.changeLanguage('en'));
+});
 
 function mount(search = ''): ReturnType<typeof render> {
   return render(
@@ -49,7 +53,7 @@ describe('Profile gallery integration', () => {
     expect(getRecentBoards()[0]).toMatchObject({ hash, boardId: 'my-board', title: 'My board' });
   });
 
-  test('un-starring through the gallery persists the change and refreshes the empty state', () => {
+  test('un-starring through the gallery persists the change and shows a notice that follows the language', async () => {
     const hash = encodeGridToBase64({ '5,7': '#ff0000' });
     setStoredProfileUser({ name: 'Gallery Tester' });
     toggleFavoriteBoard(hash, 'Starred seed', 'Gallery Tester');
@@ -64,6 +68,9 @@ describe('Profile gallery integration', () => {
       within(favorites).getByText('No stars yet. Star boards in Explore to see them here.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Removed Starred seed from favorites')).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage('es'));
+    expect(screen.getByText('Se quito Starred seed de favoritos')).toBeInTheDocument();
   });
 
   test('keeps empty-board creation and favorite removal exclusive to the profile owner', () => {

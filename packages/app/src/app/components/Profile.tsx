@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import { identityEnabled } from '../identity/session';
+import { Message, messageText } from '../../i18n/message';
 import { Clock3, GitFork, LayoutGrid, Rows3, Star } from 'lucide-react';
 import { LifeGrid, glider, blinker, pulsar, patterns } from '@game-of-life/core';
 import ProfileBoardSection, { BoardGalleryItem } from './ProfileBoardSection';
@@ -85,7 +86,7 @@ function Profile(): React.JSX.Element {
   const location = useLocation();
   const [sectionViewMode, setSectionViewMode] = useState<'cards' | 'table'>('cards');
   const [favoriteRefreshToken, setFavoriteRefreshToken] = useState(0);
-  const [profileFeedbackMessage, setProfileFeedbackMessage] = useState('');
+  const [profileFeedbackMessage, setProfileFeedbackMessage] = useState<Message | null>(null);
 
   const defaultRecentBoards: FallbackBoard[] = [
     {
@@ -233,11 +234,10 @@ function Profile(): React.JSX.Element {
   function handleToggleStar(board: BoardGalleryItem): void {
     const nextStarred = toggleFavoriteBoard(board.hash, board.title, user.name);
     setFavoriteRefreshToken((value) => value + 1);
-    setProfileFeedbackMessage(
-      t(nextStarred ? 'messages.patternFavorited' : 'messages.patternUnfavorited', {
-        name: board.title,
-      }),
-    );
+    setProfileFeedbackMessage({
+      key: nextStarred ? 'messages.patternFavorited' : 'messages.patternUnfavorited',
+      values: { name: board.title },
+    });
   }
 
   function handleOpenBoard(hash: string, boardId: string | undefined, title: string): void {
@@ -313,7 +313,7 @@ function Profile(): React.JSX.Element {
 
         <div className="profile-main-column">
           {profileFeedbackMessage ? (
-            <p className="profile-status-message">{profileFeedbackMessage}</p>
+            <p className="profile-status-message">{messageText(t, profileFeedbackMessage)}</p>
           ) : null}
           <div className="profile-view-toggle-row">
             <span className="profile-view-toggle-label">{t('explore.viewModeLabel')}</span>

@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   rotateStampRotationClockwise,
   rotateStampRotationCounterClockwise,
@@ -50,7 +49,6 @@ export function usePlaygroundShortcuts(input: {
   } = input.stamp;
   const { enterPlayMode, enterEditMode } = input.transitions;
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const handleKeyboardShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.repeat) return;
     if (isInteractiveKeyboardTarget(event.target)) return;
@@ -90,11 +88,10 @@ export function usePlaygroundShortcuts(input: {
         event.preventDefault();
         rotateStampPattern();
         setRotateStampKeyPressToken((previous) => previous + 1);
-        notify(
-          t('messages.stampRotationUpdated', {
-            degrees: rotateStampRotationClockwise(stampRotation),
-          }),
-        );
+        notify({
+          key: 'messages.stampRotationUpdated',
+          values: { degrees: rotateStampRotationClockwise(stampRotation) },
+        });
         return;
       }
 
@@ -102,11 +99,10 @@ export function usePlaygroundShortcuts(input: {
         event.preventDefault();
         rotateStampPatternCounterClockwise();
         setRotateStampKeyPressToken((previous) => previous + 1);
-        notify(
-          t('messages.stampRotationUpdated', {
-            degrees: rotateStampRotationCounterClockwise(stampRotation),
-          }),
-        );
+        notify({
+          key: 'messages.stampRotationUpdated',
+          values: { degrees: rotateStampRotationCounterClockwise(stampRotation) },
+        });
         return;
       }
 
@@ -114,11 +110,10 @@ export function usePlaygroundShortcuts(input: {
         event.preventDefault();
         rotateStampPattern();
         setRotateStampKeyPressToken((previous) => previous + 1);
-        notify(
-          t('messages.stampRotationUpdated', {
-            degrees: rotateStampRotationClockwise(stampRotation),
-          }),
-        );
+        notify({
+          key: 'messages.stampRotationUpdated',
+          values: { degrees: rotateStampRotationClockwise(stampRotation) },
+        });
         return;
       }
     }
@@ -127,7 +122,7 @@ export function usePlaygroundShortcuts(input: {
 
     event.preventDefault();
     if (isEditMode) {
-      notify(t('messages.enterPlayModeToRun'));
+      notify({ key: 'messages.enterPlayModeToRun' });
       return;
     }
 
@@ -135,7 +130,7 @@ export function usePlaygroundShortcuts(input: {
     if (nextSpeed === generationSpeed) return;
 
     updateGenerationSpeed(nextSpeed);
-    notify(t('messages.generationSpeedChanged', { level: nextSpeed }));
+    notify({ key: 'messages.generationSpeedChanged', values: { level: nextSpeed } });
   });
 
   useEffect(() => {

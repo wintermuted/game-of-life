@@ -8,7 +8,7 @@ import { CanvasArtworkStore, readCanvasSession } from './canvas/canvasStore';
 import { PixelDocument } from './domain';
 import PixelArtApp from './editor/PixelArtApp';
 import i18n from './i18n/config';
-import { failureText } from './i18n/errorText';
+import { Message, failureMessage } from './i18n/message';
 
 /** Replaces the page with a plain text message. */
 function renderMessage(message: string): void {
@@ -29,17 +29,17 @@ async function start(): Promise<void> {
   const store = new CanvasArtworkStore(session);
   let initialDocument: PixelDocument | undefined;
   let initialRevision: string | null = null;
-  let storeError: string | null = null;
+  let storeError: Message | null = null;
   if (session.documentId) {
     const loaded = await store.load(session.documentId);
     if (loaded.ok) {
       initialDocument = loaded.value.document;
       initialRevision = loaded.value.revision;
     } else {
-      storeError = i18n.t('messages.startupCanvas', {
-        id: session.documentId,
-        detail: failureText(i18n.t, loaded),
-      });
+      storeError = {
+        key: 'messages.startupCanvas',
+        values: { id: session.documentId, detail: failureMessage(loaded) },
+      };
     }
   }
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

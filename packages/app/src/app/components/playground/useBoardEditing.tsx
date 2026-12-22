@@ -5,7 +5,6 @@ import {
   getSelectionGrid,
   getContiguousLiveRegionByColor,
 } from '@game-of-life/util';
-import { useTranslation } from 'react-i18next';
 import { EditTool, CenterCoordinateRequest } from './playgroundTypes';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
@@ -82,7 +81,6 @@ export function useBoardEditing(input: {
   const { isGameRunning, resetBoardStateOverlayState, handleBoardExpansion } = input.playback;
   const { activeDrawColor } = input.presentation;
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const [undoBoardSnapshot, setUndoBoardSnapshot] = useState<LifeGrid | null>(null);
 
   const [selectedCellsGrid, setSelectedCellsGrid] = useState<LifeGrid | null>(null);
@@ -167,7 +165,7 @@ export function useBoardEditing(input: {
     setUndoBoardSnapshot(null);
     clearSelectionGrid();
     resetBoardStateOverlayState();
-    notify(t('messages.boardUndoApplied'));
+    notify({ key: 'messages.boardUndoApplied' });
   }
 
   function handleCellPaint(coordinate: string, nextCellColor: string | null): void {
@@ -222,9 +220,9 @@ export function useBoardEditing(input: {
 
     if (selectedCoordinates.length > 0) {
       clearSelectionGrid();
-      notify(t('messages.selectionColorFilled', { color: activeDrawColor }));
+      notify({ key: 'messages.selectionColorFilled', values: { color: activeDrawColor } });
     } else {
-      notify(t('messages.areaColorFilled', { color: activeDrawColor }));
+      notify({ key: 'messages.areaColorFilled', values: { color: activeDrawColor } });
     }
   }
 

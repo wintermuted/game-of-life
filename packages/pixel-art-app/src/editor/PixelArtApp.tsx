@@ -11,6 +11,7 @@ import {
   useTheme,
 } from '@wintermuted/ui-react';
 import { PixelDocument, createPixelDocument } from '../domain';
+import { Message, messageText } from '../i18n/message';
 import { newDocumentId } from '../storage/files';
 import { ArtworkStore } from '../storage/store';
 import AssetCreditsPage from './AssetCreditsPage';
@@ -37,7 +38,7 @@ interface Props {
   /** The store that artwork, drafts and the library listing are saved to and loaded from. */
   store: ArtworkStore;
   /** An error from setting up the store, shown until the session reports its own error. */
-  storeError?: string | null;
+  storeError?: Message | null;
   /** The artwork to open first. Defaults to a new blank artwork named `Untitled`, or its translation. */
   initialDocument?: PixelDocument;
   /**
@@ -168,7 +169,7 @@ export default function PixelArtApp({
       <div className="pixel-messages" aria-live="polite">
         {error && (
           <Alert tone="danger" role="alert" data-testid="storage-error">
-            <span>{error}</span>{' '}
+            <span>{messageText(t, error)}</span>{' '}
             <span className="pixel-actions">
               {session.conflict ? (
                 <Button size="sm" variant="secondary" onClick={() => void session.saveAsCopy()}>
@@ -198,12 +199,12 @@ export default function PixelArtApp({
         )}
         {session.connectionError && (
           <Alert tone="warning" data-testid="connection-error">
-            {session.connectionError}
+            {messageText(t, session.connectionError)}
           </Alert>
         )}
         {session.draftError && (
           <Alert tone="warning" data-testid="draft-error">
-            {session.draftError}
+            {messageText(t, session.draftError)}
           </Alert>
         )}
       </div>
@@ -295,7 +296,7 @@ export default function PixelArtApp({
       </div>
       <Toast
         open={Boolean(notice) && !error}
-        message={notice ?? ''}
+        message={notice ? messageText(t, notice) : ''}
         onDismiss={dismissNotice}
         dismissLabel={t('app.dismissNotice')}
       />

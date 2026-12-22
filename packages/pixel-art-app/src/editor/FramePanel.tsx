@@ -76,19 +76,19 @@ export default function FramePanel({ editor, playback }: Props): React.JSX.Eleme
   const animated = count > 1;
   const delayMs = document.frames[frameIndex].delayMs;
   const [delay, setDelay] = useState(String(delayMs));
-  const [delayError, setDelayError] = useState<string | undefined>();
+  const [delayInvalid, setDelayInvalid] = useState(false);
 
   useEffect(() => {
     setDelay(String(delayMs));
-    setDelayError(undefined);
+    setDelayInvalid(false);
   }, [frameIndex, delayMs]);
 
   const commitDelay = () => {
     const value = Number(delay);
     if (delay.trim() !== '' && isFrameDelay(value)) {
       editor.setFrameDelay(value);
-      setDelayError(undefined);
-    } else setDelayError(t('frames.delayInvalid', { max: MAX_FRAME_DELAY_MS }));
+      setDelayInvalid(false);
+    } else setDelayInvalid(true);
   };
 
   // Frame edits stop playback so the canvas shows the frame being changed.
@@ -194,7 +194,13 @@ export default function FramePanel({ editor, playback }: Props): React.JSX.Eleme
                 {t('frames.onion')}
               </Button>
             </Tooltip>
-            <FieldGroup label={t('common.frameDelay')} htmlFor="frame-delay" error={delayError}>
+            <FieldGroup
+              label={t('common.frameDelay')}
+              htmlFor="frame-delay"
+              error={
+                delayInvalid ? t('frames.delayInvalid', { max: MAX_FRAME_DELAY_MS }) : undefined
+              }
+            >
               <Input
                 id="frame-delay"
                 className="pixel-delay-input"

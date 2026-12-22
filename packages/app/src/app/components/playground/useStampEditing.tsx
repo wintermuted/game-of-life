@@ -112,17 +112,17 @@ export function useStampEditing(input: {
 
   function handleContextCoordinateRequest(coordinate: string): void {
     if (!isEditMode) {
-      notify(t('messages.enterEditModeToInsertPattern'));
+      notify({ key: 'messages.enterEditModeToInsertPattern' });
       return;
     }
 
     if (isGameRunning) {
-      notify(t('messages.pauseToInsertPattern'));
+      notify({ key: 'messages.pauseToInsertPattern' });
       return;
     }
 
     if (isSystemPattern) {
-      notify(t('playground.systemReadonlyHint'));
+      notify({ key: 'playground.systemReadonlyHint' });
       return;
     }
 
@@ -132,7 +132,7 @@ export function useStampEditing(input: {
   function handlePatternInputLoad(grid: LifeGrid, rulesetId?: string): void {
     if (isEditMode && activeEditTool === 'stamp') {
       setStampPattern(grid);
-      notify(t('messages.stampPatternSelected'));
+      notify({ key: 'messages.stampPatternSelected' });
       return;
     }
 
@@ -141,7 +141,7 @@ export function useStampEditing(input: {
 
   function handleStampPatternSelect(grid: LifeGrid): void {
     setStampPattern(grid);
-    notify(t('messages.stampPatternSelected'));
+    notify({ key: 'messages.stampPatternSelected' });
   }
 
   function closeInsertPatternModal(): void {
@@ -162,13 +162,13 @@ export function useStampEditing(input: {
     resetBoardStateOverlayState();
     replacePattern(nextGrid);
     updateURLWithGrid(nextGrid);
-    notify(t('messages.systemPatternInserted'));
+    notify({ key: 'messages.systemPatternInserted' });
     closeInsertPatternModal();
   }
 
   function handleStampPatternAtCoordinate(coordinate: string): void {
     if (!rotatedStampPattern) {
-      notify(t('messages.selectStampPatternFirst'));
+      notify({ key: 'messages.selectStampPatternFirst' });
       return;
     }
 
@@ -181,7 +181,7 @@ export function useStampEditing(input: {
     clearSelectionGrid();
     replacePattern(nextGrid);
     updateURLWithGrid(nextGrid);
-    notify(t('messages.stampPatternApplied'));
+    notify({ key: 'messages.stampPatternApplied' });
   }
 
   function rotateStampPattern(): void {

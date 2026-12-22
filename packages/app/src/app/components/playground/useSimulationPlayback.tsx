@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LifeGrid } from '@game-of-life/core';
 import { getGenerationSpeed, updateURLWithGrid } from '@game-of-life/util';
-import { useTranslation } from 'react-i18next';
 import { analyzeGenerationInteractions } from './generationInteractions';
 import { updateCatalogPatternInURL } from './playgroundRoute';
 import { clampGenerationSpeed } from './playgroundKeyboard';
@@ -78,7 +77,6 @@ export function useSimulationPlayback(input: {
   } = input.board;
   const { currentPatternMetadata, isSystemPattern } = input.metadata;
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const intervalRef = useRef<number | undefined>(undefined);
   const STABILITY_GENERATION_THRESHOLD = 20;
   useEffect(() => () => window.clearInterval(intervalRef.current), []);
@@ -191,25 +189,25 @@ export function useSimulationPlayback(input: {
     if (!isGameRunning) {
       runGameInterval();
       setIsGameRunning(true);
-      notify(t('messages.simulationStarted'));
+      notify({ key: 'messages.simulationStarted' });
     }
   }
 
   function toggleGame(): void {
     if (isEditMode) {
-      notify(t('messages.enterPlayModeToRun'));
+      notify({ key: 'messages.enterPlayModeToRun' });
       return;
     }
 
     if (isGameRunning) {
       console.info('Pausing game.');
       stopGame(true);
-      notify(t('messages.simulationPaused'));
+      notify({ key: 'messages.simulationPaused' });
     } else {
       console.info('Starting game.');
       runGameInterval();
       setIsGameRunning(true);
-      notify(t('messages.simulationStarted'));
+      notify({ key: 'messages.simulationStarted' });
     }
   }
 

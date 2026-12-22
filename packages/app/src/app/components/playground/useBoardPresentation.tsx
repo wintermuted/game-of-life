@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_PALETTE_ID, getPaletteById, type ColorPalette } from '@game-of-life/ui';
 import { getPopoverAnchor } from '@game-of-life/ui-controls';
-import { useTranslation } from 'react-i18next';
 import type { Dispatch, SetStateAction } from 'react';
 import type * as React from 'react';
 import type { BoardNotifications } from './useBoardNotifications';
@@ -61,7 +60,6 @@ export function useBoardPresentation(input: {
   notifications: Pick<BoardNotifications, 'notify'>;
 }): BoardPresentation {
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const [activeSidebarTab, setActiveSidebarTab] = useState<'patterns' | 'diagnostics'>(
     'diagnostics',
   );
@@ -103,7 +101,7 @@ export function useBoardPresentation(input: {
   }
 
   function handleCustomColorCommitted(color: string): void {
-    notify(t('messages.customColorUpdated', { color }));
+    notify({ key: 'messages.customColorUpdated', values: { color } });
   }
 
   function showSettingsPopover(event: React.MouseEvent<HTMLSpanElement>, text: string): void {
@@ -160,11 +158,11 @@ export function useBoardPresentation(input: {
     navigator.clipboard
       .writeText(url)
       .then(() => {
-        notify(t('messages.urlCopied'));
+        notify({ key: 'messages.urlCopied' });
       })
       .catch((err) => {
         console.error('Failed to copy URL:', err);
-        notify(t('messages.urlCopyFailed'));
+        notify({ key: 'messages.urlCopyFailed' });
       });
   }
 

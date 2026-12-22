@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import {
   DEFAULT_GIF_DELAY_MS,
   MAX_GIF_FRAMES,
@@ -10,7 +9,7 @@ import {
   gifFileName,
   sequenceGifFrames,
 } from '../domain';
-import { errorText, failureText } from '../i18n/errorText';
+import { Message, MessageError, causeMessage, failureMessage } from '../i18n/message';
 import { downloadBlob } from '../storage/files';
 import { LibraryEntry } from '../storage/localLibrary';
 import { ArtworkStore } from '../storage/store';
@@ -48,7 +47,7 @@ export interface GifSequence {
   /** An object URL of the GIF preview, or `null` when there are no frames or it failed. */
   previewUrl: string | null;
   /** Why the preview or export failed, or `null` if it worked. */
-  error: string | null;
+  error: Message | null;
   /** Whether an export is in progress. */
   busy: boolean;
   /** Builds the GIF and downloads it; failures are reported in {@link GifSequence.error}. */
@@ -65,14 +64,9 @@ export const DEFAULT_GIF_SETTINGS: Omit<GifSettings, 'name'> = {
 /**
  * Loads the documents for a sequence of saved artwork, loading each artwork once.
  *
- * @param t - The translate function for the active language.
- * @throws `Error` if an artwork can't be loaded; its message is in the user's language.
+ * @throws `MessageError` if an artwork can't be loaded; its reason says which and why.
  */
-async function loadFrames(
-  t: TFunction,
-  store: ArtworkStore,
-  frames: LibraryEntry[],
-): Promise<PixelDocument[]> {
+async function loadFrames(store: ArtworkStore, frames: LibraryEntry[]): Promise<PixelDocument[]> {
   const cache = new Map<string, PixelDocument>();
   const documents: PixelDocument[] = [];
   for (const frame of frames) {
@@ -80,9 +74,10 @@ async function loadFrames(
     if (!document) {
       const result = await store.load(frame.id);
       if (!result.ok) {
-        throw new Error(
-          t('messages.loadFrameFailed', { name: frame.name, detail: failureText(t, result) }),
-        );
+        throw new MessageError({
+          key: 'messages.loadFrameFailed',
+          values: { name: frame.name, detail: failureMessage(result) },
+        });
       }
       document = result.value.document;
       cache.set(frame.id, document);
@@ -95,17 +90,15 @@ async function loadFrames(
 /**
  * Loads saved artwork from a store and encodes it as a GIF, one artwork per frame.
  *
- * @param t - The translate function for the active language.
  * @returns The GIF file's bytes.
- * @throws `Error` if an artwork can't be loaded.
+ * @throws `MessageError` if an artwork can't be loaded.
  */
 export async function buildGif(
-  t: TFunction,
   store: ArtworkStore,
   frames: LibraryEntry[],
   settings: GifSettings,
 ): Promise<Uint8Array> {
-  const documents = await loadFrames(t, store, frames);
+  const documents = await loadFrames(store, frames);
   return encodeGif(sequenceGifFrames(documents, settings.delayMs), {
     scale: settings.scale,
     plays: settings.plays,
@@ -132,7 +125,7 @@ export default function useGifSequence(store: ArtworkStore, entries: LibraryEntr
     ...DEFAULT_GIF_SETTINGS,
   }));
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Frames whose artwork was deleted drop out; renamed or resized artwork refreshes.
@@ -160,7 +153,7 @@ export default function useGifSequence(store: ArtworkStore, entries: LibraryEntr
     }
     let cancelled = false;
     let url: string | null = null;
-    buildGif(t, store, frames, settings).then(
+    buildGif(store, frames, settings).then(
       (bytes) => {
         if (cancelled) return;
         url = URL.createObjectURL(gifBlob(bytes));
@@ -170,27 +163,27 @@ export default function useGifSequence(store: ArtworkStore, entries: LibraryEntr
       (cause: unknown) => {
         if (cancelled) return;
         setPreviewUrl(null);
-        setError(errorText(t, cause));
+        setError(causeMessage(cause));
       },
     );
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [t, store, frames, settings]);
+  }, [store, frames, settings]);
 
   const exportGif = useCallback(async () => {
     setBusy(true);
     try {
-      const bytes = await buildGif(t, store, frames, settings);
+      const bytes = await buildGif(store, frames, settings);
       downloadBlob(gifBlob(bytes), gifFileName(settings.name, settings.scale));
       setError(null);
     } catch (cause) {
-      setError(t('messages.exportGifFailed', { detail: errorText(t, cause) }));
+      setError({ key: 'messages.exportGifFailed', values: { detail: causeMessage(cause) } });
     } finally {
       setBusy(false);
     }
-  }, [t, store, frames, settings]);
+  }, [store, frames, settings]);
 
   const add = useCallback(
     (entry: LibraryEntry) => {
