@@ -162,7 +162,8 @@ Checks that run in CI:
   through corpo's `expectPseudoLocalized`. It fails on visible text, titles and
   `aria-label`, `title`, `alt` and `placeholder` values that are still ASCII
   English, on a wrong `<html lang>` or `dir`, and on sideways scrolling. Run
-  `npx playwright install chromium` once first. The CI job is `pseudo-locales`.
+  `npx playwright install chromium` once first. The CI job is `pseudo-locales`,
+  which runs in the same Playwright image as the accessibility job.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The Pixel Art

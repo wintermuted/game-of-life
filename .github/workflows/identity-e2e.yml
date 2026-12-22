@@ -23,8 +23,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Install Chromium and browser dependencies
-        run: npx --no-install playwright install --with-deps chromium
+      # The job starts the provider and BFFs with Docker, so only Chromium runs in the
+      # lockfile's Playwright image, which already has its system libraries. Nothing goes
+      # through apt, which has stalled until the job limit. The scripts connect to it through
+      # PLAYWRIGHT_WS_ENDPOINT, and host networking lets it reach the services on localhost.
+      - name: Confirm the image has the lockfile's Chromium
+        run: docker run --rm --user pwuser --volume "$GITHUB_WORKSPACE:/work:ro" --workdir /work mcr.microsoft.com/playwright:v1.60.0-noble node .github/scripts/playwright-image.cjs
+      - name: Serve Chromium from the image
+        run: |
+          # The server exits when its stdin closes, so keep it open with --interactive.
+          docker run --detach --interactive --rm --name playwright --init --ipc=host --network host --user pwuser \
+            --volume "$GITHUB_WORKSPACE:/work:ro" --workdir /work mcr.microsoft.com/playwright:v1.60.0-noble \
+            node node_modules/playwright-core/cli.js run-server --host 127.0.0.1 --port 3333
+          timeout 60 sh -c 'until docker logs playwright 2>&1 | grep -q "Listening on"; do sleep 1; done' || { docker logs playwright; exit 1; }
+          echo "PLAYWRIGHT_WS_ENDPOINT=ws://127.0.0.1:3333/" >> "$GITHUB_ENV"
       - name: Verify browser quota suspension
         run: node --test packages/server/scripts/verify-boards.spec.mjs
       - name: Match non-root container users to owned runner mounts

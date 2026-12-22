@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 import { verifyUi } from './verify-ui.mjs';
 import { identityHarness } from './identity-harness.mjs';
 
@@ -66,7 +66,7 @@ async function protectedAccess(page, app, expected) {
   assert.equal(result.cache, 'no-store');
   return result.body;
 }
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium();
 const device = await browser.newContext();
 const other = await browser.newContext();
 const page = await device.newPage();

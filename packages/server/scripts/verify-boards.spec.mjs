@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { createServer as createHttpServer } from 'node:http';
 import { once } from 'node:events';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 import { createServer } from 'vite';
 import {
   authorityDiagnostics,
@@ -32,7 +32,7 @@ test('device pacing uses genuine activity clicks and waits for successful POST a
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium();
   try {
     const address = server.address();
     assert.ok(address && typeof address !== 'string');
@@ -51,7 +51,7 @@ test('device pacing uses genuine activity clicks and waits for successful POST a
 });
 
 test('quota windows stop real browser polling and resume every editor without changing clocks', async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromium();
   try {
     const pages = [];
     for (let index = 0; index < 3; index++) {
@@ -164,7 +164,7 @@ test('in-flight commits and retry-paced recovery preserve the editor and later i
   let browser;
   try {
     await server.listen();
-    browser = await chromium.launch({ headless: true });
+    browser = await launchChromium();
     const context = await browser.newContext();
     await installAuthorityPacing(context);
     const page = await context.newPage();

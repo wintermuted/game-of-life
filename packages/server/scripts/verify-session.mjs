@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { launchChromium } from './chromium.mjs';
 import { createServer } from 'vite';
 import { identityHarness } from './identity-harness.mjs';
 import { verifyLifecycle } from './verify-lifecycle.mjs';
@@ -14,7 +14,7 @@ const pass = (message) => {
   results.push(message);
   console.log(`PASS: ${message}`);
 };
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium();
 const first = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await first.newPage();
