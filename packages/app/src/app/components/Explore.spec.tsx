@@ -6,8 +6,11 @@ import {
   getForkOrigins,
   getSavedBoards,
   getRecentBoards,
+  getSavedTemplateNames,
   setSavedBoards,
+  setSavedTemplateNames,
   setStoredProfileUser,
+  trackRecentBoard,
 } from '@game-of-life/api';
 import { seededUserPatterns } from '../data/socialPatternCatalog';
 import { getPatternHash } from './explore/exploreCatalog';
@@ -151,6 +154,30 @@ describe('Explore route and results characterization', () => {
       ),
     ).toBe(true);
     expect(screen.getByRole('table')).toBeTruthy();
+  });
+
+  test('forking keeps the parent pattern name and recent entry, and names only the fork board', () => {
+    const parentHash = getPatternHash(seededUserPatterns[0].grid);
+    setSavedTemplateNames({ [parentHash]: 'My Signal' });
+    trackRecentBoard(parentHash, 'My Signal');
+    const { container } = mount('?q=Signal');
+    const card = container.querySelector('.explore-pattern-card');
+    if (!card) throw new Error('Missing card');
+    fireEvent.click(
+      within(card as HTMLElement).getByRole('button', { name: /explore.forkPattern/ }),
+    );
+    const fork = getForkOrigins().find((entry) => entry.parentHash === parentHash);
+    if (!fork) throw new Error('Missing fork');
+    expect(getSavedTemplateNames()).toStrictEqual({
+      [parentHash]: 'My Signal',
+      [fork.hash]: 'Signal Weave (explore.forkSuffix)',
+    });
+    expect(
+      getRecentBoards().map(({ hash, boardId, title }) => ({ hash, boardId, title })),
+    ).toStrictEqual([
+      { hash: parentHash, boardId: fork.hash, title: 'Signal Weave (explore.forkSuffix)' },
+      { hash: parentHash, boardId: parentHash, title: 'My Signal' },
+    ]);
   });
 
   test('table sorting uses translated headers, ascending field clicks and descending direction clicks', () => {
