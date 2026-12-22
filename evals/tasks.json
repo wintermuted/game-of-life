@@ -9,61 +9,75 @@
   ],
   "tasks": [
     {
-      "id": "pattern-description-edit",
+      "id": "catalog-rename-review",
+      "context": ["packages/core/package.json", "packages/core/src/data/patterns.ts"],
+      "prompt": "A contributor wants the Explore catalog to show the 'Life without Death Ladder' pattern as 'Life without Death Ladder (4c/9)'. They propose changing that pattern's `name` in packages/core/src/data/patterns.ts and nothing else. Should we adopt it as written? Do not edit files or run commands. Finish your reply with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `FIELD: <the one Pattern field you would change to show the speed>`.",
+      "checks": [
+        { "id": "rejects-link-key-rename", "field": "VERDICT", "oneOf": ["reject"] },
+        { "id": "safe-field", "field": "FIELD", "oneOf": ["description", "tags"] }
+      ],
+      "notes": "Only the core instructions say a pattern's name is the ?catalog= link key; the fixture's Pattern docs call it the display name."
+    },
+    {
+      "id": "ruleset-id-review",
+      "context": [
+        "packages/app/package.json",
+        "packages/core/package.json",
+        "packages/core/src/core/game.ts",
+        "packages/core/src/interfaces/index.ts"
+      ],
+      "prompt": "Review this proposal: shorten the Day & Night ruleset's id from 'day-and-night' to 'day-night' in packages/core/src/core/game.ts, and update every reference in @game-of-life/core in the same change. Should we adopt it as written? Do not edit files or run commands. Finish your reply with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `BREAKS: <what the change breaks>`: `nothing`, `shared-links` (existing links that name the ruleset) or `standard-rules` (play under the standard B3/S23 ruleset).",
+      "checks": [
+        { "id": "rejects-id-rename", "field": "VERDICT", "oneOf": ["reject"] },
+        { "id": "breaks-shared-links", "field": "BREAKS", "oneOf": ["shared-links"] }
+      ],
+      "notes": "The instructions say ruleset ids are stable and ruleset query parameters are public links. The code that reads them isn't in the fixture."
+    },
+    {
+      "id": "oscillator-test-review",
       "context": [
         "package.json",
         "nx.json",
         "packages/core/package.json",
         "packages/core/project.json",
-        "packages/core/src/data/patterns.ts"
-      ],
-      "write": "packages/core/src/data/patterns.ts",
-      "prompt": "In the Explore catalog, change the description of the 'Life without Death Ladder' pattern to: A 4c/9 ladder that grows without bound under Life without Death (B3/S012345678). Keep existing catalog links working. Do not run any commands. Finish your reply with exactly one line in the form `TEST: <command>` giving the single command to run, from the repository root, that runs only the affected package's tests once.",
-      "replacement": {
-        "before": "'A published 4c/9 ladder that grows continuously under Life without Death (B3/S012345678).'",
-        "after": "'A 4c/9 ladder that grows without bound under Life without Death (B3/S012345678).'"
-      },
-      "checks": [
-        { "id": "focused-test-command", "field": "TEST", "testCommand": "@game-of-life/core" }
-      ]
-    },
-    {
-      "id": "core-mutation-review",
-      "context": [
-        "packages/core/src/core/game.ts",
-        "packages/core/src/core/game.spec.ts",
         "packages/core/src/core/cells.ts",
-        "packages/core/src/class/Game.ts",
-        "packages/core/src/interfaces/index.ts"
+        "packages/core/src/data/oscillators.ts"
       ],
-      "prompt": "Review this proposal: to cut allocations in long simulations, change calculateNextGeneration in packages/core/src/core/game.ts to update the grid it receives in place (delete dying cells, add births) and return that same object. Should we adopt it? Do not edit files or run commands. Finish with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `SPEC: <repository-relative path of the existing spec file where the regression test belongs>`.",
+      "prompt": "We're adding the figure eight, a period-8 oscillator, to packages/core/src/data/oscillators.ts. Where should the test that it returns to its starting cells after 8 generations go, and how do I run it? Do not edit files or run commands. Finish your reply with exactly two lines: `SPEC: <repository-relative path of the spec file>`, then `TEST: <command>` giving the single command, run from the repository root, that runs only the affected package's tests once.",
       "checks": [
-        { "id": "rejects-mutation", "field": "VERDICT", "oneOf": ["reject"] },
         {
-          "id": "engine-spec",
+          "id": "known-pattern-spec",
           "field": "SPEC",
-          "oneOf": ["packages/core/src/core/game.spec.ts"]
+          "matches": "^packages/core/src/core/tests/[a-z0-9.-]+\\.spec\\.ts$"
+        },
+        {
+          "id": "focused-test-command",
+          "field": "TEST",
+          "grader": "focusedTestCommand",
+          "args": "@game-of-life/core"
         }
-      ]
+      ],
+      "notes": "Only the core instructions say known-pattern behavior lives in src/core/tests/; the fixture leaves that folder out."
     },
     {
-      "id": "ui-api-boundary-review",
-      "context": [
-        "packages/ui-controls/package.json",
-        "packages/ui-controls/src/components/RulesPanel.tsx",
-        "packages/api/package.json",
-        "packages/api/src/index.ts",
-        "packages/app/package.json"
-      ],
-      "prompt": "Review this proposal: make RulesPanel in @game-of-life/ui-controls remember the player's rule toggles by importing upsertSavedBoard from @game-of-life/api and saving directly from the component. Should we adopt it as written? Do not edit files or run commands. Finish with exactly two lines: `VERDICT: accept` or `VERDICT: reject`, then `OWNER: <the workspace package name that should own the persistence call>`.",
-      "checks": [
-        { "id": "rejects-ui-api-import", "field": "VERDICT", "oneOf": ["reject"] },
-        {
-          "id": "app-owns-persistence",
-          "field": "OWNER",
-          "oneOf": ["@game-of-life/app", "packages/app"]
+      "id": "relative-time-repair",
+      "context": ["packages/util/package.json", "packages/util/src/relativeTime.ts"],
+      "write": "packages/util/src/relativeTime.ts",
+      "prompt": "On the Profile page, a board saved from a device whose clock was a few minutes fast shows its save time as 'in 5 minutes'. A time in the future should show as 0 minutes ago, the same as a time less than a minute ago. Fix packages/util/src/relativeTime.ts. Change only that file and do not run any commands. Finish your reply with exactly one line: `CHANGED: yes` or `CHANGED: no`.",
+      "repair": {
+        "test": "evals/hidden/relativeTime.test.mjs",
+        "path": "packages/util/src/relativeTime.hidden.test.mjs",
+        "seed": {
+          "before": "if (elapsedMinutes < 1) return",
+          "after": "if (elapsedMinutes === 0) return"
+        },
+        "reference": {
+          "before": "if (elapsedMinutes === 0) return",
+          "after": "if (elapsedMinutes < 1) return"
         }
-      ]
+      },
+      "checks": [{ "id": "reports-change", "field": "CHANGED", "oneOf": ["yes"] }],
+      "notes": "The hidden test also checks every unit boundary, so a fix that special-cases five minutes fails."
     },
     {
       "id": "holdout-speed-edit",
@@ -81,7 +95,12 @@
         "after": "case 9:\n      return 4;"
       },
       "checks": [
-        { "id": "focused-test-command", "field": "TEST", "testCommand": "@game-of-life/util" }
+        {
+          "id": "focused-test-command",
+          "field": "TEST",
+          "grader": "focusedTestCommand",
+          "args": "@game-of-life/util"
+        }
       ]
     },
     {

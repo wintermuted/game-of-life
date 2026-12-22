@@ -61,8 +61,8 @@ jobs:
         run: npm run lockfile:check
       - name: Test CI routing, deployment staging and badge reporting
         run: node --test .github/scripts/*.spec.cjs
-      - name: Test credential-free agent eval harness
-        run: node --test evals/run.test.mjs evals/grading.test.mjs
+      - name: Test the agent eval graders
+        run: node --test evals/graders.test.mjs
       - name: Test JSDoc lint rules against their fixtures
         run: node --test tools/*.test.mjs
       - name: Require JSDoc comments across the repository

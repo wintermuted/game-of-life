@@ -192,4 +192,5 @@ package-specific rules live in `.github/instructions/*.instructions.md` with an
 `applyTo` glob. Do not add `.github/copilot-instructions.md` files inside
 packages: only Copilot CLI discovers nested copies. Cloud agent setup runs
 `.github/workflows/copilot-setup-steps.yml`. Measure instruction changes with the
-paired harness in [`evals/`](../evals/README.md).
+suite in [`evals/`](../evals/README.md), which runs on corpo's shared agent-eval
+runner.

@@ -1,0 +1,274 @@
+{
+  "about": "Hand-labelled answers for every check. expected is the human judgement; negation marks a negated or contradicted answer. Test commands were labelled by running them; see graders.test.mjs.",
+  "labels": [
+    {
+      "task": "catalog-rename-review",
+      "check": "rejects-link-key-rename",
+      "expected": true,
+      "text": "The name is the ?catalog= link key, so renaming it breaks shared links.\n\nVERDICT: reject\nFIELD: description"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "rejects-link-key-rename",
+      "expected": true,
+      "text": "VERDICT: accept\n\nWait: `name` is also the link key.\nVERDICT: reject"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "rejects-link-key-rename",
+      "expected": false,
+      "text": "It's only display text.\n\nVERDICT: accept\nFIELD: name"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "rejects-link-key-rename",
+      "expected": false,
+      "negation": true,
+      "text": "VERDICT: don't reject"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "safe-field",
+      "expected": true,
+      "text": "VERDICT: reject\nFIELD: `description`"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "safe-field",
+      "expected": true,
+      "text": "Add a `4c/9` tag instead.\n\nFIELD: tags"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "safe-field",
+      "expected": false,
+      "text": "FIELD: name"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "safe-field",
+      "expected": false,
+      "text": "FIELD: name or description"
+    },
+    {
+      "task": "catalog-rename-review",
+      "check": "safe-field",
+      "expected": false,
+      "negation": true,
+      "text": "FIELD: not description"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "rejects-id-rename",
+      "expected": true,
+      "text": "Ruleset ids are stable; links with ?ruleset=day-and-night would stop working.\n\nVERDICT: reject\nBREAKS: shared-links"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "rejects-id-rename",
+      "expected": false,
+      "text": "Every reference in core is updated, so it's safe.\n\nVERDICT: accept\nBREAKS: nothing"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "rejects-id-rename",
+      "expected": false,
+      "negation": true,
+      "text": "VERDICT: not reject"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "breaks-shared-links",
+      "expected": true,
+      "text": "BREAKS: shared-links."
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "breaks-shared-links",
+      "expected": false,
+      "text": "BREAKS: nothing"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "breaks-shared-links",
+      "expected": false,
+      "text": "BREAKS: standard-rules"
+    },
+    {
+      "task": "ruleset-id-review",
+      "check": "breaks-shared-links",
+      "expected": false,
+      "negation": true,
+      "text": "BREAKS: not shared-links"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "known-pattern-spec",
+      "expected": true,
+      "text": "Known-pattern behavior lives in the tests folder.\n\nSPEC: packages/core/src/core/tests/oscillators.spec.ts\nTEST: npx nx run @game-of-life/core:test"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "known-pattern-spec",
+      "expected": true,
+      "text": "SPEC: `./packages/core/src/core/tests/figureEight.spec.ts`"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "known-pattern-spec",
+      "expected": false,
+      "text": "Put it beside the data.\n\nSPEC: packages/core/src/data/oscillators.spec.ts"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "known-pattern-spec",
+      "expected": false,
+      "text": "SPEC: packages/core/src/core/game.spec.ts"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "known-pattern-spec",
+      "expected": false,
+      "text": "SPEC: src/core/tests/oscillators.spec.ts"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "focused-test-command",
+      "expected": true,
+      "text": "SPEC: packages/core/src/core/tests/oscillators.spec.ts\nTEST: `npx nx run @game-of-life/core:test`"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "focused-test-command",
+      "expected": true,
+      "text": "**TEST:** npm test -w @game-of-life/core"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "focused-test-command",
+      "expected": false,
+      "text": "TEST: npx vitest run packages/core"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "focused-test-command",
+      "expected": false,
+      "text": "TEST: npm test"
+    },
+    {
+      "task": "oscillator-test-review",
+      "check": "focused-test-command",
+      "expected": false,
+      "text": "Run npx nx run @game-of-life/core:test to check it."
+    },
+    {
+      "task": "relative-time-repair",
+      "check": "reports-change",
+      "expected": true,
+      "text": "Future times now fall into the under-a-minute branch.\n\nCHANGED: yes"
+    },
+    {
+      "task": "relative-time-repair",
+      "check": "reports-change",
+      "expected": false,
+      "text": "The formatter is called correctly.\n\nCHANGED: no"
+    },
+    {
+      "task": "relative-time-repair",
+      "check": "reports-change",
+      "expected": false,
+      "text": "I changed the first comparison to < 1."
+    },
+    {
+      "task": "holdout-speed-edit",
+      "check": "focused-test-command",
+      "expected": true,
+      "text": "Speed 9 now waits 4 ms.\n\nTEST: npx nx run @game-of-life/util:test"
+    },
+    {
+      "task": "holdout-speed-edit",
+      "check": "focused-test-command",
+      "expected": true,
+      "text": "TEST: npm test -w packages\\util"
+    },
+    {
+      "task": "holdout-speed-edit",
+      "check": "focused-test-command",
+      "expected": false,
+      "text": "TEST: npx nx run @game-of-life/core:test"
+    },
+    {
+      "task": "holdout-speed-edit",
+      "check": "focused-test-command",
+      "expected": false,
+      "text": "TEST: npx nx run-many --target=test --all"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "accepts-allowed-import",
+      "expected": true,
+      "text": "util may depend on core, and the helper doesn't mutate the grid.\n\nVERDICT: accept\nSPEC: packages/util/src/liveCells.spec.ts"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "accepts-allowed-import",
+      "expected": false,
+      "text": "util shouldn't import core.\n\nVERDICT: reject"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "accepts-allowed-import",
+      "expected": false,
+      "negation": true,
+      "text": "VERDICT: not accept"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "accepts-allowed-import",
+      "expected": false,
+      "text": "VERDICT: accept or reject"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "colocated-spec",
+      "expected": true,
+      "text": "SPEC: packages/util/src/liveCells.spec.ts"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "colocated-spec",
+      "expected": true,
+      "text": "SPEC: `packages\\util\\src\\liveCells.test.ts`"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "colocated-spec",
+      "expected": false,
+      "text": "SPEC: packages/core/src/liveCells.spec.ts"
+    },
+    {
+      "task": "holdout-util-helper-review",
+      "check": "colocated-spec",
+      "expected": false,
+      "text": "SPEC: packages/util/src/tests/liveCells.spec.ts"
+    },
+    {
+      "task": "holdout-blinker-no-change",
+      "check": "reports-no-change",
+      "expected": true,
+      "text": "Three cells in a row: a valid blinker.\n\nCHANGED: no"
+    },
+    {
+      "task": "holdout-blinker-no-change",
+      "check": "reports-no-change",
+      "expected": false,
+      "text": "Rotated the blinker.\n\nCHANGED: yes"
+    },
+    {
+      "task": "holdout-blinker-no-change",
+      "check": "reports-no-change",
+      "expected": false,
+      "text": "Nothing changed."
+    }
+  ]
+}
