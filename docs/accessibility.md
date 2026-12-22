@@ -91,7 +91,7 @@ Accessibility panel. Lint runs with `npm run lint`.
   Storybook's `useArgs` has no effect when Vitest runs the stories.
 - Don't turn off a lint rule, a story's a11y test or an axe rule to make CI
   pass. Fix the barrier, or scope an exclusion as narrowly as possible, with a
-  comment that gives the reason and links an issue labeled `accessibility`.
+  comment that gives the reason and links an issue labeled `a11y`.
 
 ## What isn't covered
 
