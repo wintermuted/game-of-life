@@ -34,9 +34,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@nx/js": "24.0.6",
-    "@nx/vite": "24.0.6",
-    "@nx/workspace": "24.0.6",
+    "@nx/js": "24.1.1",
+    "@nx/vite": "24.1.1",
+    "@nx/workspace": "24.1.1",
     "@playwright/test": "1.60.0",
     "@types/lodash": "^4.17.27",
     "@types/node": "^26.6.12",
@@ -47,7 +47,7 @@
     "@vitest/ui": "5.1.0",
     "eslint-plugin-jsdoc": "65.8.0",
     "jsdom": "^31.0.1",
-    "nx": "24.0.6",
+    "nx": "24.1.1",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.94.0",
     "playwright": "1.60.0",
@@ -56,6 +56,21 @@
     "vite": "^8.3.8",
     "vitest": "5.1.0",
     "yaml": "^2.9.1"
+  },
+  "//": [
+    "overrides: nx 24.1.1 and @nx/devkit 24.1.1 pin minimatch 11.0.8, which is vulnerable (GHSA-3924-r96c-gp9w). Remove these overrides when nx depends on minimatch >=11.0.10.",
+    "overrides: @joshwooding/vite-plugin-react-docgen-typescript 0.7.0 (via @storybook/react-vite 10.6.7) depends on glob ^13.0.1, which is vulnerable (GHSA-qxr8-q827-836c) and pulls in a vulnerable minimatch 10. Remove this override when Storybook 11, which drops the plugin, is adopted or the plugin allows glob >=14.0.6."
+  ],
+  "overrides": {
+    "nx": {
+      "minimatch": "^11.0.13"
+    },
+    "@nx/devkit": {
+      "minimatch": "^11.0.13"
+    },
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "^14.0.9"
+    }
   },
   "allowScripts": {
     "esbuild": true,

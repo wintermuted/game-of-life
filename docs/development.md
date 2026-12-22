@@ -17,6 +17,12 @@ the build doesn't need with `npm install-scripts deny <name>`. `fsevents` is den
 by hand because it only installs on macOS; keep that entry if
 `npm install-scripts prune` drops it.
 
+When a security fix is blocked because a parent package pins a vulnerable
+transitive dependency, upgrade the parent if a release allows the fix. Otherwise
+add an `overrides` entry scoped to that parent in the root `package.json`. JSON has
+no comments, so add a line to the `"//"` array that names the parent and the
+advisory and says when to remove the override.
+
 TypeScript is held at 6.0.3 because Nx 24 dependency discovery still requires the
 compiler API removed in TypeScript 7 (`readConfigFile`). All dependencies,
 including the published Wintermuted theme, install from npm; no sibling theme
