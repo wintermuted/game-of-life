@@ -180,7 +180,10 @@ describe('play board keyboard use', () => {
       await page.keyboard.press('Enter');
       await page.getByRole('searchbox', { name: 'Search patterns' }).focus();
       await page.keyboard.type('Glider');
-      await page.getByRole('menuitem', { name: /^Glider/ }).first().focus();
+      await page
+        .getByRole('menuitem', { name: /^Glider/ })
+        .first()
+        .focus();
       await page.keyboard.press('Enter');
       await board.focus();
       await page.keyboard.press('Enter');
