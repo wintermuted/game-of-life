@@ -49,6 +49,8 @@ interface Options {
   isDark: boolean;
   /** The cell under the pointer, or `null` when there is none. */
   hoveredCell: HoveredCell | null;
+  /** The keyboard cursor's cell, outlined while the board has keyboard focus, or `null`. */
+  cursorCell: HoveredCell | null;
   /** Whether edit mode is on. The hover and stamp previews need it. */
   isEditMode: boolean;
   /** The pointer tool. The stamp preview is only drawn for `stamp`. */
@@ -125,7 +127,8 @@ function drawCrossHatchCell(
  * Redraws the board canvas whenever any input changes.
  *
  * Draws the cells, selection, next-generation preview, hover and stamp
- * previews, the selection rectangle and the x and y axes, in that order.
+ * previews, the selection rectangle, the x and y axes and the keyboard
+ * cursor, in that order.
  */
 export default function useCanvasDrawing({
   canvasRef,
@@ -140,6 +143,7 @@ export default function useCanvasDrawing({
   palette,
   isDark,
   hoveredCell,
+  cursorCell,
   isEditMode,
   activeEditTool,
   stampPattern,
@@ -360,6 +364,17 @@ export default function useCanvasDrawing({
       ctx.lineTo(canvasWidth, axisBottomY);
       ctx.stroke();
     }
+
+    // Outline the keyboard cursor twice, so one ring contrasts with any cell color.
+    if (cursorCell) {
+      const cursorX = getCoordinate(cursorCell.canvasRowIndex, cellSize);
+      const cursorY = getCoordinate(cursorCell.canvasColumnIndex, cellSize);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isDark ? '#000000' : '#ffffff';
+      ctx.strokeRect(cursorX - 3, cursorY - 3, cellSize + 6, cellSize + 6);
+      ctx.strokeStyle = isDark ? '#ffd33d' : '#0550ae';
+      ctx.strokeRect(cursorX - 1, cursorY - 1, cellSize + 2, cellSize + 2);
+    }
   }, [
     canvasRef,
     grid,
@@ -373,6 +388,7 @@ export default function useCanvasDrawing({
     palette,
     isDark,
     hoveredCell,
+    cursorCell,
     isEditMode,
     activeEditTool,
     stampPattern,

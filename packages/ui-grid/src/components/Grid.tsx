@@ -349,6 +349,7 @@ function Grid({
           onStampPatternAtCoordinate={onStampPatternAtCoordinate}
           birthDeathPreviewGrid={birthDeathPreviewGrid}
           onPanByDrag={handlePanByDrag}
+          generation={game.getGenerations()}
           onViewportMetricsChange={handleViewportMetricsChange}
         />
         <GridMinimap
@@ -373,8 +374,8 @@ function Grid({
             <span>{selectedLiveCellsLabel}</span>
           </div>
         )}
-        <div className="grid-overlay-readout grid-overlay-readout-bottom-right" aria-live="polite">
-          <span className="grid-overlay-readout-coordinates">
+        <div className="grid-overlay-readout grid-overlay-readout-bottom-right">
+          <span className="grid-overlay-readout-coordinates" aria-live="polite">
             {t('controls.centerReadout', {
               x: formatNumber(viewportCenter.x),
               y: formatNumber(viewportCenter.y),

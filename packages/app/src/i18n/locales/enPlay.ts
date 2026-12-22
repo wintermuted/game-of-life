@@ -61,6 +61,13 @@ export default {
     withHotkey: '{{label}} ({{hotkey}})',
     centerReadout: 'Center: ({{x}}, {{y}})',
     cursorReadout: '{{label}}: {{value}}',
+    boardLabel: 'Game board',
+    boardSummary_one: 'Generation {{generation, number}}, {{count, number}} live cell.',
+    boardSummary_other: 'Generation {{generation, number}}, {{count, number}} live cells.',
+    cursorCellLive: 'Cursor at ({{x}}, {{y}}), live cell.',
+    cursorCellEmpty: 'Cursor at ({{x}}, {{y}}), empty cell.',
+    boardKeys:
+      'Arrow keys move the cursor; hold Shift to move 10 cells. In edit mode, Enter uses the selected tool on the cursor cell, and Shift+F10 opens the menu to insert a pattern there.',
     miniMapViewControls: 'Minimap view controls',
     miniMapZoomControls: 'Minimap zoom controls',
     copy: 'Copy',

@@ -192,6 +192,9 @@ const es: Translation<typeof en> = {
         toggleSimulation: 'Iniciar o pausar simulacion',
         increaseSpeed: 'Aumentar velocidad de generacion',
         decreaseSpeed: 'Reducir velocidad de generacion',
+        moveCursor: 'Mover el cursor del tablero enfocado; con Mayús, 10 celdas',
+        useTool: 'Usar la herramienta seleccionada en la celda del cursor',
+        insertPattern: 'Abrir el menú para insertar un patrón en el cursor',
       },
       controls: {
         panControls: 'Controles de desplazamiento',

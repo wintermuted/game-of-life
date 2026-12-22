@@ -180,6 +180,9 @@ export default {
         toggleSimulation: 'Start or pause simulation',
         increaseSpeed: 'Increase generation speed',
         decreaseSpeed: 'Decrease generation speed',
+        moveCursor: 'Move the cursor on the focused board; Shift moves 10 cells',
+        useTool: 'Use the selected tool on the cursor cell',
+        insertPattern: 'Open the menu to insert a pattern at the cursor',
       },
       controls: {
         panControls: 'Pan controls',

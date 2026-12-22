@@ -124,6 +124,24 @@ function App(): React.JSX.Element {
         controlLabel: t('footer.shortcuts.controls.decreaseSpeed'),
         contexts: ['play-run'],
       },
+      {
+        keyCombo: '← / ↑ / → / ↓',
+        description: t('footer.shortcuts.actions.moveCursor'),
+        controlLabel: t('controls.boardLabel'),
+        contexts: ['play-edit', 'play-run'],
+      },
+      {
+        keyCombo: 'Enter',
+        description: t('footer.shortcuts.actions.useTool'),
+        controlLabel: t('controls.boardLabel'),
+        contexts: ['play-edit'],
+      },
+      {
+        keyCombo: 'Shift+F10',
+        description: t('footer.shortcuts.actions.insertPattern'),
+        controlLabel: t('controls.boardLabel'),
+        contexts: ['play-edit'],
+      },
     ],
     [t],
   );

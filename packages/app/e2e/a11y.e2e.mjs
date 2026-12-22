@@ -147,6 +147,52 @@ describe('play board keyboard use', () => {
       tabTo(page, 'the footer theme toggle', ({ title }) => title === 'Toggle dark mode'),
     ));
 
+  test('paints, stamps and opens the insert dialog from the board cursor', () =>
+    withPage('play?pattern=e30%3D&mode=edit', 'light', async (page) => {
+      const board = page.getByRole('application', { name: 'Game board' });
+      const description = () =>
+        board.evaluate((element) =>
+          (element.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent ?? '')
+            .join(' '),
+        );
+      const liveCells = async () => Number(/(\d+) live cell/.exec(await description())?.[1]);
+      await tabTo(page, 'the board', ({ label }) => label === 'Game board');
+      await waitUntil(
+        description,
+        (text) => text.includes('Cursor at (0, 0), empty cell.'),
+        'Focusing the board shows the cursor',
+      );
+
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await waitUntil(
+        description,
+        (text) => text.includes('1 live cell.') && text.includes('Cursor at (1, 0), live cell.'),
+        'Enter paints the cell under the cursor',
+      );
+      await page
+        .locator('[role="status"]', { hasText: 'Cursor at (1, 0), live cell.' })
+        .waitFor({ state: 'attached' });
+
+      await page.locator('summary[aria-label="Stamp pattern"]').focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('searchbox', { name: 'Search patterns' }).focus();
+      await page.keyboard.type('Glider');
+      await page
+        .getByRole('menuitem', { name: /^Glider/ })
+        .first()
+        .focus();
+      await page.keyboard.press('Enter');
+      await board.focus();
+      await page.keyboard.press('Enter');
+      await waitUntil(liveCells, (count) => count > 1, 'Enter stamps the pattern at the cursor');
+
+      await page.keyboard.press('Shift+F10');
+      await page.getByRole('dialog', { name: 'Insert System Pattern' }).waitFor();
+    }));
+
   test('keeps board shortcuts from acting behind the keyboard shortcuts dialog', () =>
     withPage('play', 'light', async (page) => {
       const center = () => page.locator(CENTER_READOUT).textContent();

@@ -365,6 +365,11 @@
   cursor: default;
 }
 
+.CanvasGrid canvas:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: -2px;
+}
+
 .CanvasGrid canvas.canvas-grid-surface-editable {
   cursor: pointer;
 }
