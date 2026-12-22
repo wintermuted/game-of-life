@@ -265,6 +265,11 @@ Error codes include `conflict`, `invalid_artwork`, `invalid_id`, `not_found`,
 `panel_dirty`, `panel_stale`, `not_owner` and `unsupported_gif` (mismatched frame
 sizes, more than 256 frames or more than 255 colors).
 
+Canvas HTTP errors are `{ error: { code, message } }`. Errors the panel can show
+also carry a catalog `key` and its `values` (and, for `invalidDocument`, the
+`problems` as more keys and values), which the panel translates; it never shows
+the English `message`. A save warning has the same `key`, `values` and `message`.
+
 The canvas follows the host's light/dark mode (`data-color-mode`) for editor chrome
 only; artwork colors are document data and are never recolored.
 

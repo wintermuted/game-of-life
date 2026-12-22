@@ -1,21 +1,36 @@
 // Pure Pixel Art document model: no React, DOM, or storage dependencies so the
 // browser editor and the canvas server share one strict contract.
 
+import { PixelArtError } from '../i18n/PixelArtError';
+import {
+  MAX_ID_LENGTH,
+  MAX_PALETTE,
+  MIN_ID_LENGTH,
+  PixelDocumentError,
+  frameProblems,
+  isRecord,
+  isValidDocumentId,
+  nameProblems,
+  paletteDigits,
+  paletteProblems,
+  pixelProblems,
+} from './documentChecks';
 import {
   DEFAULT_FRAME_DELAY_MS,
   MAX_DIMENSION,
-  MAX_DOCUMENT_PIXELS,
-  MAX_FRAME_DELAY_MS,
-  MAX_FRAMES,
-  MAX_NAME_LENGTH,
   MAX_PLAYS,
   MIN_DIMENSION,
-  isFrameDelay,
   isValidDimension,
   normalizeName,
 } from './documentLimits';
 import { MAX_EDITABLE_SHEET_SIDE, SheetMetadata, readSheetMetadata } from './spritesheet';
 
+export {
+  PixelDocumentError,
+  isPixelColor,
+  isValidDocumentId,
+  paletteDigits,
+} from './documentChecks';
 export {
   DEFAULT_FRAME_DELAY_MS,
   MAX_DIMENSION,
@@ -40,12 +55,7 @@ export const LEGACY_PIXEL_DOCUMENT_VERSION = 1;
 export const DEFAULT_DIMENSION = 32;
 /** The longest document file accepted by {@link parsePixelDocument}, in characters. */
 export const MAX_DOCUMENT_JSON_LENGTH = 2_000_000;
-const MAX_PALETTE = 0xffff;
 
-const ID_PATTERN = /^[a-z0-9][a-z0-9-]{7,63}$/;
-const COLOR_PATTERN = /^#[0-9a-f]{6}$/;
-// oxlint-disable-next-line no-control-regex
-const CONTROL_PATTERN = /[\u0000-\u001f\u007f]/;
 const BASE_KEYS = ['format', 'version', 'id', 'name', 'width', 'height'];
 const LEGACY_KEYS = [...BASE_KEYS, 'pixels'];
 const DOCUMENT_KEYS = [...BASE_KEYS, 'plays', 'palette', 'frames', 'sheet'];
@@ -107,173 +117,38 @@ export interface NewDocumentOptions {
   height?: number;
 }
 
-/** The result of {@link validatePixelDocument}: the valid document, or every problem found. */
+/**
+ * The result of {@link validatePixelDocument}: the valid document, or every problem found, each
+ * a message the editor can translate.
+ */
 export type ValidationResult =
   | { ok: true; document: PixelDocument }
-  | { ok: false; errors: string[] };
-
-/** An error thrown when a value is not a valid pixel art document. */
-export class PixelDocumentError extends Error {
-  /** The validation problems, as human-readable messages. */
-  readonly errors: string[];
-
-  /** Creates an error whose message lists every problem in `errors`. */
-  constructor(errors: string[]) {
-    super(`Invalid pixel document: ${errors.join('; ')}`);
-    this.name = 'PixelDocumentError';
-    this.errors = errors;
-  }
-}
-
-/** Returns whether a value is a valid document id: 8-64 lowercase letters, digits or hyphens. */
-export function isValidDocumentId(value: unknown): value is string {
-  return typeof value === 'string' && ID_PATTERN.test(value);
-}
-
-/** Returns whether a value is a lowercase `#rrggbb` color. */
-export function isPixelColor(value: unknown): value is PixelColor {
-  return typeof value === 'string' && COLOR_PATTERN.test(value);
-}
-
-/** Returns whether a value is a plain object (not `null` or an array). */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Returns the problems with a document name, or an empty array if it is valid. */
-function nameErrors(name: unknown): string[] {
-  if (typeof name !== 'string') return ['name must be a string'];
-  if (CONTROL_PATTERN.test(name)) return ['name must not contain control characters'];
-  if (name !== normalizeName(name)) return ['name must not have extra whitespace'];
-  if (name.length === 0 || name.length > MAX_NAME_LENGTH)
-    return [`name must be 1-${MAX_NAME_LENGTH} characters`];
-  return [];
-}
-
-/**
- * Returns the problems with a pixel array, stopping at the first bad pixel. A `null` size
- * skips the length check; `label` names the field in messages.
- */
-function pixelErrors(pixels: unknown, size: number | null, label: string): string[] {
-  if (!Array.isArray(pixels)) return [`${label} must be an array`];
-  const errors: string[] = [];
-  if (size !== null && pixels.length !== size)
-    errors.push(`${label} must contain width x height (${size}) entries`);
-  for (let index = 0; index < pixels.length; index++) {
-    // Sparse holes are rejected along with non-color values.
-    if (!(index in pixels) || (pixels[index] !== null && !isPixelColor(pixels[index]))) {
-      errors.push(
-        `${label.replace('pixels', 'pixel')} ${index} must be null or a lowercase #rrggbb color`,
-      );
-      break;
-    }
-  }
-  return errors;
-}
-
-/**
- * Returns the hex digits per pixel in a stored row: 2 for up to 255 colors, otherwise 4.
- * A digit value of `0` is transparent and `n` is `palette[n - 1]`.
- */
-export function paletteDigits(paletteSize: number): 2 | 4 {
-  return paletteSize <= 0xff ? 2 : 4;
-}
-
-/** Decodes a stored frame's palette `rows` into pixels, or returns the first problem found. */
-function decodeRows(
-  rows: unknown,
-  palette: readonly PixelColor[],
-  width: number,
-  height: number,
-  label: string,
-): { pixels: Pixel[] } | { error: string } {
-  if (!Array.isArray(rows) || rows.length !== height)
-    return { error: `${label}.rows must contain ${height} rows` };
-  const digits = paletteDigits(palette.length);
-  const pattern = new RegExp(`^[0-9a-f]{${width * digits}}$`);
-  const pixels: Pixel[] = [];
-  for (let y = 0; y < height; y++) {
-    const row = rows[y];
-    if (typeof row !== 'string' || !pattern.test(row))
-      return { error: `${label}.rows[${y}] must be ${width * digits} lowercase hex digits` };
-    for (let x = 0; x < width; x++) {
-      const value = parseInt(row.slice(x * digits, (x + 1) * digits), 16);
-      if (value > palette.length)
-        return { error: `${label}.rows[${y}] references a color outside the palette` };
-      pixels.push(value === 0 ? null : palette[value - 1]);
-    }
-  }
-  return { pixels };
-}
-
-/** Returns the problems with an optional document palette, or an empty array if it is valid. */
-function paletteErrors(palette: unknown): string[] {
-  if (palette === undefined) return [];
-  if (!Array.isArray(palette) || palette.length > MAX_PALETTE)
-    return [`palette must be an array of at most ${MAX_PALETTE} colors`];
-  if (!palette.every(isPixelColor)) return ['palette entries must be lowercase #rrggbb colors'];
-  if (new Set(palette).size !== palette.length) return ['palette must not repeat colors'];
-  return [];
-}
-
-/** Decodes version 2 `frames` in `pixels` or `rows` form, or returns the first problem found. */
-function frameErrors(
-  record: Record<string, unknown>,
-  width: number,
-  height: number,
-): { frames: PixelFrame[] } | { errors: string[] } {
-  const { frames, palette } = record;
-  if (!Array.isArray(frames) || frames.length === 0 || frames.length > MAX_FRAMES)
-    return { errors: [`frames must contain 1-${MAX_FRAMES} frames`] };
-  if (frames.length * width * height > MAX_DOCUMENT_PIXELS)
-    return { errors: [`frames must contain at most ${MAX_DOCUMENT_PIXELS} pixels in total`] };
-  const decoded: PixelFrame[] = [];
-  for (let index = 0; index < frames.length; index++) {
-    const frame: unknown = frames[index];
-    const label = `frames[${index}]`;
-    if (!isRecord(frame)) return { errors: [`${label} must be an object`] };
-    const extra = Object.keys(frame).filter((key) => !['delayMs', 'pixels', 'rows'].includes(key));
-    if (extra.length > 0) return { errors: [`${label} has unknown field "${extra[0]}"`] };
-    if (!isFrameDelay(frame.delayMs))
-      return { errors: [`${label}.delayMs must be an integer 0-${MAX_FRAME_DELAY_MS}`] };
-    if ((frame.pixels === undefined) === (frame.rows === undefined))
-      return { errors: [`${label} must have exactly one of pixels or rows`] };
-    if (frame.rows !== undefined) {
-      if (!Array.isArray(palette)) return { errors: [`${label}.rows requires a palette`] };
-      const result = decodeRows(frame.rows, palette as PixelColor[], width, height, label);
-      if ('error' in result) return { errors: [result.error] };
-      decoded.push({ pixels: Object.freeze(result.pixels), delayMs: frame.delayMs });
-    } else {
-      const errors = pixelErrors(frame.pixels, width * height, `${label}.pixels`);
-      if (errors.length > 0) return { errors };
-      decoded.push({
-        pixels: Object.freeze([...(frame.pixels as Pixel[])]),
-        delayMs: frame.delayMs,
-      });
-    }
-  }
-  return { frames: decoded };
-}
+  | { ok: false; problems: PixelArtError[] };
 
 /** Returns the problems with a raw document's fields, format, id, name and dimensions. */
-function identityErrors(
+function identityProblems(
   record: Record<string, unknown>,
   keys: string[],
   maxDimension: number,
-): string[] {
-  const errors: string[] = [];
+): PixelArtError[] {
+  const problems: PixelArtError[] = [];
   for (const key of Object.keys(record))
-    if (!keys.includes(key)) errors.push(`unknown field "${key}"`);
+    if (!keys.includes(key)) problems.push(new PixelArtError('docUnknownField', { field: key }));
   if (record.format !== PIXEL_DOCUMENT_FORMAT)
-    errors.push(`format must be "${PIXEL_DOCUMENT_FORMAT}"`);
+    problems.push(
+      new PixelArtError('docFormat', { field: 'format', expected: PIXEL_DOCUMENT_FORMAT }),
+    );
   if (!isValidDocumentId(record.id))
-    errors.push('id must be 8-64 lowercase letters, digits, or hyphens');
-  errors.push(...nameErrors(record.name));
-  if (!isValidDimension(record.width, maxDimension))
-    errors.push(`width must be an integer ${MIN_DIMENSION}-${maxDimension}`);
-  if (!isValidDimension(record.height, maxDimension))
-    errors.push(`height must be an integer ${MIN_DIMENSION}-${maxDimension}`);
-  return errors;
+    problems.push(
+      new PixelArtError('docId', { field: 'id', min: MIN_ID_LENGTH, max: MAX_ID_LENGTH }),
+    );
+  problems.push(...nameProblems(record.name));
+  for (const field of ['width', 'height'])
+    if (!isValidDimension(record[field], maxDimension))
+      problems.push(
+        new PixelArtError('docInteger', { field, min: MIN_DIMENSION, max: maxDimension }),
+      );
+  return problems;
 }
 
 /** Builds a current-version document from a validated raw document and its decoded parts. */
@@ -304,40 +179,47 @@ function build(
  * returned document always uses `pixels` frames, which are frozen.
  */
 export function validatePixelDocument(input: unknown): ValidationResult {
-  if (!isRecord(input)) return { ok: false, errors: ['document must be an object'] };
+  if (!isRecord(input)) return { ok: false, problems: [new PixelArtError('docNotObject')] };
   const legacy = input.version === LEGACY_PIXEL_DOCUMENT_VERSION;
   if (!legacy && input.version !== PIXEL_DOCUMENT_VERSION)
     return {
       ok: false,
-      errors: [`version must be ${LEGACY_PIXEL_DOCUMENT_VERSION} or ${PIXEL_DOCUMENT_VERSION}`],
+      problems: [
+        new PixelArtError('docVersion', {
+          field: 'version',
+          legacy: LEGACY_PIXEL_DOCUMENT_VERSION,
+          current: PIXEL_DOCUMENT_VERSION,
+        }),
+      ],
     };
   const { width, height, sheet } = input;
   const maxDimension = !legacy && sheet !== undefined ? MAX_EDITABLE_SHEET_SIDE : MAX_DIMENSION;
-  const errors = identityErrors(input, legacy ? LEGACY_KEYS : DOCUMENT_KEYS, maxDimension);
+  const problems = identityProblems(input, legacy ? LEGACY_KEYS : DOCUMENT_KEYS, maxDimension);
   const sized = isValidDimension(width, maxDimension) && isValidDimension(height, maxDimension);
   if (legacy) {
-    errors.push(...pixelErrors(input.pixels, sized ? width * height : null, 'pixels'));
-    if (errors.length > 0) return { ok: false, errors };
+    problems.push(...pixelProblems(input.pixels, sized ? width * height : null, 'pixels'));
+    if (problems.length > 0) return { ok: false, problems };
     const pixels = Object.freeze([...(input.pixels as Pixel[])]);
     return { ok: true, document: build(input, [{ pixels, delayMs: DEFAULT_FRAME_DELAY_MS }], 0) };
   }
   const plays = input.plays ?? 0;
   if (typeof plays !== 'number' || !Number.isInteger(plays) || plays < 0 || plays > MAX_PLAYS)
-    errors.push(`plays must be an integer 0-${MAX_PLAYS}`);
-  errors.push(...paletteErrors(input.palette));
-  if (errors.length > 0 || !sized) return { ok: false, errors };
+    problems.push(new PixelArtError('docInteger', { field: 'plays', min: 0, max: MAX_PLAYS }));
+  problems.push(...paletteProblems(input.palette));
+  if (problems.length > 0 || !sized) return { ok: false, problems };
   let metadata: SheetMetadata | undefined;
   if (sheet !== undefined) {
     if (!Array.isArray(input.frames) || input.frames.length !== 1)
-      return { ok: false, errors: ['A spritesheet must contain exactly one bitmap.'] };
+      return { ok: false, problems: [new PixelArtError('docSheetBitmap')] };
     try {
       metadata = readSheetMetadata(sheet, width, height);
     } catch (error) {
-      return { ok: false, errors: [error instanceof Error ? error.message : String(error)] };
+      if (!(error instanceof PixelArtError)) throw error;
+      return { ok: false, problems: [error] };
     }
   }
-  const result = frameErrors(input, width, height);
-  if ('errors' in result) return { ok: false, errors: result.errors };
+  const result = frameProblems(input, width, height);
+  if ('problems' in result) return { ok: false, problems: result.problems };
   return { ok: true, document: build(input, result.frames, plays as number, metadata) };
 }
 
@@ -348,7 +230,7 @@ export function validatePixelDocument(input: unknown): ValidationResult {
  */
 export function assertPixelDocument(input: unknown): PixelDocument {
   const result = validatePixelDocument(input);
-  if (!result.ok) throw new PixelDocumentError(result.errors);
+  if (!result.ok) throw new PixelDocumentError(result.problems);
   return result.document;
 }
 
@@ -389,7 +271,7 @@ export function toStoredDocument(document: PixelDocument): Record<string, unknow
     for (const pixel of frame.pixels)
       if (pixel && !palette.has(pixel)) palette.set(pixel, palette.size + 1);
   if (palette.size > MAX_PALETTE)
-    throw new PixelDocumentError([`the editable format supports at most ${MAX_PALETTE} colors`]);
+    throw new PixelDocumentError([new PixelArtError('docEditablePalette', { max: MAX_PALETTE })]);
   const digits = paletteDigits(palette.size);
   const frames = valid.frames.map((frame) => {
     const rows: string[] = [];
@@ -433,12 +315,14 @@ export function serializePixelDocument(document: PixelDocument): string {
  */
 export function parsePixelDocument(text: string): PixelDocument {
   if (text.length > MAX_DOCUMENT_JSON_LENGTH)
-    throw new PixelDocumentError([`file must be at most ${MAX_DOCUMENT_JSON_LENGTH} characters`]);
+    throw new PixelDocumentError([
+      new PixelArtError('docFileLength', { max: MAX_DOCUMENT_JSON_LENGTH }),
+    ]);
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new PixelDocumentError(['file is not valid JSON']);
+    throw new PixelDocumentError([new PixelArtError('docNotJson')]);
   }
   return assertPixelDocument(parsed);
 }

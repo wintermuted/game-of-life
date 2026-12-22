@@ -4,6 +4,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { link, lstat, mkdir, open, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { MAX_DOCUMENT_JSON_LENGTH, isValidDocumentId } from '../src/domain';
+import { PixelArtError } from '../src/i18n/PixelArtError';
 
 /** The worktree-relative directory that holds artwork documents and exports. */
 export const ARTWORK_DIRECTORY = 'pixel-art';
@@ -16,25 +17,34 @@ export const MAX_FILE_BYTES = MAX_DOCUMENT_JSON_LENGTH + 4096;
 export const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
 const EXPORT_PATTERN = /^[a-z0-9][a-z0-9-]{0,79}@[1248]x\.gif$/;
 
-/** An expected canvas server failure, reported to callers with a stable code and HTTP status. */
+/**
+ * An expected canvas server failure, reported to callers with a stable code and HTTP status.
+ *
+ * Faults a canvas panel can show carry a translatable message, which the panel shows in the
+ * reader's language. Faults only agents see carry English text.
+ */
 export class CanvasFault extends Error {
   /** The machine-readable failure code, such as `'conflict'` or `'invalid_id'`. */
   readonly code: string;
   /** The HTTP status to respond with. */
   readonly status: number;
+  /** The explanation as a message the panel translates, when it has one. */
+  readonly localized?: PixelArtError;
 
   /**
    * Creates a fault.
    *
    * @param code - The machine-readable failure code.
-   * @param message - The human-readable explanation.
+   * @param message - The explanation: a translatable message for faults a panel can show, or
+   * English text for faults only agents see.
    * @param status - The HTTP status. Defaults to `400`.
    */
-  constructor(code: string, message: string, status = 400) {
-    super(message);
+  constructor(code: string, message: string | PixelArtError, status = 400) {
+    super(typeof message === 'string' ? message : message.message);
     this.name = 'CanvasFault';
     this.code = code;
     this.status = status;
+    if (typeof message !== 'string') this.localized = message;
   }
 }
 
@@ -164,7 +174,10 @@ export class ArtworkFiles {
       if (!opened.isFile() || opened.ino !== linked.ino || opened.dev !== linked.dev)
         throw new CanvasFault('unsafe_path', `Artwork ${id} changed while it was opened.`);
       if (opened.size > MAX_FILE_BYTES)
-        throw new CanvasFault('too_large', `Artwork ${id} exceeds ${MAX_FILE_BYTES} bytes.`);
+        throw new CanvasFault(
+          'too_large',
+          new PixelArtError('artworkTooLarge', { id, max: MAX_FILE_BYTES }),
+        );
       return await handle.readFile('utf8');
     } finally {
       await handle.close();
@@ -190,9 +203,9 @@ export class ArtworkFiles {
    */
   async write(id: string, text: string, mode: 'create' | 'replace', draft = false): Promise<void> {
     if (Buffer.byteLength(text) > MAX_FILE_BYTES)
-      throw new CanvasFault('too_large', 'Artwork is too large to save.');
+      throw new CanvasFault('too_large', new PixelArtError('saveTooLarge'));
     const path = (await this.target(id, draft, true)) as string;
-    await this.commit(path, id, text, mode, `Artwork ${id} already exists; not overwriting it.`);
+    await this.commit(path, id, text, mode, new PixelArtError('alreadyExists', { id }));
   }
 
   /**
@@ -245,7 +258,7 @@ export class ArtworkFiles {
     label: string,
     data: string | Uint8Array,
     mode: 'create' | 'replace',
-    conflictMessage: string,
+    conflictMessage: string | PixelArtError,
   ): Promise<void> {
     const directory = dirname(path);
     const pinned = await lstat(directory, { bigint: true });

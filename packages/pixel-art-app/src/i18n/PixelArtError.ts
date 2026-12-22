@@ -15,6 +15,19 @@ const pluralRules = new Intl.PluralRules('en');
 const numberFormat = new Intl.NumberFormat('en');
 
 /**
+ * Returns whether a string, such as a key received from the canvas server, names a message in
+ * the `errors` catalog that `values` can fill in. A plural message needs a numeric `count`.
+ *
+ * @param key - The candidate key.
+ * @param values - The values the message would fill in. Defaults to none.
+ */
+export function isErrorKey(key: string, values: ErrorValues = {}): key is ErrorKey {
+  const has = (name: string): boolean => Object.prototype.hasOwnProperty.call(enErrors, name);
+  if (/_(?:one|other)$/.test(key)) return false;
+  return has(key) || (has(`${key}_other`) && typeof values.count === 'number');
+}
+
+/**
  * Returns the English text of an error message with its values filled in.
  *
  * This reads the same catalog the editor translates from, so the English `message` of a

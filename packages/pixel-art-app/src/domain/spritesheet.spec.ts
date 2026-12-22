@@ -1,4 +1,9 @@
-import { assertPixelDocument, parsePixelDocument, serializePixelDocument } from './document';
+import {
+  assertPixelDocument,
+  parsePixelDocument,
+  serializePixelDocument,
+  validatePixelDocument,
+} from './document';
 import { applyPixels } from './history';
 import {
   makeSheetGrid,
@@ -83,6 +88,36 @@ describe('spritesheet slicing', () => {
           sheet: { grid: settings, animations: [clips[0], { ...clips[1], name: 'walk' }] },
         }),
       ).toThrow(/distinct/);
+    });
+
+    test.each([
+      ['a non-object sheet', [], 'docFieldObject', { field: 'sheet' }],
+      ['an unknown sheet field', { ...input.sheet, x: 1 }, 'docUnknownField', { field: 'sheet.x' }],
+      [
+        'an unknown grid field',
+        { ...input.sheet, grid: { ...settings, x: 1 } },
+        'docUnknownField',
+        { field: 'sheet.grid.x' },
+      ],
+      [
+        'non-numeric grid settings',
+        { ...input.sheet, grid: { ...settings, gapX: '1' } },
+        'docSheetNumbers',
+        { field: 'sheet.grid' },
+      ],
+      [
+        'a non-object animation',
+        { ...input.sheet, animations: [clips[0], 'Idle'] },
+        'docFieldObject',
+        { field: 'sheet.animations[1]' },
+      ],
+    ])('names the field of %s', (_label, sheet, key, values) => {
+      const result = validatePixelDocument({ ...input, sheet });
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(
+          result.problems.map((problem) => ({ key: problem.key, values: problem.values })),
+        ).toStrictEqual([{ key, values }]);
     });
   });
 

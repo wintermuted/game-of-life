@@ -277,7 +277,11 @@ describe('ArtworkCoordinator drafts', () => {
     const remove = vi.spyOn(files, 'remove').mockRejectedValueOnce(new Error('EBUSY'));
     const saved = await coordinator.save(art('A'), null, { kind: 'panel', panel });
     remove.mockRestore();
-    expect(saved.warning).toMatch(/Saved, but .*EBUSY/);
+    expect(saved.warning).toStrictEqual({
+      key: 'draftNotRemoved',
+      values: {},
+      message: 'Saved, but its recovery draft could not be removed: EBUSY',
+    });
     expect(await readFile(join(root, 'pixel-art', `${ID}.pixel.json`), 'utf8')).toBe(
       serializePixelDocument(art('A')),
     );
