@@ -11,6 +11,7 @@ import {
   getFavoriteBoards,
   setBrowserStorageMode,
 } from '@game-of-life/api';
+import { Message, messageText } from '../../i18n/message';
 
 /** Returns everything the app keeps in browser storage, for display. */
 function buildStorageSnapshot(mode: BrowserStorageMode) {
@@ -31,19 +32,19 @@ function buildStorageSnapshot(mode: BrowserStorageMode) {
 function Settings() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<BrowserStorageMode>(() => getBrowserStorageMode());
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<Message | null>(null);
   const [snapshot, setSnapshot] = useState(() => buildStorageSnapshot(getBrowserStorageMode()));
 
   function handleModeChange(nextMode: BrowserStorageMode): void {
     setBrowserStorageMode(nextMode);
     setMode(nextMode);
-    setStatus(t('settings.messages.storageSaved'));
+    setStatus({ key: 'settings.messages.storageSaved' });
     setSnapshot(buildStorageSnapshot(nextMode));
   }
 
   function handleClearData(): void {
     clearActiveBrowserStorageData();
-    setStatus(t('settings.messages.activeDataCleared'));
+    setStatus({ key: 'settings.messages.activeDataCleared' });
     setSnapshot(buildStorageSnapshot(mode));
   }
 
@@ -103,7 +104,7 @@ function Settings() {
           </button>
         </div>
 
-        {status ? <p className="settings-status-line">{status}</p> : null}
+        {status ? <p className="settings-status-line">{messageText(t, status)}</p> : null}
 
         <div className="settings-storage-summary">
           <h3 className="settings-summary-title">{t('settings.storage.summaryTitle')}</h3>

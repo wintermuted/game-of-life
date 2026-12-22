@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Toast } from '@wintermuted/ui-react';
 import { useTranslation } from 'react-i18next';
+import { messageText } from '../../../i18n/message';
 import type { ExploreActions } from './useExploreActions';
 /**
  * Shows the Explore action toast, with a link to the profile favorites after
@@ -19,7 +20,7 @@ export function ExploreToast({
   return (
     <Toast
       open={toastOpen}
-      message={toastMessage}
+      message={toastMessage ? messageText(t, toastMessage) : ''}
       onDismiss={closeToast}
       dismissLabel="Dismiss"
       action={

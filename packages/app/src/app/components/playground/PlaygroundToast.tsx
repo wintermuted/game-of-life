@@ -1,6 +1,8 @@
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Toast } from '@wintermuted/ui-react';
 import type * as React from 'react';
+import { messageText } from '../../../i18n/message';
 import type { BoardNotifications } from './useBoardNotifications';
 import type { BoardPresentation } from './useBoardPresentation';
 
@@ -15,13 +17,14 @@ export function PlaygroundToast(props: {
   >;
   presentation: Pick<BoardPresentation, 'settingsHoverPopover'>;
 }): React.JSX.Element {
+  const { t } = useTranslation();
   const { snackbarOpen, snackbarMessage, handleSnackbarClose } = props.notifications;
   const { settingsHoverPopover } = props.presentation;
   return (
     <>
       <Toast
         open={snackbarOpen}
-        message={snackbarMessage}
+        message={snackbarMessage ? messageText(t, snackbarMessage) : ''}
         onDismiss={handleSnackbarClose}
         dismissLabel="Dismiss"
       />

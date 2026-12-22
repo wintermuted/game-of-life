@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LifeGrid, DEFAULT_RULES, patterns } from '@game-of-life/core';
 import { updateURLWithGrid } from '@game-of-life/util';
-import { useTranslation } from 'react-i18next';
 import { cloneGameRules, getImplementedRulesetById } from './playgroundRules';
 import { getGridSignature, updateCatalogPatternInURL } from './playgroundRoute';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
@@ -73,7 +72,6 @@ export function useBoardTransitions(input: {
   const { isGameRunning, stopGame, resetBoardStateOverlayState } = input.playback;
   const { clearSelectionGrid, resetEditingHistory } = input.editing;
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
   function returnToEditModeFromBoardState(): void {
@@ -86,12 +84,12 @@ export function useBoardTransitions(input: {
 
     setIsEditMode(false);
     clearSelectionGrid();
-    notify(t('messages.playModeEntered'));
+    notify({ key: 'messages.playModeEntered' });
   }
 
   function enterEditMode(): void {
     if (isSystemPattern) {
-      notify(t('playground.systemReadonlyHint'));
+      notify({ key: 'playground.systemReadonlyHint' });
       return;
     }
 
@@ -100,7 +98,7 @@ export function useBoardTransitions(input: {
     }
 
     setIsEditMode(true);
-    notify(t('messages.editModeEntered'));
+    notify({ key: 'messages.editModeEntered' });
   }
 
   function resetBoard(): void {

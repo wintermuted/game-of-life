@@ -229,7 +229,7 @@ export function useBoardPersistence(input: {
       setIsRulesLocked(true);
     }
     trackRecentBoard(currentGridHash, nextTitle, hash);
-    notify(t('messages.templateSaved'));
+    notify({ key: 'messages.templateSaved' });
   }
 
   function openDraftSaveConfirmModal(mode: DraftSaveModalMode): void {
@@ -349,7 +349,7 @@ export function useBoardPersistence(input: {
         forkedPatternTitle: trimmed,
       });
       trackRecentBoard(currentGridHash, trimmed, forkBoardId);
-      notify(t('messages.patternForked', { name: headerTitle }));
+      notify({ key: 'messages.patternForked', values: { name: headerTitle } });
       closeEditNameModal();
       navigate(
         `/play?pattern=${encodeURIComponent(currentGridHash)}&board=${encodeURIComponent(forkBoardId)}`,
@@ -379,7 +379,7 @@ export function useBoardPersistence(input: {
       isRulesLocked,
     );
     trackRecentBoard(currentGridHash, trimmed, hash);
-    notify(t('messages.templateSaved'));
+    notify({ key: 'messages.templateSaved' });
     closeEditNameModal();
   }
 

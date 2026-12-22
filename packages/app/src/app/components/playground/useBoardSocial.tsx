@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { toggleFavoriteBoard } from '@game-of-life/api';
 import type { Dispatch, SetStateAction } from 'react';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
@@ -37,7 +36,6 @@ export function useBoardSocial(input: {
   const { storedProfileName, socialPatternHash, headerTitle, isStarredByCurrentUser } =
     input.metadata;
   const { notify } = input.notifications;
-  const { t } = useTranslation();
   const [isRemoveStarConfirmModalOpen, setIsRemoveStarConfirmModalOpen] = useState(false);
 
   const [activePopularityModal, setActivePopularityModal] = useState<'stars' | 'forks' | null>(
@@ -49,11 +47,10 @@ export function useBoardSocial(input: {
     if (!hash) return;
 
     const nextStarred = toggleFavoriteBoard(hash, headerTitle, storedProfileName);
-    notify(
-      t(nextStarred ? 'messages.patternFavorited' : 'messages.patternUnfavorited', {
-        name: headerTitle,
-      }),
-    );
+    notify({
+      key: nextStarred ? 'messages.patternFavorited' : 'messages.patternUnfavorited',
+      values: { name: headerTitle },
+    });
   }
 
   function toggleCurrentPatternStar(): void {

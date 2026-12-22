@@ -57,6 +57,12 @@ static HTML can hold only one language. The app's key is `app.documentTitle`
 - The engine throws errors with codes, not UI text. `CoordinateParseError` has a
   `code` that `CustomPatternInput` maps to `patterns.errors.<code>`; its English
   `message` is for logs and tests.
+- Keep notices, toasts and status lines that stay on screen as a `Message` from
+  `src/i18n/message.ts`, a catalog key and values, and translate it with
+  `messageText(t, message)` when it renders. Storing translated text would leave
+  it in the old language after a language switch. A value can be a nested message
+  or a `{ labelKey, fallback }` data label, which is translated with
+  `translateOrDefault`.
 - Do not add or rename keys in only one language. Renaming a key is a breaking
   change for translators and tests; add the new key and move callers.
 
@@ -125,8 +131,12 @@ editor and credits headers. The catalogs are split by area (`enSheet`,
   translates them with `errorText(t, cause)`; the English `message` comes from
   the `enErrors` catalog, so the domain code, the canvas server and the tests keep
   English text and do not need i18next.
-- Notices and error prefixes are translated when they are created, so a notice
-  already on screen keeps its language until the next one replaces it.
+- Notices, errors and status lines that stay on screen are kept as a `Message`
+  from `src/i18n/message.ts` and translated with `messageText(t, message)` when
+  they render, so they follow a language switch. A `PixelArtError` behind an error
+  stays data too: `causeMessage(cause)` and `failureMessage(result)` turn it into a
+  nested message. Text with no catalog entry, such as a canvas server warning, is a
+  `{ text }` message shown as it is.
 - Artwork names, sample spritesheet names and credits, and the names people give
   frames and artwork are content, like pattern names. They are wrapped in
   `translate="no"` where they appear.
