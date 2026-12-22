@@ -1,3 +1,4 @@
+import { PixelArtError } from '../i18n/PixelArtError';
 import {
   MAX_DOCUMENT_PIXELS,
   Pixel,
@@ -78,7 +79,7 @@ export function applyPixels(
     const current = pixels ? pixels[index] : frame.pixels[index];
     if (current === color) continue;
     if (color !== null && !isPixelColor(color))
-      throw new PixelDocumentError([`pixel color must be null or #rrggbb, got ${color}`]);
+      throw new PixelDocumentError([new PixelArtError('docPixelColor', { field: 'color' })]);
     pixels ??= [...frame.pixels];
     pixels[index] = color;
   }

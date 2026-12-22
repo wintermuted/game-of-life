@@ -109,20 +109,32 @@ function encode(entry: RevisionedDocument): string {
  *
  * @param text - The stored text, or `null` if the key is missing.
  * @param id - The id the document must have.
- * @throws `Error` if the text is missing, too large, malformed or for another id, or
+ * @param missing - The error for missing text: `artworkNotFound` or `draftNotFound`. Defaults
+ * to `artworkNotFound`.
+ * @returns The document and its revision.
+ * @throws `PixelArtError` if the text is missing, too large, malformed or for another id, or
  * `PixelDocumentError` if the document is invalid.
  */
-function decode(text: string | null, id: string): RevisionedDocument {
-  if (text === null) throw new Error(`No stored artwork with id ${id}`);
-  if (text.length > MAX_DOCUMENT_JSON_LENGTH + 200) throw new Error('Stored artwork is too large');
-  const parsed: unknown = JSON.parse(text);
-  if (typeof parsed !== 'object' || parsed === null) throw new Error('Stored artwork is malformed');
+function decode(
+  text: string | null,
+  id: string,
+  missing: 'artworkNotFound' | 'draftNotFound' = 'artworkNotFound',
+): RevisionedDocument {
+  if (text === null) throw new PixelArtError(missing, { id });
+  if (text.length > MAX_DOCUMENT_JSON_LENGTH + 200) throw new PixelArtError('storedTooLarge');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new PixelArtError('storedMalformed');
+  }
+  if (typeof parsed !== 'object' || parsed === null) throw new PixelArtError('storedMalformed');
   const { revision, document, ...rest } = parsed as Record<string, unknown>;
-  if (Object.keys(rest).length > 0) throw new Error('Stored artwork has unknown fields');
+  if (Object.keys(rest).length > 0) throw new PixelArtError('storedUnknownFields');
   if (revision !== null && !(typeof revision === 'string' && REVISION_PATTERN.test(revision)))
-    throw new Error('Stored artwork revision is malformed');
+    throw new PixelArtError('storedRevision');
   const valid = assertPixelDocument(document);
-  if (valid.id !== id) throw new Error('Stored artwork id does not match its key');
+  if (valid.id !== id) throw new PixelArtError('storedIdMismatch');
   return { document: valid, revision };
 }
 
@@ -226,7 +238,7 @@ export class LocalPixelLibrary {
 
   /** Loads a draft with the revision its edits started from. */
   loadDraft(id: string): StorageResult<RevisionedDocument> {
-    return attempt(() => decode(this.storage.getItem(`${DRAFT_PREFIX}${id}`), id));
+    return attempt(() => decode(this.storage.getItem(`${DRAFT_PREFIX}${id}`), id, 'draftNotFound'));
   }
 
   /** Deletes an artwork's draft, if any. */

@@ -112,7 +112,9 @@ describe('PNG export', () => {
   });
 
   test('rejects unsupported scales and names files safely', () => {
-    expect(() => encodePng(fixture, 3 as never)).toThrow(/scale/);
+    expect(() => encodePng(fixture, 3 as never)).toThrow(
+      expect.objectContaining({ key: 'pngScale', values: { scales: '1, 2, 4, 8' } }),
+    );
     expect(pngFileName(fixture, 4)).toBe('corner-test@4x.png');
   });
 });

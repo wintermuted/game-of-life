@@ -1,65 +1,37 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
-  PixelDocument,
-  PixelDocumentError,
   assertPixelDocument,
   isValidDocumentId,
-  parsePixelDocument,
   serializePixelDocument,
+  toErrorData,
 } from '../src/domain';
+import { PixelArtError } from '../src/i18n/PixelArtError';
+import {
+  ArtworkEvent,
+  ArtworkListing,
+  ArtworkSummary,
+  ArtworkWarning,
+  PanelConnection,
+  PanelState,
+  StoredArtwork,
+  WriteOrigin,
+  asFault,
+  decodeDocument,
+  describe,
+  isRevision,
+} from './artwork';
 import { ArtworkFiles, CanvasFault, contentRevision } from './files';
 
-/** A saved artwork in a listing. */
-export interface ArtworkSummary {
-  /** The artwork id. */ id: string;
-  /** The display name. */ name: string;
-  /** The width, in pixels. */ width: number;
-  /** The height, in pixels. */ height: number;
-  /** The file revision, or for drafts the base revision (`''` if none). */ revision: string;
-}
-
-/** The readable artwork or drafts, sorted by name for saved artwork. */
-export interface ArtworkListing {
-  /** The artwork that decoded. */ entries: ArtworkSummary[];
-  /** The ids of files that could not be read or decoded. */ invalidKeys: string[];
-}
-
-/** An artwork document with the revision it was read or saved at. */
-export interface StoredArtwork {
-  /** The artwork. */ document: PixelDocument;
-  /** The revision, or a draft's base revision (`null` if new). */ revision: string | null;
-  /** Set when the write committed but draft cleanup did not. */ warning?: string;
-}
-
-/** The server's view of one open canvas panel. */
-export interface PanelState {
-  /** The panel's instance id, chosen by the agent. */ instanceId: string;
-  /** The bearer token that authorizes the panel's requests, 48 hex digits. */ token: string;
-  /** The artwork the panel shows, or `null` before one is chosen. */ documentId: string | null;
-  /** Whether the panel last reported unsaved edits. */ dirty: boolean;
-  /** The revision the panel reported editing from (`null` if new). */ revision: string | null;
-  /** The artwork id this panel holds the single writable lease for. */ owns: string | null;
-  /** The last draft this panel wrote, so saves clear only that draft. */
-  lastDraft: { id: string; revision: string } | null;
-  /** When the panel last authenticated or reported, in epoch milliseconds. */ lastSeen: number;
-  /** The number of open event-stream connections. */ connections: number;
-}
-
-/** An event sent to panels; `asset-changed` has `revision: null` when artwork is deleted. */
-export type ArtworkEvent =
-  | { type: 'asset-changed'; id: string; revision: string | null; origin: string }
-  | { type: 'drafts-changed' }
-  | { type: 'pause'; requestId: string; id: string; connection: string }
-  | { type: 'resume'; requestId: string };
-
-/** A registered event-stream connection. */
-export interface PanelConnection {
-  /** The server-assigned id that pause acknowledgements quote. */ connection: string;
-  /** Unregisters the connection. Safe to call more than once. */ close: () => void;
-}
-
-/** Who is writing: an agent tool call or a panel's HTTP request. */
-export type WriteOrigin = { kind: 'agent' } | { kind: 'panel'; panel: PanelState };
+export type {
+  ArtworkEvent,
+  ArtworkListing,
+  ArtworkSummary,
+  ArtworkWarning,
+  PanelConnection,
+  PanelState,
+  StoredArtwork,
+  WriteOrigin,
+} from './artwork';
 
 /** Settings for {@link ArtworkCoordinator}, mostly for tests. */
 interface Options {
@@ -83,37 +55,6 @@ interface PendingPause {
 interface Stream {
   /** The panel it belongs to. */ panel: PanelState;
   /** Sends an event down the stream. */ write: (event: ArtworkEvent) => void;
-}
-
-const REVISION_PATTERN = /^[a-f0-9]{32}$/;
-
-/** Returns whether a value is `null` (create-only) or a 32-digit lowercase hex revision. */
-function isRevision(value: unknown): value is string | null {
-  return value === null || (typeof value === 'string' && REVISION_PATTERN.test(value));
-}
-
-/** Parses artwork file text, throwing `CanvasFault` `'invalid_artwork'` if its id differs. */
-function decodeDocument(text: string, id: string): PixelDocument {
-  const document = parsePixelDocument(text);
-  if (document.id !== id) throw new CanvasFault('invalid_artwork', 'File name and id differ.');
-  return document;
-}
-
-/** Converts an error to a {@link CanvasFault}; unknown errors become `'internal_error'` (500). */
-function asFault(error: unknown): CanvasFault {
-  if (error instanceof CanvasFault) return error;
-  if (error instanceof PixelDocumentError)
-    return new CanvasFault('invalid_artwork', error.errors.join('; '));
-  return new CanvasFault(
-    'internal_error',
-    error instanceof Error ? error.message : String(error),
-    500,
-  );
-}
-
-/** Returns an error's message, or the value as text. */
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /**
@@ -230,7 +171,7 @@ export class ArtworkCoordinator {
     const expected = Buffer.from(panel?.token ?? '');
     const given = Buffer.from(typeof token === 'string' ? token : '');
     if (!panel || expected.length !== given.length || !timingSafeEqual(expected, given))
-      throw new CanvasFault('unauthorized', 'This canvas panel is closed or not authorized.', 401);
+      throw new CanvasFault('unauthorized', new PixelArtError('canvasUnauthorized'), 401);
     panel.lastSeen = this.now();
     return panel;
   }
@@ -256,11 +197,7 @@ export class ArtworkCoordinator {
 
   private requireLease(panel: PanelState, id: string): void {
     if (!this.claim(panel, id))
-      throw new CanvasFault(
-        'not_owner',
-        'Another canvas panel is editing this artwork; this panel is read-only for it. Save as a copy instead.',
-        423,
-      );
+      throw new CanvasFault('not_owner', new PixelArtError('notOwner'), 423);
   }
 
   /** Records a panel's reported state and returns whether it holds the artwork's lease. */
@@ -367,7 +304,8 @@ export class ArtworkCoordinator {
   async read(id: string): Promise<StoredArtwork> {
     try {
       const text = await this.files.read(id);
-      if (text === null) throw new CanvasFault('not_found', `No artwork with id ${id}.`, 404);
+      if (text === null)
+        throw new CanvasFault('not_found', new PixelArtError('artworkNotFound', { id }), 404);
       return { document: decodeDocument(text, id), revision: contentRevision(text) };
     } catch (error) {
       throw asFault(error);
@@ -390,9 +328,9 @@ export class ArtworkCoordinator {
         } else {
           const current = await this.files.read(document.id);
           if (current === null)
-            throw new CanvasFault('conflict', 'The artwork was deleted since it was read.', 409);
+            throw new CanvasFault('conflict', new PixelArtError('deletedSinceOpened'), 409);
           if (contentRevision(current) !== expectedRevision)
-            throw new CanvasFault('conflict', 'The artwork changed since these edits began.', 409);
+            throw new CanvasFault('conflict', new PixelArtError('changedSinceEdits'), 409);
           await this.files.write(document.id, text, 'replace');
         }
         // Delivered before resume, so the paused owner reloads before it can edit again.
@@ -411,7 +349,7 @@ export class ArtworkCoordinator {
     });
   }
 
-  private async clearOwnDraft(panel: PanelState, id: string): Promise<string | undefined> {
+  private async clearOwnDraft(panel: PanelState, id: string): Promise<ArtworkWarning | undefined> {
     const mine = panel.lastDraft;
     if (!mine || mine.id !== id) return undefined;
     try {
@@ -423,7 +361,10 @@ export class ArtworkCoordinator {
       panel.lastDraft = null;
       return undefined;
     } catch (error) {
-      return `Saved, but its recovery draft could not be removed: ${describe(error)}`;
+      return {
+        ...toErrorData(new PixelArtError('draftNotRemoved')),
+        message: `Saved, but its recovery draft could not be removed: ${describe(error)}`,
+      };
     }
   }
 
@@ -431,11 +372,11 @@ export class ArtworkCoordinator {
   remove(id: string, expectedRevision: unknown, panel: PanelState): Promise<void> {
     return this.serial(async () => {
       if (this.ownerOf(id) && this.ownerOf(id) !== panel)
-        throw new CanvasFault('not_owner', 'Another canvas panel is editing this artwork.', 423);
+        throw new CanvasFault('not_owner', new PixelArtError('notOwnerDelete'), 423);
       const current = await this.files.read(id);
       if (current === null) return;
       if (contentRevision(current) !== expectedRevision)
-        throw new CanvasFault('conflict', 'The artwork changed; reopen it before deleting.', 409);
+        throw new CanvasFault('conflict', new PixelArtError('changedBeforeDelete'), 409);
       await this.files.remove(id);
       this.emit({ type: 'asset-changed', id, revision: null, origin: panel.instanceId });
     });
@@ -461,13 +402,20 @@ export class ArtworkCoordinator {
   async readDraft(id: string): Promise<StoredArtwork> {
     try {
       const text = await this.files.read(id, true);
-      if (text === null) throw new CanvasFault('not_found', `No draft for ${id}.`, 404);
-      const parsed: unknown = JSON.parse(text);
+      if (text === null)
+        throw new CanvasFault('not_found', new PixelArtError('draftNotFound', { id }), 404);
+      const malformed = new CanvasFault('invalid_artwork', new PixelArtError('draftMalformed'));
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw malformed;
+      }
       const { baseRevision, document, ...rest } = (parsed ?? {}) as Record<string, unknown>;
-      if (Object.keys(rest).length > 0 || !isRevision(baseRevision))
-        throw new CanvasFault('invalid_artwork', 'Draft is malformed.');
+      if (Object.keys(rest).length > 0 || !isRevision(baseRevision)) throw malformed;
       const valid = assertPixelDocument(document);
-      if (valid.id !== id) throw new CanvasFault('invalid_artwork', 'Draft id differs.');
+      if (valid.id !== id)
+        throw new CanvasFault('invalid_artwork', new PixelArtError('draftIdMismatch'));
       return { document: valid, revision: baseRevision };
     } catch (error) {
       throw asFault(error);

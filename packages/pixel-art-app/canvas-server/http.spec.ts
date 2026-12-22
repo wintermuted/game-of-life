@@ -15,6 +15,7 @@ let server: Server;
 let origin: string;
 let coordinator: ArtworkCoordinator;
 let panel: PanelState;
+let starting: boolean;
 
 interface Reply {
   status: number;
@@ -47,7 +48,8 @@ const json = { 'content-type': 'application/json' };
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'pixel-http-'));
   coordinator = new ArtworkCoordinator(new ArtworkFiles(root));
-  const middleware = createCanvasMiddleware(coordinator, () => origin);
+  starting = false;
+  const middleware = createCanvasMiddleware(coordinator, () => (starting ? '' : origin));
   server = createServer((req, res) =>
     middleware(req, res, () => {
       res.statusCode = 200;
@@ -112,8 +114,48 @@ describe('canvas HTTP API', () => {
     expect(created.status).toBe(200);
     const again = await put(json, JSON.stringify({ document, expectedRevision: null }));
     expect(again.status).toBe(409);
+    expect(JSON.parse(again.body)).toStrictEqual({
+      error: {
+        code: 'conflict',
+        message: `Artwork ${ID} already exists; not overwriting it.`,
+        key: 'alreadyExists',
+        values: { id: ID },
+      },
+    });
     const read = await call('GET', `/api/artwork/${ID}`, { headers: auth() });
     expect(JSON.parse(read.body).document).toStrictEqual(document);
+  });
+
+  test('reports each problem of an invalid document as a code with values', async () => {
+    const document = { ...createPixelDocument({ id: ID, name: 'A', width: 1, height: 1 }), x: 1 };
+    const reply = await call('PUT', `/api/artwork/${ID}`, {
+      headers: auth(json),
+      body: JSON.stringify({ document, expectedRevision: null }),
+    });
+    expect(reply.status).toBe(400);
+    expect(JSON.parse(reply.body)).toStrictEqual({
+      error: {
+        code: 'invalid_artwork',
+        message: 'Invalid pixel document: unknown field "x"',
+        key: 'invalidDocument',
+        values: {},
+        problems: [{ key: 'docUnknownField', values: { field: 'x' } }],
+      },
+    });
+  });
+
+  test('sends agent-only faults without a translatable message', async () => {
+    const unknown = await call('GET', '/api/nowhere', { headers: auth() });
+    expect(JSON.parse(unknown.body)).toStrictEqual({
+      error: { code: 'not_found', message: 'Unknown canvas API route.' },
+    });
+    starting = true;
+    const early = await call('GET', '/api/artwork', { headers: auth() });
+    expect(early.status).toBe(503);
+    expect(JSON.parse(early.body).error).toMatchObject({
+      code: 'unavailable',
+      key: 'canvasStarting',
+    });
   });
 
   test('streams events only to authorized panels and targets pauses to the owner', async () => {

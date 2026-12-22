@@ -9,7 +9,8 @@ import {
 
 /**
  * A document plus an opaque optimistic-concurrency revision. For drafts the revision is the
- * saved revision the edits started from, so a stale draft can never overwrite newer work.
+ * saved revision the edits started from, so a stale draft can never overwrite newer work. A
+ * `warning`, in the reader's language, says a save committed but its draft could not be removed.
  */
 export type StoredArtwork = RevisionedDocument & { warning?: string };
 

@@ -1,4 +1,6 @@
-import { PixelDocument } from '../domain';
+import { PixelDocument, fromErrorData } from '../domain';
+import i18n from '../i18n/config';
+import { errorText } from '../i18n/errorText';
 import { PixelArtError } from '../i18n/PixelArtError';
 import { LibraryListing, StorageResult } from '../storage/localLibrary';
 import { ArtworkStore, SaveOptions, StoreEvent, StoredArtwork } from '../storage/store';
@@ -9,6 +11,36 @@ export const HEARTBEAT_MS = 5_000;
 export const RECONNECT_MS = 2_000;
 
 const DISCONNECTED = new PixelArtError('canvasDisconnected');
+const ERROR_CODE = /^[a-z_]{1,40}$/;
+
+/**
+ * Returns a failed response's reason as a translatable error, so no server English reaches the
+ * reader.
+ *
+ * @param error - The untrusted `error` field of the response body.
+ * @param status - The HTTP status.
+ * @returns The error the server named, or, for a message the editor doesn't know, a generic one
+ * that names the server's code, or else the status.
+ */
+export function responseError(error: unknown, status: number): PixelArtError {
+  const named = fromErrorData(error);
+  if (named) return named;
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return typeof code === 'string' && ERROR_CODE.test(code)
+    ? new PixelArtError('canvasError', { code })
+    : new PixelArtError('canvasStatus', { status });
+}
+
+/**
+ * Returns a server warning about a committed write in the reader's language.
+ *
+ * @param warning - The untrusted `warning` field of a saved or loaded artwork.
+ * @returns The translated warning, or `undefined` when there is none.
+ */
+function warningText(warning: unknown): string | undefined {
+  if (warning === undefined || warning === null) return undefined;
+  return errorText(i18n.t, fromErrorData(warning) ?? new PixelArtError('draftNotRemoved'));
+}
 
 /** The credentials and initial artwork for one canvas panel, read from the panel's URL. */
 export interface CanvasSession {
@@ -38,6 +70,8 @@ export function readCanvasSession(location: Location): CanvasSession | null {
 
 /** The `fetch` function the store makes requests with. */
 type Fetch = typeof fetch;
+/** A saved or loaded artwork as the canvas server sends it, with its warning untranslated. */
+type ArtworkPayload = Omit<StoredArtwork, 'warning'> & { warning?: unknown };
 /** What the panel tells the canvas server about the artwork it shows. */
 interface PanelState {
   /** The id of the artwork the panel shows. */
@@ -98,13 +132,17 @@ export class CanvasArtworkStore implements ArtworkStore {
       });
       const payload = (await response.json().catch(() => null)) as
         | T
-        | { error?: { code?: string; message?: string } }
+        | { error?: { code?: unknown; message?: unknown } }
         | null;
       if (!response.ok) {
-        const error = (payload as { error?: { code?: string; message?: string } } | null)?.error;
-        if (error?.message) return { ok: false, code: error.code, error: error.message };
-        const localized = new PixelArtError('canvasStatus', { status: response.status });
-        return { ok: false, code: error?.code, error: localized.message, localized };
+        const error = (payload as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+        const localized = responseError(error, response.status);
+        return {
+          ok: false,
+          code: typeof error?.code === 'string' ? error.code : undefined,
+          error: typeof error?.message === 'string' ? error.message : localized.message,
+          localized,
+        };
       }
       return { ok: true, value: payload as T };
     } catch (cause) {
@@ -125,19 +163,34 @@ export class CanvasArtworkStore implements ArtworkStore {
   }
 
   /** Loads a saved artwork and its revision from the canvas server. */
-  load(id: string): Promise<StorageResult<StoredArtwork>> {
-    return this.request('GET', `artwork/${CanvasArtworkStore.id(id)}`);
+  async load(id: string): Promise<StorageResult<StoredArtwork>> {
+    return CanvasArtworkStore.withWarning(
+      await this.request<ArtworkPayload>('GET', `artwork/${CanvasArtworkStore.id(id)}`),
+    );
   }
 
-  /** Saves an artwork through the canvas server, which rejects it if the revision is stale. */
-  save(
+  /**
+   * Saves an artwork through the canvas server, which rejects it if the revision is stale. A
+   * warning that the save committed but its draft remains comes back translated.
+   */
+  async save(
     document: PixelDocument,
     { expectedRevision }: SaveOptions,
   ): Promise<StorageResult<StoredArtwork>> {
-    return this.request('PUT', `artwork/${CanvasArtworkStore.id(document.id)}`, {
-      document,
-      expectedRevision,
-    });
+    return CanvasArtworkStore.withWarning(
+      await this.request<ArtworkPayload>('PUT', `artwork/${CanvasArtworkStore.id(document.id)}`, {
+        document,
+        expectedRevision,
+      }),
+    );
+  }
+
+  // The server sends a warning as a message to translate; the editor shows it as text.
+  private static withWarning(result: StorageResult<ArtworkPayload>): StorageResult<StoredArtwork> {
+    if (!result.ok) return result;
+    const { warning, ...value } = result.value;
+    const text = warningText(warning);
+    return { ok: true, value: text === undefined ? value : { ...value, warning: text } };
   }
 
   /** Deletes a saved artwork through the canvas server, if it is still at `revision`. */
@@ -273,7 +326,7 @@ export class CanvasArtworkStore implements ArtworkStore {
           signal,
         });
         if (!response.ok || !response.body)
-          throw new Error(`Canvas server responded ${response.status}.`);
+          throw new PixelArtError('canvasStatus', { status: response.status });
         await this.readEvents(response.body, signal);
       } catch {
         // Reported below; aborts end the loop.

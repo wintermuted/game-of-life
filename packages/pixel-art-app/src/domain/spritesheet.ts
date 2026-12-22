@@ -266,29 +266,39 @@ export function sheetAnimationFrames(
  *
  * @param value - The value to check.
  * @param keys - The allowed keys. Missing keys are not an error.
- * @param label - The name used in error messages.
- * @throws `Error` if the value is not a plain object or has a key outside `keys`.
+ * @param field - The value's path in the document, used in error messages.
+ * @throws `PixelArtError` if the value is not a plain object or has a key outside `keys`.
  */
-function readRecord(value: unknown, keys: string[], label: string): Record<string, unknown> {
+function readRecord(value: unknown, keys: string[], field: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new Error(`${label} must be an object.`);
+    throw new PixelArtError('docFieldObject', { field });
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some((key) => !keys.includes(key)))
-    throw new Error(`${label} has an unknown field.`);
+  const extra = Object.keys(record).find((key) => !keys.includes(key));
+  if (extra !== undefined)
+    throw new PixelArtError('docUnknownField', { field: `${field}.${extra}` });
   return record;
 }
 
 /**
  * Checks a raw value as a spritesheet animation that fits a grid.
  *
- * @throws `PixelArtError` for a name, cells, delay or play count that is missing or invalid, and
- * `Error` if `value` isn't a plain object with only the animation's fields.
+ * @param value - The raw animation.
+ * @param grid - The grid its cells must fit.
+ * @param field - The animation's path in the document, used in error messages. Defaults to
+ * `animation`.
+ * @returns The animation.
+ * @throws `PixelArtError` if `value` isn't a plain object with only the animation's fields, or
+ * its name, cells, delay or play count is missing or invalid.
  */
-export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimation {
+export function readSheetAnimation(
+  value: unknown,
+  grid: SheetGrid,
+  field = 'animation',
+): SheetAnimation {
   const { name, first, last, delayMs, plays } = readRecord(
     value,
     ['name', 'first', 'last', 'delayMs', 'plays'],
-    'Spritesheet animation',
+    field,
   );
   if (
     typeof name !== 'string' ||
@@ -312,12 +322,12 @@ export function readSheetAnimation(value: unknown, grid: SheetGrid): SheetAnimat
  * @param width - The sheet width, in pixels.
  * @param height - The sheet height, in pixels.
  * @returns The metadata, with only the grid settings (not the fitted counts).
- * @throws `PixelArtError` if the grid or any animation is invalid, there are too many
- * animations or two share a name ignoring case, and `Error` if a field isn't an object or
- * number as the file format requires.
+ * @throws `PixelArtError` if a field isn't an object or number as the file format requires, the
+ * grid or any animation is invalid, there are too many animations or two share a name ignoring
+ * case.
  */
 export function readSheetMetadata(value: unknown, width: number, height: number): SheetMetadata {
-  const { grid, animations } = readRecord(value, ['grid', 'animations'], 'Spritesheet');
+  const { grid, animations } = readRecord(value, ['grid', 'animations'], 'sheet');
   const {
     width: cellWidth,
     height: cellHeight,
@@ -325,11 +335,7 @@ export function readSheetMetadata(value: unknown, width: number, height: number)
     marginY,
     gapX,
     gapY,
-  } = readRecord(
-    grid,
-    ['width', 'height', 'marginX', 'marginY', 'gapX', 'gapY'],
-    'Spritesheet grid',
-  );
+  } = readRecord(grid, ['width', 'height', 'marginX', 'marginY', 'gapX', 'gapY'], 'sheet.grid');
   if (
     typeof cellWidth !== 'number' ||
     typeof cellHeight !== 'number' ||
@@ -338,12 +344,14 @@ export function readSheetMetadata(value: unknown, width: number, height: number)
     typeof gapX !== 'number' ||
     typeof gapY !== 'number'
   )
-    throw new Error('Spritesheet grid settings must be numbers.');
+    throw new PixelArtError('docSheetNumbers', { field: 'sheet.grid' });
   const settings = { width: cellWidth, height: cellHeight, marginX, marginY, gapX, gapY };
   const validatedGrid = makeSheetGrid(width, height, settings);
   if (!Array.isArray(animations) || animations.length > MAX_SHEET_ANIMATIONS)
     throw new PixelArtError('animationLimit', { count: MAX_SHEET_ANIMATIONS });
-  const clips = Array.from(animations, (clip) => readSheetAnimation(clip, validatedGrid));
+  const clips = Array.from(animations, (clip, index) =>
+    readSheetAnimation(clip, validatedGrid, `sheet.animations[${index}]`),
+  );
   if (new Set(clips.map(({ name }) => name.toLowerCase())).size !== clips.length)
     throw new PixelArtError('animationNamesDistinct');
   return { grid: settings, animations: clips };

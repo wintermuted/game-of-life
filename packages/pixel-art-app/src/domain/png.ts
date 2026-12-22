@@ -1,3 +1,4 @@
+import { PixelArtError } from '../i18n/PixelArtError';
 import { PixelDocument, PixelImage, assertPixelDocument, frameImage } from './document';
 
 /** The scales at which artwork can be exported, as output pixels per artwork pixel. */
@@ -114,11 +115,11 @@ export function rasterizeRgba(image: PixelImage, scale: PngScale): Uint8Array {
  * @param scale - The output pixels per artwork pixel. Defaults to `1`.
  * @param frameIndex - The 0-based frame to encode. Defaults to `0`.
  * @returns The bytes of the PNG file.
- * @throws `Error` if `scale` is not one of {@link PNG_SCALES}.
+ * @throws `PixelArtError` if `scale` is not one of {@link PNG_SCALES}.
  * @throws `RangeError` if the frame does not exist.
  */
 export function encodePng(input: PixelDocument, scale: PngScale = 1, frameIndex = 0): Uint8Array {
-  if (!isPngScale(scale)) throw new Error(`PNG scale must be one of ${PNG_SCALES.join(', ')}`);
+  if (!isPngScale(scale)) throw new PixelArtError('pngScale', { scales: PNG_SCALES.join(', ') });
   const document = assertPixelDocument(input);
   const width = document.width * scale;
   const height = document.height * scale;

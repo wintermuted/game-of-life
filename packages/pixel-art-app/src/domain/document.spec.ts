@@ -7,14 +7,44 @@ import {
   createPixelDocument,
   frameImage,
   getPixel,
+  PixelDocument,
+  PixelDocumentError,
+  assertPixelDocument,
   parsePixelDocument,
   serializePixelDocument,
   toStoredDocument,
   validatePixelDocument,
   withIdentity,
+  MAX_DOCUMENT_JSON_LENGTH,
 } from './document';
+import { MAX_PALETTE } from './documentChecks';
+import {
+  MAX_DIMENSION,
+  MAX_DOCUMENT_PIXELS,
+  MAX_FRAME_DELAY_MS,
+  MAX_PLAYS,
+  MIN_DIMENSION,
+} from './documentLimits';
 
 const ID = 'doc-00000001';
+const PIXEL_0 = { field: 'pixels[0]' };
+const FRAME_COUNT = { field: 'frames', min: 1, max: MAX_FRAMES };
+
+// A 128 x 128 document whose frames use a different color for every pixel.
+function rainbow(frames: number): PixelDocument {
+  const document = createPixelDocument({ id: ID, name: 'Rainbow', width: 128, height: 128 });
+  const size = document.width * document.height;
+  return {
+    ...document,
+    frames: Array.from({ length: frames }, (_, frame) => ({
+      delayMs: 100,
+      pixels: Array.from(
+        { length: size },
+        (_, index) => `#${(frame * size + index).toString(16).padStart(6, '0')}`,
+      ),
+    })),
+  };
+}
 
 function legacy(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -126,55 +156,187 @@ describe('pixel document model', () => {
   });
 
   test.each([
-    ['unknown fields', legacy({ extra: 1 }), /unknown field/],
-    ['wrong format', legacy({ format: 'other' }), /format/],
-    ['future versions', legacy({ version: 3 }), /version must be 1 or 2/],
-    ['bad ids', legacy({ id: '../etc' }), /id/],
-    ['empty names', legacy({ name: '' }), /name/],
-    ['padded names', legacy({ name: ' a' }), /whitespace/],
-    ['control characters', legacy({ name: 'a\u0007' }), /control/],
-    ['oversized dimensions', legacy({ width: 129, pixels: [] }), /width/],
-    ['pixel count mismatch', legacy({ pixels: ['#ff0000'] }), /entries/],
-    ['uppercase colors', legacy({ pixels: ['#FF0000', null] }), /pixel 0/],
-    ['alpha colors', legacy({ pixels: ['#ff000080', null] }), /pixel 0/],
-    ['sparse arrays', legacy({ pixels: Object.assign(new Array(2), { 1: null }) }), /pixel 0/],
-    ['v1 pixels in v2', animated({ pixels: ['#ff0000', null] }), /unknown field "pixels"/],
-    ['no frames', animated({ frames: [] }), /1-64 frames/],
+    ['non-objects', [], 'docNotObject', {}],
+    ['unknown fields', legacy({ extra: 1 }), 'docUnknownField', { field: 'extra' }],
+    [
+      'wrong format',
+      legacy({ format: 'other' }),
+      'docFormat',
+      { field: 'format', expected: PIXEL_DOCUMENT_FORMAT },
+    ],
+    [
+      'future versions',
+      legacy({ version: 3 }),
+      'docVersion',
+      { field: 'version', legacy: 1, current: 2 },
+    ],
+    ['bad ids', legacy({ id: '../etc' }), 'docId', { field: 'id', min: 8, max: 64 }],
+    ['non-string names', legacy({ name: 7 }), 'docNameType', { field: 'name' }],
+    ['empty names', legacy({ name: '' }), 'docNameLength', { field: 'name', min: 1, max: 80 }],
+    ['padded names', legacy({ name: ' a' }), 'docNameSpacing', { field: 'name' }],
+    ['control characters', legacy({ name: 'a\u0007' }), 'docNameControl', { field: 'name' }],
+    [
+      'oversized dimensions',
+      legacy({ width: 129, pixels: [] }),
+      'docInteger',
+      { field: 'width', min: MIN_DIMENSION, max: MAX_DIMENSION },
+    ],
+    ['non-array pixels', legacy({ pixels: 'red' }), 'docPixelsArray', { field: 'pixels' }],
+    [
+      'pixel count mismatch',
+      legacy({ pixels: ['#ff0000'] }),
+      'docPixelsLength',
+      { field: 'pixels', count: 2 },
+    ],
+    ['uppercase colors', legacy({ pixels: ['#FF0000', null] }), 'docPixelColor', PIXEL_0],
+    ['alpha colors', legacy({ pixels: ['#ff000080', null] }), 'docPixelColor', PIXEL_0],
+    [
+      'sparse arrays',
+      legacy({ pixels: Object.assign(new Array(2), { 1: null }) }),
+      'docPixelColor',
+      PIXEL_0,
+    ],
+    [
+      'v1 pixels in v2',
+      animated({ pixels: ['#ff0000', null] }),
+      'docUnknownField',
+      { field: 'pixels' },
+    ],
+    ['no frames', animated({ frames: [] }), 'docFrameCount', FRAME_COUNT],
     [
       'too many frames',
       animated({ frames: new Array(MAX_FRAMES + 1).fill({ pixels: [null, null], delayMs: 1 }) }),
-      /1-64 frames/,
+      'docFrameCount',
+      FRAME_COUNT,
     ],
-    ['bad plays', animated({ plays: -1 }), /plays/],
-    ['bad delays', animated({ frames: [{ pixels: [null, null], delayMs: 1.5 }] }), /delayMs/],
-    ['bad frame pixels', animated({ frames: [{ pixels: ['red', null], delayMs: 1 }] }), /pixel 0/],
+    [
+      'too many pixels in total',
+      animated({ width: 128, height: 128, frames: new Array(17).fill({ pixels: [], delayMs: 1 }) }),
+      'docFramePixels',
+      { field: 'frames', max: MAX_DOCUMENT_PIXELS },
+    ],
+    [
+      'bad plays',
+      animated({ plays: -1 }),
+      'docInteger',
+      { field: 'plays', min: 0, max: MAX_PLAYS },
+    ],
+    [
+      'bad delays',
+      animated({ frames: [{ pixels: [null, null], delayMs: 1.5 }] }),
+      'docInteger',
+      { field: 'frames[0].delayMs', min: 0, max: MAX_FRAME_DELAY_MS },
+    ],
+    [
+      'bad frame pixels',
+      animated({ frames: [{ pixels: ['red', null], delayMs: 1 }] }),
+      'docPixelColor',
+      { field: 'frames[0].pixels[0]' },
+    ],
+    ['non-object frames', animated({ frames: [1] }), 'docFieldObject', { field: 'frames[0]' }],
+    [
+      'unknown frame fields',
+      animated({ frames: [{ pixels: [null, null], delayMs: 1, x: 0 }] }),
+      'docUnknownField',
+      { field: 'frames[0].x' },
+    ],
     [
       'pixels and rows together',
       animated({ palette: [], frames: [{ pixels: [null, null], rows: ['0000'], delayMs: 1 }] }),
-      /exactly one/,
+      'docFrameSource',
+      { field: 'frames[0]', pixels: 'pixels', rows: 'rows' },
     ],
-    ['rows without palette', animated({ frames: [{ rows: ['0000'], delayMs: 1 }] }), /palette/],
+    [
+      'rows without palette',
+      animated({ frames: [{ rows: ['0000'], delayMs: 1 }] }),
+      'docRowsPalette',
+      { field: 'frames[0].rows' },
+    ],
+    [
+      'the wrong number of rows',
+      animated({ palette: ['#ff0000'], frames: [{ rows: ['0000', '0000'], delayMs: 1 }] }),
+      'docRowCount',
+      { field: 'frames[0].rows', count: 1 },
+    ],
     [
       'rows of the wrong length',
       animated({ palette: ['#ff0000'], frames: [{ rows: ['01'], delayMs: 1 }] }),
-      /4 lowercase hex/,
+      'docRowDigits',
+      { field: 'frames[0].rows[0]', digits: 4 },
     ],
     [
       'rows outside the palette',
       animated({ palette: ['#ff0000'], frames: [{ rows: ['0102'], delayMs: 1 }] }),
-      /outside the palette/,
+      'docRowPalette',
+      { field: 'frames[0].rows[0]' },
     ],
-    ['duplicate palette colors', animated({ palette: ['#ff0000', '#ff0000'] }), /repeat/],
-  ])('rejects %s', (_label, input, message) => {
+    [
+      'non-array palettes',
+      animated({ palette: 'red' }),
+      'docPaletteSize',
+      { field: 'palette', max: MAX_PALETTE },
+    ],
+    [
+      'bad palette colors',
+      animated({ palette: ['red'] }),
+      'docPaletteColors',
+      { field: 'palette' },
+    ],
+    [
+      'duplicate palette colors',
+      animated({ palette: ['#ff0000', '#ff0000'] }),
+      'docPaletteRepeats',
+      { field: 'palette' },
+    ],
+    ['spritesheets with two frames', animated({ sheet: {} }), 'docSheetBitmap', {}],
+  ])('rejects %s with a translatable problem', (_label, input, key, values) => {
     const result = validatePixelDocument(input);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.join(' ')).toMatch(message);
+    if (!result.ok)
+      expect(
+        result.problems.map((problem) => ({ key: problem.key, values: problem.values })),
+      ).toContainEqual({ key, values });
   });
 
-  test('rejects non-JSON and non-object input with readable errors', () => {
-    expect(() => parsePixelDocument('{')).toThrow(/not valid JSON/);
-    expect(validatePixelDocument([]).ok).toBe(false);
-    expect(validatePixelDocument(null).ok).toBe(false);
+  test('reports every problem with its English text', () => {
+    const result = validatePixelDocument(legacy({ extra: 1, name: '' }));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problems.map((problem) => problem.message)).toStrictEqual([
+      'unknown field "extra"',
+      'name must be 1–80 characters',
+    ]);
+    expect(() => assertPixelDocument(legacy({ extra: 1, name: '' }))).toThrow(
+      'Invalid pixel document: unknown field "extra"; name must be 1–80 characters',
+    );
+  });
+
+  test.each([
+    ['non-JSON text', () => parsePixelDocument('{'), 'docNotJson', {}],
+    [
+      'oversized files',
+      () => parsePixelDocument(' '.repeat(MAX_DOCUMENT_JSON_LENGTH + 1)),
+      'docFileLength',
+      { max: MAX_DOCUMENT_JSON_LENGTH },
+    ],
+    [
+      'more colors than the stored palette holds',
+      () => toStoredDocument(rainbow(5)),
+      'docEditablePalette',
+      { max: MAX_PALETTE },
+    ],
+  ])('rejects %s as an invalid document', (_label, act, key, values) => {
+    let thrown: unknown;
+    try {
+      act();
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(PixelDocumentError);
+    const { problems } = thrown as PixelDocumentError;
+    expect(problems.map((problem) => ({ key: problem.key, values: problem.values }))).toStrictEqual(
+      [{ key, values }],
+    );
   });
 
   test('reassigns identity without changing artwork', () => {

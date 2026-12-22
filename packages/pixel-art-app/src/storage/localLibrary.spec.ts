@@ -1,4 +1,10 @@
-import { applyPixels, createPixelDocument } from '../domain';
+import {
+  MAX_DOCUMENT_JSON_LENGTH,
+  applyPixels,
+  createPixelDocument,
+  serializePixelDocument,
+  withIdentity,
+} from '../domain';
 import { LocalPixelLibrary } from './localLibrary';
 import { BrowserArtworkStore } from './store';
 import { MemoryStorage } from '../test/memoryStorage';
@@ -106,5 +112,33 @@ describe('browser artwork store', () => {
     await store.save(original, { expectedRevision: null });
     const drafts = await store.listDrafts();
     expect(drafts.ok && drafts.value.entries).toStrictEqual([]);
+  });
+
+  test('reports missing artwork and drafts as messages to translate', async () => {
+    const artwork = await store.load(original.id);
+    const draft = await store.loadDraft(original.id);
+    expect(!artwork.ok && artwork.localized?.key).toBe('artworkNotFound');
+    expect(!draft.ok && draft.localized?.key).toBe('draftNotFound');
+    expect(!draft.ok && draft.localized?.values).toStrictEqual({ id: original.id });
+  });
+
+  test.each([
+    ['too large', () => ' '.repeat(MAX_DOCUMENT_JSON_LENGTH + 201), 'storedTooLarge'],
+    ['not JSON', () => '{not json', 'storedMalformed'],
+    ['not an object', () => 'null', 'storedMalformed'],
+    ['unknown fields', () => '{"revision":null,"document":{},"x":1}', 'storedUnknownFields'],
+    ['a malformed revision', () => '{"revision":"Not A Revision","document":{}}', 'storedRevision'],
+    ['an invalid document', () => '{"revision":null,"document":{}}', 'invalidDocument'],
+    [
+      'another artwork',
+      () =>
+        `{"revision":null,"document":${serializePixelDocument(withIdentity(original, 'other-0001', 'Art'))}}`,
+      'storedIdMismatch',
+    ],
+  ])('reports a stored entry that is %s as a message to translate', async (_label, text, key) => {
+    storage.items.set(`pixel-art:v1:doc:${original.id}`, text());
+    const result = await store.load(original.id);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.localized?.key).toBe(key);
   });
 });

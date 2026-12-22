@@ -1,4 +1,7 @@
 import { CanvasArtworkStore, readCanvasSession } from './canvasStore';
+import { createPixelDocument } from '../domain';
+import i18n from '../i18n/config';
+import { failureText } from '../i18n/errorText';
 import { StoreEvent } from '../storage/store';
 
 const session = { panel: 'pixel-1', token: 'secret-token', documentId: null };
@@ -44,7 +47,7 @@ describe('CanvasArtworkStore', () => {
     );
     const store = new CanvasArtworkStore(session, fetchImpl as unknown as typeof fetch);
     const result = await store.load('artwork-aaaa0001');
-    expect(result).toStrictEqual({ ok: false, code: 'conflict', error: 'Changed.' });
+    expect(result).toMatchObject({ ok: false, code: 'conflict', error: 'Changed.' });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/artwork/artwork-aaaa0001');
     expect(init.headers).toMatchObject({
@@ -117,5 +120,99 @@ describe('CanvasArtworkStore', () => {
     pending[1](jsonResponse(200, { writable: true }));
     await tick();
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('CanvasArtworkStore errors', () => {
+  const en = i18n.getFixedT('en');
+  const es = i18n.getFixedT('es');
+
+  // Returns what a request that the server answers with `status` and `body` shows the reader.
+  async function failure(status: number, body: unknown): Promise<{ en: string; es: string }> {
+    const fetchImpl = vi.fn(async () =>
+      body === undefined ? new Response('', { status }) : jsonResponse(status, body),
+    );
+    const store = new CanvasArtworkStore(session, fetchImpl as unknown as typeof fetch);
+    const result = await store.load('artwork-aaaa0001');
+    if (result.ok) throw new Error('Expected the request to fail.');
+    return { en: failureText(en, result), es: failureText(es, result) };
+  }
+
+  test('shows the message the server names, translated, instead of its English text', async () => {
+    const body = {
+      error: {
+        code: 'not_found',
+        message: 'No artwork with id artwork-aaaa0001.',
+        key: 'artworkNotFound',
+        values: { id: 'artwork-aaaa0001' },
+      },
+    };
+    expect(await failure(404, body)).toStrictEqual({
+      en: 'No artwork with id artwork-aaaa0001.',
+      es: 'No hay ninguna obra con el id artwork-aaaa0001.',
+    });
+  });
+
+  test('lists each problem of an invalid document the server rejected', async () => {
+    const body = {
+      error: {
+        code: 'invalid_artwork',
+        message: 'Invalid pixel document: unknown field "extra"; name must be 1–80 characters',
+        key: 'invalidDocument',
+        values: {},
+        problems: [
+          { key: 'docUnknownField', values: { field: 'extra' } },
+          { key: 'docNameLength', values: { field: 'name', min: 1, max: 80 } },
+        ],
+      },
+    };
+    expect((await failure(400, body)).es).toBe(
+      'Documento de pixel art no válido: campo desconocido "extra" y name debe tener entre 1 y 80 caracteres',
+    );
+  });
+
+  test('falls back to the code, then the status, for errors the editor does not know', async () => {
+    const unknown = { error: { code: 'unsafe_path', message: 'Artwork x is not a regular file.' } };
+    expect(await failure(400, unknown)).toStrictEqual({
+      en: 'The canvas server could not complete the request (unsafe_path).',
+      es: 'El servidor del lienzo no pudo completar la solicitud (unsafe_path).',
+    });
+    const badKey = { error: { code: 'conflict', key: 'docRowCount', values: {}, message: 'x' } };
+    expect((await failure(409, badKey)).en).toBe(
+      'The canvas server could not complete the request (conflict).',
+    );
+    expect((await failure(502, undefined)).es).toBe('El servidor del lienzo respondió 502.');
+    expect((await failure(500, { error: { code: '<b>', message: 'x' } })).en).toBe(
+      'Canvas server responded 500.',
+    );
+  });
+
+  test('translates a save warning and drops its English text', async () => {
+    const document = createPixelDocument({ id: 'artwork-aaaa0001', name: 'Cat' });
+    const reply = (warning: unknown) =>
+      vi.fn(async () => jsonResponse(200, { document, revision: 'r', warning }));
+    const save = (warning: unknown) =>
+      new CanvasArtworkStore(session, reply(warning) as unknown as typeof fetch).save(document, {
+        expectedRevision: null,
+      });
+    await i18n.changeLanguage('es');
+    try {
+      const named = await save({
+        key: 'draftNotRemoved',
+        values: {},
+        message: 'Saved, but its recovery draft could not be removed: EBUSY',
+      });
+      expect(named.ok && named.value.warning).toBe(
+        'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
+      );
+      const unknown = await save('Saved, but its recovery draft could not be removed: EBUSY');
+      expect(unknown.ok && unknown.value.warning).toBe(
+        'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
+      );
+      const none = await save(undefined);
+      expect(none.ok && none.value).toStrictEqual({ document, revision: 'r' });
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

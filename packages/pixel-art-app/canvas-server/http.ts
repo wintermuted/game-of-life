@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { toErrorData } from '../src/domain';
+import { PixelArtError } from '../src/i18n/PixelArtError';
 import { ArtworkCoordinator, PanelState } from './coordinator';
 import { CanvasFault, MAX_FILE_BYTES } from './files';
 
@@ -15,7 +17,8 @@ function send(res: ServerResponse, status: number, body: unknown): void {
 }
 
 /**
- * Sends an error response as `{ error: { code, message } }`. Errors other than
+ * Sends an error response as `{ error: { code, message } }`, adding the `key`, `values` and any
+ * `problems` the panel translates when the fault has a translatable message. Errors other than
  * {@link CanvasFault} are reported as `'internal_error'` with status 500.
  */
 function fail(res: ServerResponse, error: unknown): void {
@@ -27,7 +30,13 @@ function fail(res: ServerResponse, error: unknown): void {
           error instanceof Error ? error.message : String(error),
           500,
         );
-  send(res, fault.status, { error: { code: fault.code, message: fault.message } });
+  send(res, fault.status, {
+    error: {
+      code: fault.code,
+      message: fault.message,
+      ...(fault.localized ? toErrorData(fault.localized) : {}),
+    },
+  });
 }
 
 /**
@@ -139,7 +148,7 @@ export function createCanvasMiddleware(
     void (async () => {
       try {
         const origin = getOrigin();
-        if (!origin) throw new CanvasFault('unavailable', 'Canvas server is starting.', 503);
+        if (!origin) throw new CanvasFault('unavailable', new PixelArtError('canvasStarting'), 503);
         checkRequestOrigin(req, origin);
         const [, , resource, rawId] = url.pathname.split('/');
         const method = req.method ?? 'GET';

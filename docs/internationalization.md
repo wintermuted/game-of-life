@@ -140,8 +140,14 @@ editor and credits headers. The catalogs are split by area (`enSheet`,
 - Artwork names, sample spritesheet names and credits, and the names people give
   frames and artwork are content, like pattern names. They are wrapped in
   `translate="no"` where they appear.
-- Messages from the file-format validator (`PixelDocumentError`) and the canvas
-  server stay English; they are diagnostics, not interface text.
+- The file-format validator reports each problem as a key and values, such as
+  `docUnknownField` with `{ field }`, in a `PixelDocumentError`. `errorText`
+  lists the translated problems, and its English `message` keeps them for logs
+  and agents.
+- Canvas server errors carry the same `key`, `values` and `problems` beside their
+  `code`. The canvas maps them to the catalog and shows
+  `canvasError` with the code (or `canvasStatus`) for errors it doesn't know, so
+  server English never reaches the panel.
 - `ThemeSelect` in `@wintermuted/ui-react` has fixed English labels, so the builder
   uses a small local `ThemeSelect` with translated options.
 
