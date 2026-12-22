@@ -94,7 +94,7 @@ export function useExploreActions(
 
     setSavedTemplateNames({
       ...currentTemplateNames,
-      [hash]: forkTitle,
+      [forkBoardId]: forkTitle,
     });
     upsertSavedBoard(hash, forkTitle, forkBoardId);
     upsertForkOrigin(forkBoardId, {
@@ -105,7 +105,7 @@ export function useExploreActions(
       forkerName: currentProfileName,
       forkedPatternTitle: forkTitle,
     });
-    trackRecentBoard(hash, forkTitle);
+    trackRecentBoard(hash, forkTitle, forkBoardId);
     setForkOrigins(getForkOrigins());
     setPatternMetrics(buildPatternMetrics(allPatterns));
     showToast({ key: 'messages.patternForked', values: { name: patternName } });
