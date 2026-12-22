@@ -21,7 +21,8 @@ function main() {
   const { chromium } = require(require.resolve('playwright', { paths: [root] }));
   const executable = chromium.executablePath();
   console.log(`Playwright ${installed} installed; lockfile ${locked}; Chromium ${executable}`);
-  if (installed !== locked) throw new Error(`Run npm ci: Playwright ${installed} is not ${locked}.`);
+  if (installed !== locked)
+    throw new Error(`Run npm ci: Playwright ${installed} is not ${locked}.`);
   if (!existsSync(executable)) {
     throw new Error(
       `This container has no Chromium for Playwright ${locked}. Use ${playwrightImage(locked)}.`,
