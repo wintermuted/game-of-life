@@ -30,6 +30,8 @@ if (
     strokeRect: vi.fn(),
     beginPath: vi.fn(),
     closePath: vi.fn(),
+    rect: vi.fn(),
+    clip: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     arc: vi.fn(),

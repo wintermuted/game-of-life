@@ -18,7 +18,7 @@ still apply before a public release.
 | Lint      | The 27 `jsx-a11y` rules in `.oxlintrc.a11y.json`, in every package with JSX.                                                                                                             | `npm run lint` and each package's `lint` target; the CI lint job.                 |
 | Storybook | Every story renders in headless Chromium. An axe violation, a render error or a failing `play` function fails the story's test, because `preview.tsx` sets `a11y.test: 'error'`.         | `@game-of-life/storybook:a11y`; the CI **Accessibility** job.                     |
 | Pages     | axe with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on every page reachable without signing in, in light and dark themes. Any violation fails.                   | `@game-of-life/app:a11y` and `@game-of-life/pixel-art-app:a11y`; the same CI job. |
-| Keyboard  | On the play page: pan, zoom and recenter shortcuts, Start and Pause, the mini map buttons, Tab leaving the board area, and board shortcuts staying inactive behind the shortcuts dialog. | `@game-of-life/app:a11y`; the same CI job.                                        |
+| Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping.       | `@game-of-life/app:a11y`; the same CI job.                                        |
 
 The page checks cover these views:
 
@@ -91,7 +91,7 @@ Accessibility panel. Lint runs with `npm run lint`.
   Storybook's `useArgs` has no effect when Vitest runs the stories.
 - Don't turn off a lint rule, a story's a11y test or an axe rule to make CI
   pass. Fix the barrier, or scope an exclusion as narrowly as possible, with a
-  comment that gives the reason and links an issue labeled `accessibility`.
+  comment that gives the reason and links an issue labeled `a11y`.
 
 ## What isn't covered
 
@@ -114,10 +114,28 @@ The automated checks don't cover:
 Check these by hand before a public release: keyboard-only use, a screen reader,
 200% zoom and 320 px reflow, reduced motion, and contrast in every theme.
 
+## The board from the keyboard
+
+The Game of Life board is one tab stop with the `application` role, named
+"Game board". Its description gives the generation, the live cell count, the
+cursor's cell and the keys below. While the board has focus:
+
+- Arrow keys move a cell cursor, 10 cells at a time with Shift, and pan the view
+  to keep it visible.
+- In edit mode, Enter uses the selected tool on the cursor's cell. The pencil
+  turns the cell on or off, the eraser clears it, the stamp places the selected
+  pattern there, and the selection tool starts or ends a selection. Escape also
+  ends a selection.
+- In edit mode, Shift+F10 or the Menu key opens the insert pattern menu at the
+  cursor.
+- A polite live region announces the cursor's cell and whether it's live after
+  each move or change.
+
+The play page's other shortcuts, such as W, A, S and D to pan and Space to run,
+still work while the board has focus. Clicking the board focuses it without
+showing the cursor; the next arrow key or Enter starts from the cell under the
+pointer.
+
 ## Known gaps
 
-- **The Game of Life board is pointer-only.** The canvas has no accessible name
-  or text alternative, and keyboard users can't select a cell, paint or erase
-  cells, stamp a pattern or open the board's context menu to insert one. They
-  can pan, zoom, recenter and run the simulation, choose a pattern from the
-  catalog, and load one as text from the diagnostics panel.
+None are known. File any barrier you find as an issue labeled `a11y`.

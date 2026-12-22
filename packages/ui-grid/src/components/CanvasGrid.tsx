@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { DEFAULT_LIVE_CELL_COLOR, LifeGrid } from '@game-of-life/core';
 import useCanvasDrawing, { HoveredCell } from './useCanvasDrawing';
 import { ColorPalette, useThemeMode } from '@game-of-life/ui';
 import { CELL_GAP, hitTestCell } from '../canvas';
+import {
+  fromCanvasIndices,
+  getGridBounds,
+  parseCoordinateKey,
+  toCanvasCell,
+} from './boardGeometry';
+import useBoardCursor from './useBoardCursor';
+import BoardDescription, { getDescriptionIds } from './BoardDescription';
 
 /** Props for {@link CanvasGrid}. */
 interface Props {
@@ -50,8 +59,18 @@ interface Props {
   stampPattern?: LifeGrid | null;
   /** Called when the user clicks a cell with the stamp tool. */
   onStampPatternAtCoordinate?: (coordinate: string) => void;
-  /** Called when the user drags with the grab tool, with the offset change. */
+  /**
+   * Called to pan the view by whole cells: when the user drags with the grab
+   * tool, or when the keyboard cursor moves off the canvas.
+   */
   onPanByDrag?: (deltaX: number, deltaY: number) => void;
+  /** The number of generations played, for screen readers. Defaults to `0`. */
+  generation?: number;
+  /**
+   * Whether the board is only decoration: not focusable, with no keyboard
+   * cursor or screen reader text. Defaults to `false`.
+   */
+  isDecorative?: boolean;
   /** Called when the number of visible columns or rows, or the pan, changes. */
   onViewportMetricsChange?: (metrics: {
     columns: number;
@@ -61,56 +80,10 @@ interface Props {
   }) => void;
 }
 
-/** A board position parsed from an `"x,y"` coordinate key. */
-interface ParsedCoordinate {
-  /** The column, increasing to the right. */
-  x: number;
-  /** The row, increasing upward. */
-  y: number;
-}
-
-/** Parses an `"x,y"` key, or returns `null` if a part isn't a number. */
-function parseCoordinateKey(coordinate: string): ParsedCoordinate | null {
-  const [xString, yString] = coordinate.split(',');
-  const x = Number(xString);
-  const y = Number(yString);
-
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    return null;
-  }
-
-  return { x, y };
-}
-
-/** Returns the smallest rectangle around a grid's cells, or `null` if empty. */
-function getGridBounds(
-  grid: LifeGrid,
-): { minX: number; maxX: number; minY: number; maxY: number } | null {
-  const coordinates = Object.keys(grid)
-    .map(parseCoordinateKey)
-    .filter((entry): entry is ParsedCoordinate => entry !== null);
-
-  if (coordinates.length === 0) return null;
-
-  return coordinates.reduce(
-    (bounds, coordinate) => ({
-      minX: Math.min(bounds.minX, coordinate.x),
-      maxX: Math.max(bounds.maxX, coordinate.x),
-      minY: Math.min(bounds.minY, coordinate.y),
-      maxY: Math.max(bounds.maxY, coordinate.y),
-    }),
-    {
-      minX: coordinates[0].x,
-      maxX: coordinates[0].x,
-      minY: coordinates[0].y,
-      maxY: coordinates[0].y,
-    },
-  );
-}
-
 /**
  * Draws the board on a canvas that fills its container, and lets the user
- * paint, erase, select, stamp and pan with the pointer.
+ * paint, erase, select, stamp and pan with the pointer, or with a keyboard
+ * cursor while the board has focus.
  *
  * Board `y` increases upward. The origin sits at the canvas center, shifted
  * by `offsetX` and `offsetY`.
@@ -138,10 +111,14 @@ function CanvasGrid({
   stampPattern = null,
   onStampPatternAtCoordinate,
   onPanByDrag,
+  generation = 0,
+  isDecorative = false,
   onViewportMetricsChange,
 }: Props): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const descriptionId = useId();
+  const { t } = useTranslation();
   const isPointerDownRef = useRef(false);
   const isGrabPanningRef = useRef(false);
   const lastGrabPointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -195,25 +172,32 @@ function CanvasGrid({
   const cellStride = cellSize + CELL_GAP;
   const calculatedGridColumns = Math.max(2, Math.floor(canvasWidth / cellStride));
   const calculatedGridRows = Math.max(2, Math.floor(canvasHeight / cellStride));
+  const viewport = useMemo(
+    () => ({ columns: calculatedGridColumns, rows: calculatedGridRows, offsetX, offsetY }),
+    [calculatedGridColumns, calculatedGridRows, offsetX, offsetY],
+  );
+  const cursor = useBoardCursor({
+    grid,
+    viewport,
+    pointerCoordinate: hoveredCell?.coordinate ?? null,
+    isEditMode,
+    activeEditTool,
+    activeDrawColor,
+    stampPattern,
+    onCellPaint,
+    onPaintStart,
+    onStampPatternAtCoordinate,
+    onContextCoordinateRequest,
+    onSelectionStart,
+    onSelectionChange,
+    onSelectionEnd,
+    onPanByDrag,
+    onHoverCoordinateChange,
+  });
 
   const getCanvasPositionFromCoordinate = useCallback(
-    (coordinate: string) => {
-      const [xString, yString] = coordinate.split(',');
-      const x = Number(xString);
-      const y = Number(yString);
-
-      if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return null;
-      }
-
-      const halfCols = Math.floor(calculatedGridColumns / 2);
-      const halfRows = Math.floor(calculatedGridRows / 2);
-      const canvasRowIndex = x + halfCols - offsetX;
-      const canvasColumnIndex = halfRows - 1 - y - offsetY;
-
-      return { canvasRowIndex, canvasColumnIndex };
-    },
-    [calculatedGridColumns, calculatedGridRows, offsetX, offsetY],
+    (coordinate: string) => toCanvasCell(coordinate, viewport),
+    [viewport],
   );
 
   function getHoveredCellFromPointer(
@@ -231,19 +215,8 @@ function CanvasGrid({
       gap: CELL_GAP,
     });
     if (!hit) return null;
-    const canvasRowIndex = hit.column;
-    const canvasColumnIndex = hit.row;
 
-    const halfCols = Math.floor(calculatedGridColumns / 2);
-    const halfRows = Math.floor(calculatedGridRows / 2);
-    const gridX = canvasRowIndex - halfCols + offsetX;
-    const gridY = halfRows - 1 - canvasColumnIndex - offsetY;
-
-    return {
-      canvasRowIndex,
-      canvasColumnIndex,
-      coordinate: `${gridX},${gridY}`,
-    };
+    return fromCanvasIndices(hit.column, hit.row, viewport);
   }
 
   function endPaintStroke(): void {
@@ -339,7 +312,8 @@ function CanvasGrid({
     offsetY,
     palette,
     isDark,
-    hoveredCell,
+    hoveredCell: cursor.cursorCell ?? hoveredCell,
+    cursorCell: cursor.cursorCell,
     isEditMode,
     activeEditTool,
     stampPattern,
@@ -353,6 +327,7 @@ function CanvasGrid({
   });
 
   const handleCanvasMouseDown = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    cursor.handlePointerDown();
     if (event.button !== 0) return;
     if (!isEditMode && activeEditTool !== 'grab') return;
 
@@ -391,6 +366,7 @@ function CanvasGrid({
   };
 
   const handleCanvasMouseMove = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    cursor.handlePointerMove(event.clientX, event.clientY);
     const nextHoveredCell = getHoveredCellFromPointer(event);
 
     setHoveredCell((previous) => {
@@ -448,6 +424,7 @@ function CanvasGrid({
 
   const handleCanvasContextMenu = (event: React.MouseEvent<HTMLCanvasElement>) => {
     event.preventDefault();
+    if (cursor.handleContextMenu(event.timeStamp)) return;
 
     const nextHoveredCell = getHoveredCellFromPointer(event);
     if (!nextHoveredCell) return;
@@ -466,6 +443,18 @@ function CanvasGrid({
     onHoverCoordinateChange?.(null);
   };
 
+  const keyboardProps = isDecorative
+    ? {}
+    : {
+        role: 'application',
+        'aria-label': t('controls.boardLabel'),
+        'aria-describedby': getDescriptionIds(descriptionId),
+        tabIndex: 0,
+        onKeyDown: cursor.handleKeyDown,
+        onFocus: cursor.handleFocus,
+        onBlur: cursor.handleBlur,
+      };
+
   return (
     <div className="CanvasGrid" ref={containerRef}>
       <canvas
@@ -473,12 +462,23 @@ function CanvasGrid({
         width={canvasWidth}
         height={canvasHeight}
         className={`canvas-grid-surface${isEditMode || activeEditTool === 'grab' ? ' canvas-grid-surface-editable' : ''}${isEditMode || activeEditTool === 'grab' ? ` canvas-grid-surface-tool-${activeEditTool}` : ''}${isGrabPanningRef.current ? ' canvas-grid-surface-tool-grab-active' : ''}`}
+        {...keyboardProps}
         onMouseDown={handleCanvasMouseDown}
         onMouseMove={handleCanvasMouseMove}
         onMouseUp={handleCanvasMouseUp}
         onContextMenu={handleCanvasContextMenu}
         onMouseLeave={handleCanvasMouseLeave}
       />
+      {!isDecorative && (
+        <BoardDescription
+          id={descriptionId}
+          generation={generation}
+          liveCellCount={Object.keys(grid).length}
+          cursorCoordinate={cursor.cursorCoordinate}
+          isCursorCellAlive={grid[cursor.cursorCoordinate] !== undefined}
+          announcement={cursor.announcement}
+        />
+      )}
     </div>
   );
 }

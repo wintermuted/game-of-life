@@ -42,6 +42,7 @@ function LandingSimulation({ initialGrid }: Props) {
         gridSize={100}
         cellSize={CELL_SIZE}
         onHoverCoordinateChange={() => {}}
+        isDecorative
       />
     </div>
   );
