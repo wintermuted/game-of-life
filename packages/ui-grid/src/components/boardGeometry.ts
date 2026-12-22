@@ -106,6 +106,17 @@ export function isOnCanvas(cell: HoveredCell | null, viewport: BoardViewport): b
   );
 }
 
+/** Returns the cell itself if the canvas shows it, otherwise the nearest cell at the canvas edge. */
+export function clampToCanvas(cell: HoveredCell, viewport: BoardViewport): HoveredCell {
+  if (isOnCanvas(cell, viewport)) return cell;
+
+  return fromCanvasIndices(
+    Math.min(Math.max(cell.canvasRowIndex, 0), viewport.columns - 1),
+    Math.min(Math.max(cell.canvasColumnIndex, 0), viewport.rows - 1),
+    viewport,
+  );
+}
+
 /**
  * Returns the cell a keyboard cursor starts on: the origin when the canvas shows it, otherwise
  * the cell at the canvas center.

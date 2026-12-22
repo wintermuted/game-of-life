@@ -5,7 +5,7 @@ import type { CursorAnnouncement } from './useBoardCursor';
 
 /** Props for {@link BoardDescription}. */
 interface Props {
-  /** The prefix of the ids the board's `aria-describedby` lists; see {@link getDescriptionIds}. */
+  /** The prefix of the ids the board's `aria-describedby` lists; see `getDescriptionIds`. */
   id: string;
   /** The number of generations played. */
   generation: number;
@@ -17,11 +17,6 @@ interface Props {
   isCursorCellAlive: boolean;
   /** The cell to announce after the cursor moves or changes the board, or `null`. */
   announcement: CursorAnnouncement | null;
-}
-
-/** Returns the `aria-describedby` value for a board described by a {@link BoardDescription}. */
-export function getDescriptionIds(id: string): string {
-  return `${id}-summary ${id}-cursor ${id}-keys`;
 }
 
 /**

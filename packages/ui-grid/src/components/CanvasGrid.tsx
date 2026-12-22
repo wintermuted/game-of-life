@@ -11,7 +11,8 @@ import {
   toCanvasCell,
 } from './boardGeometry';
 import useBoardCursor from './useBoardCursor';
-import BoardDescription, { getDescriptionIds } from './BoardDescription';
+import BoardDescription from './BoardDescription';
+import { getDescriptionIds } from './boardDescriptionIds';
 
 /** Props for {@link CanvasGrid}. */
 interface Props {

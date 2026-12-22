@@ -4,6 +4,7 @@ import type { LifeGrid } from '@game-of-life/core';
 import type { HoveredCell } from './useCanvasDrawing';
 import {
   BoardViewport,
+  clampToCanvas,
   getStartCoordinate,
   isOnCanvas,
   parseCoordinateKey,
@@ -67,7 +68,10 @@ interface Options {
   onSelectionStart?: (coordinate: string) => void;
   /** Called when the cursor moves during a selection. */
   onSelectionChange?: (coordinate: string) => void;
-  /** Called when Enter or Escape ends a selection, or the board loses the keyboard. */
+  /**
+   * Called when Enter or Escape ends a keyboard selection, or when the board loses focus, edit
+   * mode ends or the tool changes during one.
+   */
   onSelectionEnd?: () => void;
   /** Called to pan the view by whole cells, keeping the cursor on the canvas. */
   onPanByDrag?: (deltaX: number, deltaY: number) => void;
@@ -77,7 +81,10 @@ interface Options {
 
 /** The keyboard cursor's state and the board's keyboard handlers. */
 export interface BoardCursor {
-  /** The cell the cursor is on, or would start on when the board gets focus. */
+  /**
+   * The cell the cursor is on, or would start on when the board gets focus. When the view pans
+   * away from it, the cursor moves to the nearest cell at the canvas edge.
+   */
   cursorCoordinate: string;
   /** The cursor's canvas cell while it is shown and on the canvas, otherwise `null`. */
   cursorCell: HoveredCell | null;
@@ -119,15 +126,21 @@ export default function useBoardCursor(options: Options): BoardCursor {
   const menuKeyTimeRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
-  const storedCell = useMemo(
-    () => (storedCoordinate ? toCanvasCell(storedCoordinate, viewport) : null),
-    [storedCoordinate, viewport],
-  );
-  const cursorCoordinate =
-    storedCoordinate && isOnCanvas(storedCell, viewport)
-      ? storedCoordinate
-      : getStartCoordinate(viewport);
+  const storedCell = useMemo(() => {
+    const cell = storedCoordinate ? toCanvasCell(storedCoordinate, viewport) : null;
+
+    return cell ? clampToCanvas(cell, viewport) : null;
+  }, [storedCoordinate, viewport]);
+  const cursorCoordinate = storedCell?.coordinate ?? getStartCoordinate(viewport);
   const cursorCell = isShown && isOnCanvas(storedCell, viewport) ? storedCell : null;
+  const { onSelectionEnd } = options;
+
+  useEffect(() => {
+    if (!isSelectingRef.current || (isEditMode && activeEditTool === 'selection')) return;
+
+    isSelectingRef.current = false;
+    onSelectionEnd?.();
+  }, [isEditMode, activeEditTool, onSelectionEnd]);
 
   useEffect(() => {
     const coordinate = pendingAnnouncementRef.current;

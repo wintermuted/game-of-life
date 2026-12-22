@@ -121,7 +121,8 @@ The Game of Life board is one tab stop with the `application` role, named
 cursor's cell and the keys below. While the board has focus:
 
 - Arrow keys move a cell cursor, 10 cells at a time with Shift, and pan the view
-  to keep it visible.
+  to keep it visible. If the view pans away from the cursor, the cursor stays on
+  the nearest visible cell.
 - In edit mode, Enter uses the selected tool on the cursor's cell. The pencil
   turns the cell on or off, the eraser clears it, the stamp places the selected
   pattern there, and the selection tool starts or ends a selection. Escape also

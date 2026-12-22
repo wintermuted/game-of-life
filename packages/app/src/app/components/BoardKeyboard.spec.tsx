@@ -14,6 +14,7 @@ const block: LifeGrid = {
 
 interface BoardProps {
   tool: 'pencil' | 'stamp' | 'selection';
+  isEditMode?: boolean;
   onStamp?: (coordinate: string) => void;
   onInsert?: (coordinate: string) => void;
   onSelectionStart?: (coordinate: string) => void;
@@ -21,14 +22,20 @@ interface BoardProps {
   onSelectionEnd?: () => void;
 }
 
-function Board({ tool, onStamp, onInsert, ...selection }: BoardProps): React.JSX.Element {
+function Board({
+  tool,
+  isEditMode = true,
+  onStamp,
+  onInsert,
+  ...selection
+}: BoardProps): React.JSX.Element {
   const [grid, setGrid] = useState<LifeGrid>({});
   const game = useMemo(() => new Game(grid), [grid]);
 
   return (
     <Grid
       game={game}
-      isEditMode
+      isEditMode={isEditMode}
       activeEditTool={tool}
       activeDrawColor="#123456"
       stampPattern={block}
@@ -111,6 +118,18 @@ describe('board keyboard use', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Cursor at (0, 20), empty cell.');
   });
 
+  test('keeps the cursor on the nearest visible cell when the view pans away from it', () => {
+    render(<Board tool="pencil" />);
+    const board = focusBoard();
+    const panRight = screen.getByRole('button', { name: 'Pan right' });
+
+    for (let pans = 0; pans < 3; pans++) fireEvent.click(panRight);
+    expect(board).toHaveAccessibleDescription(/Cursor at \(10, 0\), empty cell\./);
+    fireEvent.keyDown(board, { key: 'Enter' });
+
+    expect(screen.getByRole('status')).toHaveTextContent('Cursor at (10, 0), live cell.');
+  });
+
   test('opens the insert menu at the cursor once for Shift+F10', () => {
     const onInsert = vi.fn();
     render(<Board tool="pencil" onInsert={onInsert} />);
@@ -144,5 +163,20 @@ describe('board keyboard use', () => {
     expect(onSelectionStart).toHaveBeenCalledExactlyOnceWith('0,0');
     expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('1,0');
     expect(onSelectionEnd).toHaveBeenCalledOnce();
+  });
+
+  test('ends a keyboard selection when edit mode ends', () => {
+    const handlers = { onSelectionStart: vi.fn(), onSelectionEnd: vi.fn() };
+    const { rerender } = render(<Board tool="selection" {...handlers} />);
+    const board = focusBoard();
+
+    fireEvent.keyDown(board, { key: 'Enter' });
+    rerender(<Board tool="selection" isEditMode={false} {...handlers} />);
+    expect(handlers.onSelectionEnd).toHaveBeenCalledOnce();
+    rerender(<Board tool="selection" {...handlers} />);
+    fireEvent.keyDown(board, { key: 'Enter' });
+
+    expect(handlers.onSelectionStart).toHaveBeenCalledTimes(2);
+    expect(handlers.onSelectionEnd).toHaveBeenCalledOnce();
   });
 });
