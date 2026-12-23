@@ -252,7 +252,7 @@ export default function useArtworkSession(
       setError(null);
       setNotice(
         result.value.warning !== undefined
-          ? { text: result.value.warning }
+          ? { error: result.value.warning }
           : {
               key: 'messages.saved',
               values: { name: target.name, place: { key: `store.${store.kind}` } },

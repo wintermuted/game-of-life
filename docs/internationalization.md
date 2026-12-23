@@ -135,8 +135,9 @@ editor and credits headers. The catalogs are split by area (`enSheet`,
   from `src/i18n/message.ts` and translated with `messageText(t, message)` when
   they render, so they follow a language switch. A `PixelArtError` behind an error
   stays data too: `causeMessage(cause)` and `failureMessage(result)` turn it into a
-  nested message. Text with no catalog entry, such as a canvas server warning, is a
-  `{ text }` message shown as it is.
+  nested message, and the canvas server's draft warning reaches the notice as an
+  `{ error }` message. Text with no catalog entry, such as an error from outside
+  the editor, is a `{ text }` message shown as it is.
 - Artwork names, sample spritesheet names and credits, and the names people give
   frames and artwork are content, like pattern names. They are wrapped in
   `translate="no"` where they appear.
