@@ -1,13 +1,14 @@
 import indexHtml from '../index.html?raw';
 import redirectHtml from '../public/404.html?raw';
 import manifest from '../public/manifest.json';
+import { renderShell, SHELL_TEXT } from './i18n/shell';
 
 const title = 'Game of Life | Draw, change the rules and share';
 const description =
   'Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser.';
 
 function readHead(): Document {
-  return new DOMParser().parseFromString(indexHtml, 'text/html');
+  return new DOMParser().parseFromString(renderShell(indexHtml, SHELL_TEXT[0]), 'text/html');
 }
 
 function metaContent(page: Document, attribute: 'name' | 'property', key: string): string[] {

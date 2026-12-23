@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { runnerImport } from 'vite';
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   if (
     process.env.VITE_HOSTED_IDENTITY !== undefined &&
     (process.env.VITE_HOSTED_IDENTITY !== '1' ||
@@ -12,8 +13,13 @@ export default defineConfig(({ mode }) => {
       process.env.VITE_LOCAL_IDENTITY !== undefined)
   )
     throw new Error('Hosted identity requires its dedicated mode, root base and no local opt-in.');
+  // Vite's module runner loads the shell plugin, because Node can't import the TypeScript catalogs.
+  const { module: shell } = await runnerImport<typeof import('./src/i18n/shell')>(
+    path.resolve(import.meta.dirname, 'src/i18n/shell.ts'),
+    { configFile: false, root: import.meta.dirname },
+  );
   return {
-    plugins: [react()],
+    plugins: [react(), shell.localizedShell()],
     base: process.env.VITE_BASE_URL || '/game-of-life/',
     resolve: {
       alias: {
