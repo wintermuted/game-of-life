@@ -130,7 +130,7 @@ jobs:
 
   accessibility:
     needs: changes
-    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/pixel-art-app') || contains(needs.changes.outputs.projects, '@game-of-life/storybook')
+    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/storybook')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The lockfile's Playwright image already has Chromium and its system libraries, so the job
@@ -157,7 +157,7 @@ jobs:
 
   pseudo-locales:
     needs: changes
-    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/pixel-art-app')
+    if: contains(needs.changes.outputs.projects, '@game-of-life/app')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Runs in the same image as the accessibility job, for the same reason.

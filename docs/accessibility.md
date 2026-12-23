@@ -2,7 +2,7 @@
 
 [Back to README](../README.md) | [Development](development.md)
 
-The Game of Life app, the Pixel Art Builder and the product component library
+The Game of Life app and the product component library
 target [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA. This follows the
 wintermuted accessibility standard, `accessibility/STANDARD.md` in
 [wintermuted/corpo](https://github.com/wintermuted/corpo).
@@ -13,12 +13,12 @@ still apply before a public release.
 
 ## What's checked
 
-| Check     | What it covers                                                                                                                                                                     | Where it runs                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Lint      | The 27 `jsx-a11y` rules in `.oxlintrc.a11y.json`, in every package with JSX.                                                                                                       | `npm run lint` and each package's `lint` target; the CI lint job.                 |
-| Storybook | Every story renders in headless Chromium. An axe violation, a render error or a failing `play` function fails the story's test, because `preview.tsx` sets `a11y.test: 'error'`.   | `@game-of-life/storybook:a11y`; the CI **Accessibility** job.                     |
-| Pages     | axe with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on every page reachable without signing in, in light and dark themes. Any violation fails.             | `@game-of-life/app:a11y` and `@game-of-life/pixel-art-app:a11y`; the same CI job. |
-| Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping. | `@game-of-life/app:a11y`; the same CI job.                                        |
+| Check     | What it covers                                                                                                                                                                     | Where it runs                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Lint      | The 27 `jsx-a11y` rules in `.oxlintrc.a11y.json`, in every package with JSX.                                                                                                       | `npm run lint` and each package's `lint` target; the CI lint job. |
+| Storybook | Every story renders in headless Chromium. An axe violation, a render error or a failing `play` function fails the story's test, because `preview.tsx` sets `a11y.test: 'error'`.   | `@game-of-life/storybook:a11y`; the CI **Accessibility** job.     |
+| Pages     | axe with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on every page reachable without signing in, in light and dark themes. Any violation fails.             | `@game-of-life/app:a11y`; the same CI job.                        |
+| Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping. | `@game-of-life/app:a11y`; the same CI job.                        |
 
 The page checks cover these views:
 
@@ -26,17 +26,14 @@ The page checks cover these views:
   modes, the keyboard shortcuts dialog, Explore in card and table views, About,
   Profile, Settings, and the signed-out account, My boards and sign-out pages.
   The static build has no sign-in, so account pages show their signed-out state.
-- **Pixel Art Builder:** the editor, the Examples and Combine tabs, an animated
-  example, the New pixel art and spritesheet import dialogs, and the asset credits
-  page.
 
-The page checks run against each app's production build, served by Vite preview.
+The page checks run against the app's production build, served by Vite preview.
 They emulate reduced motion and set each theme before the page loads.
 
 ### CI
 
 The **Accessibility** job in `Validate Workspace` runs when change detection
-marks the app, the Pixel Art Builder or the component library as affected,
+marks the app or the component library as affected,
 including through a library they import. It runs in the lockfile's
 `mcr.microsoft.com/playwright` image, which already has Chromium and its system
 libraries, and runs the `a11y` target of each affected project. The **CI** check
@@ -74,18 +71,16 @@ Then run all browser checks, or one project's:
 npm run test:a11y
 npx nx run @game-of-life/storybook:a11y
 npx nx run @game-of-life/app:a11y
-npx nx run @game-of-life/pixel-art-app:a11y
 ```
 
-The app and Pixel Art Builder targets build first. A failure lists each axe rule,
+The app target builds first. A failure lists each axe rule,
 its help link and the selectors of the failing elements. Storybook failures link
 to the failing story; open it with `npm run storybook` and use the
 Accessibility panel. Lint runs with `npm run lint`.
 
 ## Adding pages and components
 
-- Add each new page or dialog to the page list in `packages/app/e2e/a11y.e2e.mjs`
-  or `packages/pixel-art-app/e2e/a11y.e2e.mjs`.
+- Add each new page or dialog to the page list in `packages/app/e2e/a11y.e2e.mjs`.
 - Give each new component a story so the Storybook check tests it. Wrap the
   render function of a controlled component's story in `withLiveArgs`, because
   Storybook's `useArgs` has no effect when Vitest runs the stories.
@@ -106,8 +101,7 @@ The automated checks don't cover:
   without it.
 - Colors drawn on a canvas, such as cells, grid lines and palettes. axe can't
   read canvas pixels.
-- Pages that need a signed-in account or the identity server, and the Pixel Art
-  Builder's Copilot canvas page (`canvas.html`).
+- Pages that need a signed-in account or the identity server.
 - The Spanish translations, except in the stories that use them.
 - Hover and drag interactions that the tests don't perform.
 

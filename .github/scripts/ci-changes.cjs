@@ -12,7 +12,6 @@ const browserProjects = [
   'ui-patterns',
   'ui-controls',
   'app',
-  'pixel-art-app',
   'storybook',
 ].map((name) => `@game-of-life/${name}`);
 
@@ -34,13 +33,8 @@ function selectJobs(files, affectedProjects, forceAll = false) {
     matches(
       /^(?:\.oxlintrc(?:\.(?:a11y|i18n|jsdoc))?\.json|tools\/(?:a11y|i18n)\/[^/]+|tools\/(?:i18n|jsdoc-scope)-plugin\.mjs|vite\.config\.[^/]+|vitest[^/]*\.(?:mts|ts))$/,
     );
-  // The canvas extension has no Nx project; its modules are tested by pixel-art-app.
-  const pixelArtExtension = matches(/^\.github\/extensions\/pixel-art-builder\//);
   const projects = browserProjects.filter(
-    (project) =>
-      workspace ||
-      (changed.length > 0 && affectedProjects.includes(project)) ||
-      (pixelArtExtension && project === '@game-of-life/pixel-art-app'),
+    (project) => workspace || (changed.length > 0 && affectedProjects.includes(project)),
   );
   const app = projects.includes('@game-of-life/app');
   const serverWorkflow = matches(/^\.github\/workflows\/(?:server-identity|hosted-database)\.yml$/);

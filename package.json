@@ -12,7 +12,6 @@
   "scripts": {
     "dev": "nx run @game-of-life/app:dev",
     "start": "nx run @game-of-life/app:dev",
-    "dev:pixel-art": "nx run @game-of-life/pixel-art-app:dev",
     "build": "nx run-many --target=build --all",
     "build:app": "nx run @game-of-life/app:build",
     "build:ui": "nx run-many --target=build --projects=@game-of-life/ui,@game-of-life/ui-grid,@game-of-life/ui-patterns,@game-of-life/ui-controls",

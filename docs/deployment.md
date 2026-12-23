@@ -15,18 +15,17 @@ mixed documentation/code changes. Infrastructure validation declares its own
 inputs, so browser-only lint and test configuration cannot activate Terraform
 or database-isolation checks.
 
-| Change                                               | Selected work                                                                                                                     |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Browser/game package                                 | Affected package lint, typechecks, tests and builds; app dependents also activate hosted-image validation and identity E2E        |
-| App, Pixel Art Builder or Storybook                  | Accessibility checks for each affected project (see [Accessibility](accessibility.md))                                            |
-| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                            |
-| Pixel Art Builder (`packages/pixel-art-app`)         | Its own lint, tests, build, typecheck and accessibility checks only; no Pages deployment, hosted-image validation or identity E2E |
-| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                              |
-| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                                |
-| Infrastructure                                       | Terraform validation/tests and database isolation                                                                                 |
-| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                            |
-| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                              |
-| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                                      |
+| Change                                               | Selected work                                                                                                              |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Browser/game package                                 | Affected package lint, typechecks, tests and builds; app dependents also activate hosted-image validation and identity E2E |
+| App or Storybook                                     | Accessibility checks for each affected project (see [Accessibility](accessibility.md))                                     |
+| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                     |
+| Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                       |
+| Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                         |
+| Infrastructure                                       | Terraform validation/tests and database isolation                                                                          |
+| Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                     |
+| Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                       |
+| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                               |
 
 Formatting and CI-script tests always run, in the `tooling` job.
 CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
