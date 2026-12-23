@@ -12,13 +12,19 @@ export interface PseudoLocaleCheckOptions {
   /**
    * Visible text that may stay unlocalized, such as a product name, sample data or a user's input.
    * Each string or pattern is removed from text before it's checked. Prefer marking such elements
-   * with `translate="no"`, which the check skips.
+   * with `translate="no"`, which the check skips. A value interpolated into an attribute or the
+   * document title doesn't need an entry.
    */
   allow?: (string | RegExp)[];
 }
 
 /** Options for {@link expectPseudoLocalized}. */
 export interface PseudoLocalizedOptions extends PseudoLocaleCheckOptions {
+  /**
+   * The HTTP status the route answers with, for a page that reports an error on purpose, such as
+   * 404 for a page that wasn't found. Without it, any status outside 200 to 299 fails the test.
+   */
+  status?: number;
   /** Waits until the page is ready to check, after it loads and `<html lang>` changes. */
   ready?: (page: Page) => Promise<void>;
 }
@@ -41,7 +47,13 @@ const ATTRIBUTES = [
  * - `<html lang>` isn't the pseudo-locale, or `<html dir>` isn't its direction;
  * - the document title, or visible text, or a visible element's user-facing attribute such as
  *   `aria-label` or `placeholder`, has ASCII letters, so it wasn't pseudo-localized. Text inside
- *   `translate="no"`, and the `allow` strings and patterns, are skipped;
+ *   `translate="no"`, including a `<title translate="no">`, and the `allow` strings and patterns, are skipped. So are values that a
+ *   catalog message interpolates into an attribute or the title, such as the name in
+ *   `"Edit {{name}}"`, because `translate="no"` can't mark them there;
+ * - any of that text has a number or date that's formatted for `en-US`, such as `1,234` or
+ *   `12/20/2026`, so it doesn't follow the active locale. This needs the generator's
+ *   `installPseudoFormats()`. A value that a message interpolates into an attribute or the title is
+ *   reported only when all of it is such a number, date or time, such as `Dec 20, 2026`;
  * - the page scrolls sideways, with up to five elements that stick out of the viewport.
  * @param page - The Playwright page.
  * @param options - The pseudo-locale and the text that may stay unlocalized.
@@ -61,13 +73,44 @@ export async function findPseudoLocaleProblems(page: Page, options: PseudoLocale
       if (html.dir !== direction) problems.push(`<html dir> is "${html.dir}", not "${direction}"`);
 
       const patterns = allow.map(({ source, flags }) => new RegExp(source, flags));
-      const unlocalized = (text: string) => /[A-Za-z]/.test(patterns.reduce((rest, pattern) => rest.replace(pattern, ""), text));
+      const withoutAllowed = (text: string) => patterns.reduce((rest, pattern) => rest.replace(pattern, ""), text);
+      const quote = (text: string) => JSON.stringify(text.replace(/\s+/g, " ").trim().slice(0, 80));
+
+      // Numbers and dates that only en-US formats like this. The pseudo-locales format as 1’234.5 and
+      // 20.12.2026. A date without a year isn't here, because 1/2 may be a fraction.
+      const usNumber = "[1-9]\\d{0,2}(?:,\\d{3})+(?:\\.\\d+)?";
+      const usDate = "(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])/(?:\\d{4}|\\d{2})";
+      const usLongDate = "(?:[A-Z][a-z]+, )?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}, \\d{4}";
+      const usTime = "\\d{1,2}:\\d{2}(?::\\d{2})?\\s?[AP]M";
+      const usText = new RegExp(`(?<![\\d.,/])(?:${usDate}|${usNumber})(?![\\d/]|,\\d)`);
+      const usValue = new RegExp(`^(?:[-+]?\\p{Sc}?${usNumber}%?|(?:${usDate}|${usLongDate})(?:(?:,| at) ${usTime})?|${usTime})$`, "u");
+
+      /** Returns what's wrong with text that isn't an interpolated value, or an empty string. */
+      const textProblem = (text: string) => {
+        if (/[A-Za-z]/.test(text)) return "isn't pseudo-localized";
+        const match = usText.exec(text);
+        return match ? `has ${quote(match[0])}, which is formatted for en-US` : "";
+      };
+      const visibleProblem = (text: string) => textProblem(withoutAllowed(text));
+      // The generator wraps each interpolated value in isolates. Values can contain other messages, so
+      // this removes the innermost values first.
+      const attributeProblem = (text: string) => {
+        let rest = withoutAllowed(text);
+        let usFormatted = "";
+        for (let before = ""; before !== rest; ) {
+          before = rest;
+          rest = rest.replace(/\u2068([^\u2068\u2069]*)\u2069/g, (_match, value: string) => {
+            if (usValue.test(value.trim())) usFormatted ||= `has ${quote(value)}, which is formatted for en-US`;
+            return "";
+          });
+        }
+        return textProblem(rest) || usFormatted;
+      };
       const describe = (element: Element) => {
         const id = element.id ? `#${element.id}` : "";
         const classes = [...element.classList].slice(0, 2).map((name) => `.${name}`).join("");
         return `${element.tagName.toLowerCase()}${id}${classes}`;
       };
-      const quote = (text: string) => JSON.stringify(text.replace(/\s+/g, " ").trim().slice(0, 80));
       const skipped = (element: Element) => element.closest('[translate="no"], script, style, noscript, template') !== null;
       // Newer browsers name the options opacityProperty and visibilityProperty; older ones the others.
       const visible = (element: Element) =>
@@ -78,7 +121,10 @@ export async function findPseudoLocaleProblems(page: Page, options: PseudoLocale
           visibilityProperty: true,
         }) && [...element.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0);
 
-      if (document.title && unlocalized(document.title)) problems.push(`title ${quote(document.title)} isn't pseudo-localized`);
+      // document.title is the first <title>. Storybook sets it to the story ID, which readers never see.
+      const titleElement = document.querySelector("title");
+      const titleProblem = titleElement?.closest('[translate="no"]') ? "" : attributeProblem(document.title);
+      if (titleProblem) problems.push(`title ${quote(document.title)} ${titleProblem}`);
 
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -88,14 +134,16 @@ export async function findPseudoLocaleProblems(page: Page, options: PseudoLocale
         const range = document.createRange();
         range.selectNodeContents(node);
         if (![...range.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0)) continue;
-        if (unlocalized(text)) problems.push(`text ${quote(text)} in ${describe(parent)} isn't pseudo-localized`);
+        const problem = visibleProblem(text);
+        if (problem) problems.push(`text ${quote(text)} in ${describe(parent)} ${problem}`);
       }
 
       for (const element of document.body.querySelectorAll(attributes.map((name) => `[${name}]`).join(", "))) {
         if (skipped(element) || !visible(element)) continue;
         for (const name of attributes) {
-          const value = element.getAttribute(name);
-          if (value?.trim() && unlocalized(value)) problems.push(`${name} ${quote(value)} on ${describe(element)} isn't pseudo-localized`);
+          const value = element.getAttribute(name) ?? "";
+          const problem = attributeProblem(value);
+          if (problem) problems.push(`${name} ${quote(value)} on ${describe(element)} ${problem}`);
         }
       }
 
@@ -136,13 +184,15 @@ function withLanguage(route: string, locale: PseudoLocale): string {
 
 /**
  * Loads a route in a pseudo-locale, by adding `?lng=<locale>` to it, and fails the test with every
- * problem {@link findPseudoLocaleProblems} finds.
+ * problem {@link findPseudoLocaleProblems} finds. It fails before checking the page if the server
+ * answers with an error status, because an error page can be pseudo-localized too.
  * @param page - The Playwright page.
  * @param route - The route. A relative route, such as `./` or `about`, is resolved against
  *   `baseURL` and keeps its path, such as Vite's `base` or a GitHub Pages subpath, so give
  *   `baseURL` a trailing slash. A route that starts with `/` starts at the origin, as in
  *   `page.goto`.
- * @param options - The pseudo-locale, the text that may stay unlocalized and how to wait for the page.
+ * @param options - The pseudo-locale, the text that may stay unlocalized, the status to expect and how
+ *   to wait for the page.
  * @example
  * for (const route of ["./", "about"]) {
  *   for (const locale of ["en-XA", "en-Arab"] as const) {
@@ -153,7 +203,11 @@ function withLanguage(route: string, locale: PseudoLocale): string {
  * }
  */
 export async function expectPseudoLocalized(page: Page, route: string, options: PseudoLocalizedOptions): Promise<void> {
-  await page.goto(withLanguage(route, options.locale));
+  // There's no response when only the hash changes.
+  const response = await page.goto(withLanguage(route, options.locale));
+  if (response && (options.status === undefined ? !response.ok() : response.status() !== options.status)) {
+    throw new Error(`${response.url()} answered ${response.status()}, not ${options.status ?? "a status from 200 to 299"}, so the page wasn't checked`);
+  }
   // i18next sets <html lang> once it has loaded the locale. A wrong lang is reported below.
   await page
     .locator(`html[lang="${options.locale}"]`)

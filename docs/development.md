@@ -150,8 +150,9 @@ rule fails lint on text in JSX that isn't in a catalog, and whose
 `wintermuted-i18n/active-locale` rule, from `tools/i18n-plugin.mjs`, fails it on dates
 and numbers formatted without the active locale. Stylelint fails on physical CSS, such
 as `margin-left`, through `.stylelintrc.json`, which extends the shared
-`.stylelintrc.i18n.json`. The CI tooling job runs it with `npm run lint:css`. Both apps
-have a Playwright pass that loads every page in the `en-XA` and `en-Arab` pseudo-locales:
+`.stylelintrc.i18n.json`. The CI tooling job runs it with `npm run lint:css`. The app
+has a Playwright pass that loads every page in the `en-XA` and `en-Arab` pseudo-locales,
+which format dates and numbers unlike `en-US` so a hard-coded `en-US` value fails it:
 
 ```bash
 npx playwright install chromium
