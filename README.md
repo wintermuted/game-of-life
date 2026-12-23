@@ -45,6 +45,6 @@ boards do not require a server.
 
 TypeScript 6, React 19, React Router 7, Vite 8, Nx npm workspaces,
 Vitest 5, and [Wintermuted UI](https://github.com/wintermuted/wintermuted-ui).
-Oxlint and Oxfmt provide linting and formatting.
+Oxlint, Stylelint, and Oxfmt provide linting and formatting.
 
 **Known limitation:** UI performance can degrade with large grids.

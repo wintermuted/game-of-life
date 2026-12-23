@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react"],
+  "jsPlugins": [
+    {
+      "name": "wintermuted-i18n",
+      "specifier": "./tools/i18n-plugin.mjs"
+    }
+  ],
   "rules": {
+    "wintermuted-i18n/active-locale": "error",
     "react/jsx-no-literals": [
       "error",
       {
@@ -25,15 +32,14 @@
   "overrides": [
     {
       "files": [
-        "**/*.test.{jsx,tsx}",
-        "**/*.spec.{jsx,tsx}",
-        "**/*.stories.{jsx,tsx}",
+        "**/*.{test,spec,stories}.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
         "**/__tests__/**",
         "**/e2e/**",
         "**/tests/**"
       ],
       "rules": {
-        "react/jsx-no-literals": "off"
+        "react/jsx-no-literals": "off",
+        "wintermuted-i18n/active-locale": "off"
       }
     }
   ]

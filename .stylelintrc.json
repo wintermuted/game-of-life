@@ -1,0 +1,11 @@
+{
+  "extends": ["./.stylelintrc.i18n.json"],
+  "ignoreFiles": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/test-results/**",
+    ".nx/**"
+  ]
+}

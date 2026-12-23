@@ -65,6 +65,7 @@ describe('Nx affected file selection', () => {
       '.oxlintrc.jsdoc.json',
       'tools/a11y/pages.mjs',
       'tools/i18n/pseudo-locale-page.ts',
+      'tools/i18n-plugin.mjs',
       'tools/jsdoc-scope-plugin.mjs',
       'vitest.coverage.config.mts',
     ]) {

@@ -67,6 +67,8 @@ jobs:
         run: node --test tools/*.test.mjs
       - name: Require JSDoc comments across the repository
         run: npx oxlint -c .oxlintrc.jsdoc.json -A all --max-warnings 0 --ignore-pattern 'tools/fixtures/**' .
+      - name: Check stylesheets for physical CSS with Stylelint
+        run: npm run lint:css
       - name: Verify total-line guardrail
         run: |
           node <<'NODE'

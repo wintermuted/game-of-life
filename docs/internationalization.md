@@ -17,11 +17,14 @@ the decision for the shared package is
 | `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                               |
 | `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                                                                                              |
 | `tools/i18n/`                                 | `catalog-check.ts` and `pseudo-locale-page.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`. Its `package.json` marks the folder as ES modules, so both apps' Playwright runs can import the helper. |
-| `.oxlintrc.i18n.json`                         | The `react/jsx-no-literals` rule, copied unchanged from corpo and listed last in `.oxlintrc.json`'s `extends`.                                                                                                 |
+| `.oxlintrc.i18n.json`                         | The `react/jsx-no-literals` and `wintermuted-i18n/active-locale` rules, copied unchanged from corpo and listed last in `.oxlintrc.json`'s `extends`.                                                           |
+| `tools/i18n-plugin.mjs`                       | The oxlint plugin that defines `wintermuted-i18n/active-locale`, copied unchanged from corpo. `.oxlintrc.i18n.json` loads it through `jsPlugins`.                                                              |
+| `.stylelintrc.i18n.json`                      | The Stylelint rules that flag physical CSS, copied unchanged from corpo. `.stylelintrc.json` extends it and skips build output.                                                                                |
 | `packages/<app>/e2e/`                         | The Playwright pseudo-locale pass (`pseudo-locale.e2e.ts`) and its `playwright.config.ts` one level up.                                                                                                        |
 
-Copy `packages/i18n/src/pseudo-locale.ts`, `.oxlintrc.i18n.json` and `tools/i18n/*.ts`
-byte for byte. They are excluded from the formatter, and changes belong in corpo.
+Copy `packages/i18n/src/pseudo-locale.ts`, `.oxlintrc.i18n.json`,
+`.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs` and `tools/i18n/*.ts` byte for
+byte. They are excluded from the formatter, and changes belong in corpo.
 
 ## Choosing the language
 
@@ -71,9 +74,15 @@ static HTML can hold only one language. The app's key is `app.documentTitle`
 Use `useFormatters()` from `@game-of-life/i18n` in components. It returns
 `formatNumber`, `formatDate`, `formatRelativeTime` and `formatList`, built on
 `Intl` with the active language. Do not call `toLocaleString()`,
-`toLocaleDateString()` or `new Intl.*(undefined, …)`. Sorting that users see uses
+`toLocaleDateString()` or `new Intl.*(undefined, …)`, and do not write `'en'` or
+`'en-US'` as the locale; lint fails on all of these. Sorting that users see uses
 `Intl.Collator` with the active language. Sorting that builds a URL parameter or
 storage key stays locale-independent on purpose.
+
+Text for logs, URLs, storage and the canvas server isn't UI text, so it uses
+locale-independent formats such as `String(number)` and `toISOString()`. The Pixel
+Art Builder's English error messages write numbers this way, such as
+`4194304 pixels`, while the editor shows them formatted for the reader.
 
 Tests run in English by default, so existing English assertions still hold.
 
@@ -84,19 +93,22 @@ Open a page with `?lng=en-Arab` to check the result.
 
 - Use `margin-inline-*`, `padding-inline-*`, `border-inline-*`, `inset-inline-*`,
   `text-align: start` or `end`, and the `border-start-start-radius` family. Do not
-  use `left`, `right` or their `margin-`, `padding-` and `border-` forms.
+  use `left`, `right` or their `margin-`, `padding-` and `border-` forms, or `left`
+  and `right` as values, such as `text-align: right`; Stylelint fails on them.
   Block-axis properties (`top`, `margin-top`, `width`) stay as they are.
 - `--inline-direction` is `1` left to right and `-1` right to left (defined at the
   top of `App.css`). Use it where no logical property exists:
   `translateX(calc(-4px * var(--inline-direction)))` for a slide, and
   `rotate(calc(-90deg * var(--inline-direction)))` for a disclosure chevron.
-- Centring with `left: 50%` and `translateX(-50%)` is symmetric and may stay
-  physical, as in the selection banner. If another rule moves the same element with
-  `inset-inline-*`, centre it with `inset-inline-start: 50%` and the variable
-  instead, because a physical and a logical inset on the same element over-constrain
-  its box. The shared tooltip rule does this.
+- Centre an absolutely positioned box with `inset-inline: 0`, `width: fit-content`
+  and `margin-inline: auto`, as the selection banner and the minimap's up and down
+  pan buttons do. It lands in the same place in both directions. If other rules
+  move the box with `inset-inline-start`, as they move the shared tooltip, centre
+  it with `inset-inline-start: 50%` and
+  `translateX(calc(-50% * var(--inline-direction)))` instead.
 - Things that follow the board's own axes stay physical. The board is not
-  mirrored, so the minimap's pan buttons keep their sides.
+  mirrored, so the minimap's left and right pan buttons keep their sides, each
+  with a one-line Stylelint exception that says why.
 - A popover that a script places by pixel position uses `getPopoverAnchor` from
   `@game-of-life/ui-controls`, which anchors it past the icon's inline-end edge.
   `.rules-popover-floating` shifts it back by its own width in right-to-left text.
@@ -168,10 +180,29 @@ Checks that run in CI:
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
   report unused keys.
-- **Lint.** `.oxlintrc.i18n.json` turns on `react/jsx-no-literals`, so text in JSX
-  that is not in a catalog fails `npm run lint`. Tests, stories, `e2e/` and
-  `tests/` are exempt. Do not turn the rule off. If text can't be translated yet,
-  add the narrowest exception with a reason and a link to an issue labeled `i18n`.
+- **Lint.** `.oxlintrc.i18n.json` turns on two rules that fail each browser
+  package's `lint` target, which the CI `build` job runs. `react/jsx-no-literals`
+  flags text in JSX that is not in a catalog, and string values of user-facing
+  attributes such as `aria-label`, `title` and `placeholder`.
+  `wintermuted-i18n/active-locale`, from `tools/i18n-plugin.mjs`, flags
+  `toLocaleString()`, `toLocaleDateString()` and `toLocaleTimeString()` with no
+  locale, `Intl` formatters such as `Intl.NumberFormat` with no locale, and `en` or
+  `en-US` written as the locale. It can't see a locale held in a variable, and
+  `packages/server` has no lint target, so the server isn't checked. Tests,
+  stories and files under `e2e/`, `tests/` and `__tests__/` are exempt from both
+  rules. Do not turn either rule off. If text can't be translated yet, add the
+  narrowest exception with a reason and a link to an issue labeled `i18n`.
+- **Stylelint.** `.stylelintrc.json` extends corpo's `.stylelintrc.i18n.json`, and
+  `npm run lint:css` checks every stylesheet with it. The CI `tooling` job runs it
+  on every pull request. It fails on CSS that doesn't mirror: `left`, `right` and
+  the left and right forms of `margin`, `padding`, `scroll-margin`,
+  `scroll-padding` and `border`; `left` and `right` as values of properties such as
+  `text-align`, `float` and `background-position`; and four-value shorthands and
+  `border-radius` values whose left and right sides differ. It can't see styles in
+  a `style` prop or set from script. An exception is a
+  `/* stylelint-disable-next-line <rule> -- <reason> */` comment on the line
+  before, with a link to an `i18n` issue unless the layout mustn't mirror, as with
+  the minimap's left and right pan buttons.
 - **Pseudo-locale pass.** `npx nx run @game-of-life/app:pseudo-locale` and
   `npx nx run @game-of-life/pixel-art-app:pseudo-locale` (or
   `npm run test:pseudo-locale` for both) build the app in `e2e` mode, which keeps

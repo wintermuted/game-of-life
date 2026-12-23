@@ -52,14 +52,15 @@ npm run dev
 | `npm run test:coverage`      | Reproduce aggregate browser/game unit coverage.                  |
 | `npm run test:a11y`          | Run the Storybook, page and keyboard accessibility checks.       |
 | `npm run test:pseudo-locale` | Load every page in the `en-XA` and `en-Arab` pseudo-locales.     |
-| `npm run lint`               | Lint browser/game packages and Storybook with Oxlint.            |
+| `npm run lint`               | Lint packages and Storybook with Oxlint, and CSS with Stylelint. |
+| `npm run lint:css`           | Check stylesheets for physical CSS with Stylelint.               |
 | `npm run typecheck`          | Typecheck every package with `tsc --noEmit`.                     |
 | `npm run format`             | Format supported repository files with Oxfmt.                    |
 | `npm run format:check`       | Check formatting without modifying files.                        |
 | `npm run preview`            | Preview the production app build.                                |
 
-CI owns clean installation, Oxlint, Oxfmt checks, package builds/typechecks, and
-workspace tests on the `.nvmrc` Node line. Local lint, typecheck, and build runs are not
+CI owns clean installation, Oxlint, Stylelint, Oxfmt checks, package builds/typechecks,
+and workspace tests on the `.nvmrc` Node line. Local lint, typecheck, and build runs are not
 required for this workflow.
 
 ## Nx commands
@@ -148,8 +149,12 @@ rules come from the shared `.oxlintrc.a11y.json`, and browser checks run with
 ## Internationalization
 
 `.oxlintrc.json` also extends `.oxlintrc.i18n.json`, whose `react/jsx-no-literals`
-rule fails lint on text in JSX that isn't in a catalog. Both apps have a Playwright
-pass that loads every page in the `en-XA` and `en-Arab` pseudo-locales:
+rule fails lint on text in JSX that isn't in a catalog, and whose
+`wintermuted-i18n/active-locale` rule, from `tools/i18n-plugin.mjs`, fails it on dates
+and numbers formatted without the active locale. Stylelint fails on physical CSS, such
+as `margin-left`, through `.stylelintrc.json`, which extends the shared
+`.stylelintrc.i18n.json`. The CI tooling job runs it with `npm run lint:css`. Both apps
+have a Playwright pass that loads every page in the `en-XA` and `en-Arab` pseudo-locales:
 
 ```bash
 npx playwright install chromium
