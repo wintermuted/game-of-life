@@ -89,7 +89,7 @@ describe('spritesheet PNG preflight', () => {
     const header = new DataView(png);
     header.setUint32(16, 3000);
     header.setUint32(20, 2000);
-    expect(() => inspectStaticPng(png)).toThrow('4,194,304 pixels total');
+    expect(() => inspectStaticPng(png)).toThrow('4194304 pixels total');
     expect(() => inspectStaticPng(new ArrayBuffer(8 * 1024 * 1024 + 1))).toThrow('8 MB');
   });
 });

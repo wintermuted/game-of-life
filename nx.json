@@ -33,6 +33,7 @@
         "{workspaceRoot}/.oxlintrc.a11y.json",
         "{workspaceRoot}/.oxlintrc.i18n.json",
         "{workspaceRoot}/tools/jsdoc-scope-plugin.mjs",
+        "{workspaceRoot}/tools/i18n-plugin.mjs",
         "{workspaceRoot}/package-lock.json",
         "{workspaceRoot}/.gitignore"
       ],

@@ -16,6 +16,9 @@
     "tools/jsdoc-lint.test.mjs",
     "tools/fixtures/jsdoc-lint/**",
     "packages/i18n/src/pseudo-locale.ts",
-    "tools/i18n/**"
+    "tools/i18n/**",
+    ".oxlintrc.i18n.json",
+    ".stylelintrc.i18n.json",
+    "tools/i18n-plugin.mjs"
   ]
 }

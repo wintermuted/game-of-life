@@ -27,6 +27,8 @@ describe('errorText', () => {
     expect(errorText(en, one)).toBe('frames[0].rows must contain 1 row');
     expect(errorText(en, many)).toBe('frames[0].rows must contain 1,000 rows');
     expect(errorText(es, one)).toBe('frames[0].rows debe contener 1 fila');
+    expect(one.message).toBe('frames[0].rows must contain 1 row');
+    expect(many.message).toBe('frames[0].rows must contain 1000 rows');
   });
 
   test('translates a failure that has a message to translate, and otherwise shows its text', () => {

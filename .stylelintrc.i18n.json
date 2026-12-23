@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "property-disallowed-list": [
+      [
+        "left",
+        "right",
+        "/^(margin|padding|scroll-margin|scroll-padding)-(left|right)$/",
+        "/^border-(left|right)(-|$)/",
+        "/^border-(top|bottom)-(left|right)-radius$/"
+      ],
+      {
+        "message": "\"%s\" doesn't mirror in right-to-left locales. Use a logical property, such as inset-inline-start, margin-inline-end or border-start-end-radius."
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      {
+        "/^(float|clear|text-align|text-align-last)$/": [
+          "/^(left|right)$/i"
+        ],
+        "/^justify-(content|items|self)$/": [
+          "/(^|\\s)(left|right)$/i"
+        ],
+        "/^(background|background-image|background-position|background-position-x|border-image|border-image-source|mask|mask-image|mask-position|object-position|perspective-origin|transform-origin)$/": [
+          "/(^|[\\s,])(left|right)($|[\\s,])/i"
+        ],
+        "/^(margin|padding|inset|scroll-margin|scroll-padding|border-width|border-style|border-color)$/": [
+          "/^\\s*(?:[^\\s()]|\\([^()]*\\))+\\s+((?:[^\\s()]|\\([^()]*\\))+)\\s+(?:[^\\s()]|\\([^()]*\\))+\\s+(?!\\1\\s*$)(?:[^\\s()]|\\([^()]*\\))+\\s*$/"
+        ],
+        "border-radius": [
+          "/^(?:(?:[^()/]|\\([^()]*\\))+\\/)?\\s*((?:[^\\s()/]|\\([^()]*\\))+)\\s+(?!\\1(?:[\\s/]|$))(?:[^\\s()/]|\\([^()]*\\))+(?:\\s+(?:[^\\s()/]|\\([^()]*\\))+){0,2}\\s*(?:$|\\/)/",
+          "/^(?:(?:[^()/]|\\([^()]*\\))+\\/)?\\s*((?:[^\\s()/]|\\([^()]*\\))+)\\s+\\1\\s+(?!\\1\\s*(?:$|\\/))(?:[^\\s()/]|\\([^()]*\\))+\\s*(?:$|\\/)/",
+          "/^(?:(?:[^()/]|\\([^()]*\\))+\\/)?\\s*(?:[^\\s()/]|\\([^()]*\\))+\\s+(?:[^\\s()/]|\\([^()]*\\))+\\s+((?:[^\\s()/]|\\([^()]*\\))+)\\s+(?!\\1\\s*(?:$|\\/))(?:[^\\s()/]|\\([^()]*\\))+\\s*(?:$|\\/)/"
+        ]
+      },
+      {
+        "message": "\"%s: %s\" doesn't mirror in right-to-left locales. Use start or end, inline-start or inline-end, a logical property such as margin-inline, or a [dir=\"rtl\"] rule."
+      }
+    ]
+  }
+}
