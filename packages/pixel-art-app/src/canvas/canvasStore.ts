@@ -1,6 +1,4 @@
 import { PixelDocument, fromErrorData } from '../domain';
-import i18n from '../i18n/config';
-import { errorText } from '../i18n/errorText';
 import { PixelArtError } from '../i18n/PixelArtError';
 import { LibraryListing, StorageResult } from '../storage/localLibrary';
 import { ArtworkStore, SaveOptions, StoreEvent, StoredArtwork } from '../storage/store';
@@ -32,14 +30,16 @@ export function responseError(error: unknown, status: number): PixelArtError {
 }
 
 /**
- * Returns a server warning about a committed write in the reader's language.
+ * Returns a server warning about a committed write as a translatable error, so no server English
+ * reaches the reader and the editor can translate it when it shows it.
  *
  * @param warning - The untrusted `warning` field of a saved or loaded artwork.
- * @returns The translated warning, or `undefined` when there is none.
+ * @returns The warning the server named, `draftNotRemoved` for one the editor doesn't know, or
+ * `undefined` when there is none.
  */
-function warningText(warning: unknown): string | undefined {
+function warningError(warning: unknown): PixelArtError | undefined {
   if (warning === undefined || warning === null) return undefined;
-  return errorText(i18n.t, fromErrorData(warning) ?? new PixelArtError('draftNotRemoved'));
+  return fromErrorData(warning) ?? new PixelArtError('draftNotRemoved');
 }
 
 /** The credentials and initial artwork for one canvas panel, read from the panel's URL. */
@@ -171,7 +171,7 @@ export class CanvasArtworkStore implements ArtworkStore {
 
   /**
    * Saves an artwork through the canvas server, which rejects it if the revision is stale. A
-   * warning that the save committed but its draft remains comes back translated.
+   * warning that the save committed but its draft remains comes back as a translatable error.
    */
   async save(
     document: PixelDocument,
@@ -185,12 +185,12 @@ export class CanvasArtworkStore implements ArtworkStore {
     );
   }
 
-  // The server sends a warning as a message to translate; the editor shows it as text.
+  // The server sends a warning as a message to translate; the editor translates it when shown.
   private static withWarning(result: StorageResult<ArtworkPayload>): StorageResult<StoredArtwork> {
     if (!result.ok) return result;
     const { warning, ...value } = result.value;
-    const text = warningText(warning);
-    return { ok: true, value: text === undefined ? value : { ...value, warning: text } };
+    const error = warningError(warning);
+    return { ok: true, value: error === undefined ? value : { ...value, warning: error } };
   }
 
   /** Deletes a saved artwork through the canvas server, if it is still at `revision`. */

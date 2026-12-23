@@ -10,9 +10,10 @@ import {
 /**
  * A document plus an opaque optimistic-concurrency revision. For drafts the revision is the
  * saved revision the edits started from, so a stale draft can never overwrite newer work. A
- * `warning`, in the reader's language, says a save committed but its draft could not be removed.
+ * `warning` says a save committed but its draft could not be removed; it stays a translatable
+ * error, so the editor translates it when it shows it.
  */
-export type StoredArtwork = RevisionedDocument & { warning?: string };
+export type StoredArtwork = RevisionedDocument & { warning?: PixelArtError };
 
 /** Options for {@link ArtworkStore.save}. */
 export interface SaveOptions {

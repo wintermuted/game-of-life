@@ -1,7 +1,8 @@
 import { CanvasArtworkStore, readCanvasSession } from './canvasStore';
 import { createPixelDocument } from '../domain';
 import i18n from '../i18n/config';
-import { failureText } from '../i18n/errorText';
+import { errorText, failureText } from '../i18n/errorText';
+import { PixelArtError } from '../i18n/PixelArtError';
 import { StoreEvent } from '../storage/store';
 
 const session = { panel: 'pixel-1', token: 'secret-token', documentId: null };
@@ -187,32 +188,34 @@ describe('CanvasArtworkStore errors', () => {
     );
   });
 
-  test('translates a save warning and drops its English text', async () => {
+  test('keeps a save warning as a translatable error and drops its English text', async () => {
     const document = createPixelDocument({ id: 'artwork-aaaa0001', name: 'Cat' });
     const reply = (warning: unknown) =>
       vi.fn(async () => jsonResponse(200, { document, revision: 'r', warning }));
-    const save = (warning: unknown) =>
-      new CanvasArtworkStore(session, reply(warning) as unknown as typeof fetch).save(document, {
+    const save = async (warning: unknown) => {
+      const fetchImpl = reply(warning) as unknown as typeof fetch;
+      const result = await new CanvasArtworkStore(session, fetchImpl).save(document, {
         expectedRevision: null,
       });
-    await i18n.changeLanguage('es');
-    try {
-      const named = await save({
-        key: 'draftNotRemoved',
-        values: {},
-        message: 'Saved, but its recovery draft could not be removed: EBUSY',
-      });
-      expect(named.ok && named.value.warning).toBe(
-        'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
-      );
-      const unknown = await save('Saved, but its recovery draft could not be removed: EBUSY');
-      expect(unknown.ok && unknown.value.warning).toBe(
-        'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
-      );
-      const none = await save(undefined);
-      expect(none.ok && none.value).toStrictEqual({ document, revision: 'r' });
-    } finally {
-      await i18n.changeLanguage('en');
-    }
+      if (!result.ok) throw new Error('Expected the save to succeed.');
+      return result.value;
+    };
+    const named = await save({
+      key: 'draftNotRemoved',
+      values: {},
+      message: 'Saved, but its recovery draft could not be removed: EBUSY',
+    });
+    expect(named.warning).toBeInstanceOf(PixelArtError);
+    expect(errorText(en, named.warning)).toBe(
+      'Saved, but its recovery draft could not be removed.',
+    );
+    expect(errorText(es, named.warning)).toBe(
+      'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
+    );
+    const unknown = await save('Saved, but its recovery draft could not be removed: EBUSY');
+    expect(errorText(es, unknown.warning)).toBe(
+      'Se guardó, pero no se pudo eliminar su borrador de recuperación.',
+    );
+    expect(await save(undefined)).toStrictEqual({ document, revision: 'r' });
   });
 });
