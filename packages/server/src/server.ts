@@ -9,6 +9,7 @@ import { BoardStore, BoardRequestError, boardRequest } from './boards.js';
 import { cleanupSecret, cleanupEndpoint } from './account-cleanup.js';
 import { hostedRuntime, trustedIngress } from './hosted.js';
 import { hostedUi } from './hosted-ui.js';
+import { sendDiagnosticPage, type DiagnosticNote } from './diagnostic.js';
 import {
   authorizeSession,
   sessionActivity,
@@ -88,23 +89,6 @@ function redirect(response: ServerResponse, url: string): void {
   response.writeHead(303, { Location: url });
   response.end();
 }
-/** Returns text with HTML special characters escaped as numeric character references. */
-function escape(value: string): string {
-  return value.replace(/[&<>"']/g, (character): string => `&#${character.charCodeAt(0)};`);
-}
-/** Sends the identity diagnostic page with the session state and a sign-in or sign-out form. */
-function probe(
-  response: ServerResponse,
-  session: Session | undefined,
-  csrf: string,
-  note = '',
-): void {
-  response.setHeader('Referrer-Policy', 'strict-origin');
-  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  response.end(
-    `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Game of Life BFF ${config.app}</title><h1>Game of Life identity diagnostic</h1><p role="status">${escape(note)}</p><p>${session ? `App identity: ${escape(session.userId)}` : 'No app session.'}</p><form method="post" action="/${session ? 'logout' : 'login'}"><input type="hidden" name="csrf" value="${escape(csrf)}"><button>${session ? 'Sign out of this browser session' : 'Sign in with Player Character'}</button></form><p><a href="/protected">Protected session probe</a></p><p>No boards or browser storage are accessed by this diagnostic.</p></html>`,
-  );
-}
 /** An error for a malformed request, answered with `400` and its message. */
 class InvalidRequest extends Error {}
 /** An error for a request that fails an origin or CSRF check, answered with `403`. */
@@ -155,9 +139,12 @@ async function backchannel(request: IncomingMessage, response: ServerResponse): 
   }
 }
 
-/** Serves a UI path from the packaged or local UI; throws `Error` if neither is configured. */
-async function ui(path: string, response: ServerResponse): Promise<void> {
-  if (packagedUi) return packagedUi(path.split('?')[0], response);
+/**
+ * Serves a UI path from the packaged UI, whose app shell follows `acceptLanguage`, or the local
+ * UI; throws `Error` if neither is configured.
+ */
+async function ui(path: string, response: ServerResponse, acceptLanguage?: string): Promise<void> {
+  if (packagedUi) return packagedUi(path.split('?')[0], response, acceptLanguage);
   if (uiOrigin) return proxyLocalUi(uiOrigin, path, response);
   throw new Error('UI not configured.');
 }
@@ -372,7 +359,7 @@ const server = createServer(async (request, response): Promise<void> => {
       );
     }
     if (request.method === 'GET' && ['/', '/diagnostic', '/logged-out'].includes(url.pathname)) {
-      let note = '';
+      let note: DiagnosticNote | undefined;
       if (url.pathname === '/logged-out') {
         const transaction = await store.consume(cookies(request).get(flowCookie) ?? '');
         cookie(response, flowCookie, '', 0);
@@ -386,15 +373,20 @@ const server = createServer(async (request, response): Promise<void> => {
             error: 'Provider logout completion unconfirmed: state rejected.',
           });
         }
-        note = 'The identity provider ended this browser session. Other devices remain signed in.';
+        note = 'loggedOut';
         if (uiOrigin || hosted) return redirect(response, config.origin + '/');
       }
       if ((uiOrigin || hosted) && url.pathname === '/')
-        return await ui(url.pathname + url.search, response);
+        return await ui(url.pathname + url.search, response, request.headers['accept-language']);
       const session = await protectedSession(request);
       const csrf = opaque();
       cookie(response, csrfCookie, csrf, 600);
-      return probe(response, session, csrf, note);
+      return sendDiagnosticPage(request, response, {
+        app: config.app,
+        userId: session?.userId,
+        csrf,
+        note,
+      });
     }
     if (
       (uiOrigin || hosted) &&
@@ -403,7 +395,7 @@ const server = createServer(async (request, response): Promise<void> => {
         url.pathname,
       )
     ) {
-      return await ui(url.pathname + url.search, response);
+      return await ui(url.pathname + url.search, response, request.headers['accept-language']);
     }
     json(response, 404, { error: 'Not found.' });
   } catch (error) {

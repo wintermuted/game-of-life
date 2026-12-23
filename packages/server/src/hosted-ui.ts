@@ -1,6 +1,7 @@
 import { readFile, readdir, realpath } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { extname, join, sep } from 'node:path';
+import { negotiateLanguage } from './language.js';
 
 /** A packaged UI file held in memory. */
 interface Asset {
@@ -13,11 +14,16 @@ interface Asset {
 /**
  * Answers a request for a packaged UI path, with a `Content-Security-Policy` for the app.
  *
- * Paths without a file extension get `index.html` so client-side routes work. Unknown files and
- * paths with dot segments, backslashes, null bytes or a `.map` extension get `404`, and paths that
- * can't be URL-decoded get `400`.
+ * Paths without a file extension get the app shell so client-side routes work: the
+ * `index.<language>.html` that best matches the request's `Accept-Language`, or `index.html`
+ * when none does. Unknown files and paths with dot segments, backslashes, null bytes or a `.map`
+ * extension get `404`, and paths that can't be URL-decoded get `400`.
  */
-export type HostedUi = (pathname: string, response: ServerResponse) => void;
+export type HostedUi = (
+  pathname: string,
+  response: ServerResponse,
+  acceptLanguage?: string,
+) => void;
 
 /** The `Content-Type` for each file extension that the packaged UI may serve. */
 const types: Record<string, string> = {
@@ -41,7 +47,8 @@ const types: Record<string, string> = {
  *
  * Only files with a known extension are loaded; hidden files and symbolic links are skipped.
  *
- * @param directory - The packaged UI's build directory, which must contain `index.html`.
+ * @param directory - The packaged UI's build directory, which must contain `index.html`. An
+ * `index.<language>.html` beside it is the app shell in that language.
  * @throws `Error` if a file resolves outside `directory`.
  * @throws `Error` if `index.html` is missing.
  */
@@ -65,8 +72,14 @@ export async function hostedUi(directory: string): Promise<HostedUi> {
   await collect(root, '');
   const index = assets.get('/index.html');
   if (!index) throw new Error('Packaged UI entry point missing.');
+  const shells = new Map<string, Asset>();
+  for (const [path, asset] of assets) {
+    const language = /^\/index\.([^./]+)\.html$/.exec(path)?.[1];
+    if (language) shells.set(language, asset);
+  }
+  const languages = [...shells.keys()];
 
-  return (pathname, response): void => {
+  return (pathname, response, acceptLanguage): void => {
     let path: string;
     try {
       path = decodeURIComponent(pathname);
@@ -84,7 +97,12 @@ export async function hostedUi(directory: string): Promise<HostedUi> {
       response.writeHead(404).end();
       return;
     }
-    const asset = assets.get(path) ?? (extname(path) ? undefined : index);
+    let asset = assets.get(path);
+    if (!asset && !extname(path)) {
+      const language = negotiateLanguage(acceptLanguage, languages);
+      asset = (language === undefined ? undefined : shells.get(language)) ?? index;
+      response.setHeader('Vary', 'Accept-Language');
+    }
     if (!asset) {
       response.writeHead(404).end();
       return;

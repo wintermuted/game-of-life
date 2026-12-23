@@ -7,6 +7,9 @@ export default {
   app: {
     title: 'Game of Life',
     documentTitle: 'Game of Life | Draw, change the rules and share',
+    description:
+      'Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser.',
+    noscript: 'You need to enable JavaScript to run this app.',
     alphaBadge: 'Alpha',
   },
   account: {

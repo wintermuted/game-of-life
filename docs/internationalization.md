@@ -36,9 +36,28 @@ the save listener is attached after startup.
 
 `syncDocumentLanguage` keeps `<html lang>` and `dir` in step with the active
 language using `i18n.dir()`, so a right-to-left language mirrors the page.
-`syncDocumentTitle(i18n, key)` does the same for `document.title`, because the
-static HTML can hold only one language. The app's key is `app.documentTitle`
+`syncDocumentTitle(i18n, key)` does the same for `document.title`, because
+each static HTML page holds one language, chosen before the app starts. The
+app's key is `app.documentTitle`
 (`Game of Life | Draw, change the rules and share`).
+
+The static HTML is the app shell, `index.html`. Its `<html lang>` and `dir`,
+title, meta and social-preview descriptions (`app.description`), site name
+(`app.title`) and `<noscript>` text (`app.noscript`) are `%SHELL_…%`
+placeholders. `localizedShell` in `src/i18n/shell.ts`, a Vite plugin, fills
+them from the catalogs. The development server and the build's `index.html`
+get English. The build also writes `index.<language>.html` for each language,
+and the hosted server answers app routes with the one that best matches the
+request's `Accept-Language`, or with `index.html` when none does. The plugin
+copies the page before Vite resolves the URLs of files it bundles, so
+`index.html` can link only files in `public/`, and the build fails otherwise.
+`vite.config.mts` loads the plugin with Vite's `runnerImport`, because Node
+can't import the TypeScript catalogs itself.
+
+The identity server's diagnostic page (`/diagnostic`) can't import the app's
+catalogs, so `packages/server/src/diagnostic.ts` holds its English and Spanish
+text. It picks the language from `Accept-Language` too, falls back to English,
+and sets `lang` and `dir` to match. A new language needs its text there as well.
 
 ## Writing messages
 
@@ -215,10 +234,9 @@ are marked `translate="no"` because they are stored sample data.
 - Pattern names, categories, tags and descriptions are English in every language.
 - Seeded sample profiles and boards (`creatorProfileMap`, `StoredProfileUser`,
   and `socialPatternCatalog.ts`) contain English display text.
-- The hosted server's diagnostic page (`packages/server/src/server.ts`) is
-  English only and sets `lang="en"`.
-- The static HTML in `index.html` (the `<noscript>` text and the meta
-  description) is English only. The page title is translated by script.
+- GitHub Pages and `vite preview` can't pick a shell for each request, so they
+  serve the English `index.html` to everyone. A reader with JavaScript off sees
+  English there.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
 - Real translations beyond Spanish, and review of the Spanish text by a native
