@@ -9,18 +9,18 @@ the decision for the shared package is
 
 ## Where things live
 
-| Location                                      | Contents                                                                                                                                                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `syncDocumentTitle`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                            |
-| `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                                                                                              |
-| `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                                                                                         |
-| `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                               |
-| `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                                                                                              |
-| `tools/i18n/`                                 | `catalog-check.ts` and `pseudo-locale-page.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`. Its `package.json` marks the folder as ES modules, so both apps' Playwright runs can import the helper. |
-| `.oxlintrc.i18n.json`                         | The `react/jsx-no-literals` and `wintermuted-i18n/active-locale` rules, copied unchanged from corpo and listed last in `.oxlintrc.json`'s `extends`.                                                           |
-| `tools/i18n-plugin.mjs`                       | The oxlint plugin that defines `wintermuted-i18n/active-locale`, copied unchanged from corpo. `.oxlintrc.i18n.json` loads it through `jsPlugins`.                                                              |
-| `.stylelintrc.i18n.json`                      | The Stylelint rules that flag physical CSS, copied unchanged from corpo. `.stylelintrc.json` extends it and skips build output.                                                                                |
-| `packages/<app>/e2e/`                         | The Playwright pseudo-locale pass (`pseudo-locale.e2e.ts`) and its `playwright.config.ts` one level up.                                                                                                        |
+| Location                                      | Contents                                                                                                                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `syncDocumentTitle`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                          |
+| `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                                                                                            |
+| `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                                                                                       |
+| `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                             |
+| `packages/app/src/i18n/locales/uiControls.ts` | The `uiControls` namespace: strings the UI libraries render, supplied by the app.                                                                                                                            |
+| `tools/i18n/`                                 | `catalog-check.ts` and `pseudo-locale-page.ts`, copied unchanged from wintermuted/corpo `i18n/tools/`. Its `package.json` marks the folder as ES modules, so the app's Playwright run can import the helper. |
+| `.oxlintrc.i18n.json`                         | The `react/jsx-no-literals` and `wintermuted-i18n/active-locale` rules, copied unchanged from corpo and listed last in `.oxlintrc.json`'s `extends`.                                                         |
+| `tools/i18n-plugin.mjs`                       | The oxlint plugin that defines `wintermuted-i18n/active-locale`, copied unchanged from corpo. `.oxlintrc.i18n.json` loads it through `jsPlugins`.                                                            |
+| `.stylelintrc.i18n.json`                      | The Stylelint rules that flag physical CSS, copied unchanged from corpo. `.stylelintrc.json` extends it and skips build output.                                                                              |
+| `packages/<app>/e2e/`                         | The Playwright pseudo-locale pass (`pseudo-locale.e2e.ts`) and its `playwright.config.ts` one level up.                                                                                                      |
 
 Copy `packages/i18n/src/pseudo-locale.ts`, `.oxlintrc.i18n.json`,
 `.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs` and `tools/i18n/*.ts` byte for
@@ -79,6 +79,13 @@ Use `useFormatters()` from `@game-of-life/i18n` in components. It returns
 `Intl.Collator` with the active language. Sorting that builds a URL parameter or
 storage key stays locale-independent on purpose.
 
+Development and test builds call `installPseudoFormats()` in
+`packages/app/src/i18n/config.ts`, before anything formats a value. It makes the
+pseudo-locales format dates and numbers like Swiss English with accented letters,
+such as `20.12.2026`, `20 Ḓḗƈ 2026` and `1’234.5`, and leaves every other language
+as it is. So `12/20/2026` or `1,234.5` in `en-XA` or `en-Arab` was formatted for
+`en-US`, and the pseudo-locale pass fails on it.
+
 Text for logs, URLs and storage isn't UI text, so it uses locale-independent
 formats such as `String(number)` and `toISOString()`.
 
@@ -132,7 +139,10 @@ Development and test builds add two pseudo-locales generated from English:
 `en-XA` (accented, about 40% longer, left to right) and `en-Arab` (reversed text,
 right to left). Production builds drop them. Open any page with `?lng=en-XA` or
 `?lng=en-Arab` to look for text that did not come from a catalog, clipped text
-and layouts that do not mirror.
+and layouts that do not mirror. Both wrap each interpolated value in invisible
+isolates (U+2068 and U+2069), which tell the pass a value, such as a pattern
+name, from catalog text, and both have their own date and number formats (see
+[Formatting](#formatting)).
 
 Checks that run in CI:
 
@@ -166,12 +176,17 @@ Checks that run in CI:
   the minimap's left and right pan buttons.
 - **Pseudo-locale pass.** `npx nx run @game-of-life/app:pseudo-locale` (or
   `npm run test:pseudo-locale`) builds the app in `e2e` mode, which keeps
-  the pseudo-locales, and load each page with `?lng=en-XA` and `?lng=en-Arab`
+  the pseudo-locales, and loads each page with `?lng=en-XA` and `?lng=en-Arab`
   through corpo's `expectPseudoLocalized`. It fails on visible text, titles and
   `aria-label`, `title`, `alt` and `placeholder` values that are still ASCII
-  English, on a wrong `<html lang>` or `dir`, and on sideways scrolling. Run
-  `npx playwright install chromium` once first. The CI job is `pseudo-locales`,
-  which runs in the same Playwright image as the accessibility job.
+  English, on numbers and dates formatted for `en-US`, such as `1,234` or
+  `12/20/2026`, on a wrong `<html lang>` or `dir`, on sideways scrolling, and on a
+  page that answers with an error status. It skips a value that a message
+  interpolates into an attribute or the title, such as the board title in My
+  boards' `Open {{title}} in Play` labels, unless all of it is an `en-US` number
+  or date. Run `npx playwright install chromium` once first. The CI job is
+  `pseudo-locales`, which runs in the same Playwright image as the accessibility
+  job.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.
@@ -181,15 +196,18 @@ When the pass reports text, fix it in this order:
 1. If it is interface text, move it into the catalogs.
 2. If it is never translated, such as a code, a glyph, sample data or something a
    person typed, mark the element `translate="no"`. The check skips it.
-3. If only part of a translated sentence is content, such as an artwork name in
-   `Open example {{name}}`, add it to the spec's `allow` list. The app's
-   `e2e/catalogContent.ts` builds one from the pattern catalog. Every entry
-   needs a comment that says why.
+3. If only part of a translated sentence in visible text is content, such as the
+   pattern name in `Forked from {{name}}`, add it to the spec's `allow` list. The
+   app's `e2e/catalogContent.ts` builds one from the pattern catalog. Every entry
+   needs a comment that says why. A value interpolated into an attribute or the
+   title doesn't need one.
+
+If the pass reports a number or date formatted for `en-US`, format it with
+`useFormatters()` and the active language instead of adding an `allow` entry.
 
 The pass allows these on purpose: pattern names, categories and tags (catalog
 content, see above), the demo patterns and their demo authors, rule notation
-such as `B3/S23`, hex color codes, and keyboard key names. Pseudo-locales have no
-date or number data, so `Intl` output stays English there. Seeded profile fields
+such as `B3/S23`, hex color codes, and keyboard key names. Seeded profile fields
 are marked `translate="no"` because they are stored sample data.
 
 ## Not covered yet
@@ -203,9 +221,5 @@ are marked `translate="no"` because they are stored sample data.
   description) is English only. The page title is translated by script.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
-- `@wintermuted/ui-react` has fixed English text in the `Dialog` close button
-  label and in `ThemeSelect`. The dialog label needs the `closeLabel` prop from
-  [wintermuted/wintermuted-ui#169](https://github.com/wintermuted/wintermuted-ui/pull/169),
-  tracked in [wintermuted/wintermuted-ui#166](https://github.com/wintermuted/wintermuted-ui/issues/166).
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.
