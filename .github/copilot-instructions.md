@@ -1,7 +1,7 @@
 # Conway's Game of Life
 
 TypeScript Nx monorepo (npm workspaces) for a Vite/React 19 Game of Life app, its
-component libraries, a Pixel Art Builder, and an optional hosted identity server.
+component libraries, and an optional hosted identity server.
 Read [Architecture](../docs/architecture.md) and [Development](../docs/development.md)
 before structural or tooling changes; do not restate them here.
 
@@ -113,7 +113,7 @@ This repo follows the wintermuted internationalization standard, described in `i
 
 <!-- End internationalization instruction snippet -->
 
-In this repository the shared i18next setup is `@game-of-life/i18n` (`packages/i18n`), and each app has its own catalogs in `src/i18n/locales`. The copied files are `.oxlintrc.i18n.json`, `.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs`, `packages/i18n/src/pseudo-locale.ts` and `tools/i18n/`. Lint's `wintermuted-i18n/active-locale` rule fails on dates and numbers formatted without the active locale, and `npm run lint:css` runs Stylelint, which fails on physical CSS such as `margin-left`. New app routes go in `packages/app/e2e/routes.mjs`, and the Pixel Art Builder's views go in `packages/pixel-art-app/e2e/pseudo-locale.e2e.ts`. [docs/internationalization.md](../docs/internationalization.md) has the rest, including the content-or-UI-text decision for the pattern catalog.
+In this repository the shared i18next setup is `@game-of-life/i18n` (`packages/i18n`), and each app has its own catalogs in `src/i18n/locales`. The copied files are `.oxlintrc.i18n.json`, `.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs`, `packages/i18n/src/pseudo-locale.ts` and `tools/i18n/`. Lint's `wintermuted-i18n/active-locale` rule fails on dates and numbers formatted without the active locale, and `npm run lint:css` runs Stylelint, which fails on physical CSS such as `margin-left`. New app routes go in `packages/app/e2e/routes.mjs`. [docs/internationalization.md](../docs/internationalization.md) has the rest, including the content-or-UI-text decision for the pattern catalog.
 
 ## Testing and validation
 

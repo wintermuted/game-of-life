@@ -5,8 +5,6 @@ scripts:
       - session.create
   - name: Run
     command: npm run dev
-  - name: Run pixel art
-    command: npm run dev -w @game-of-life/pixel-art-app
 
 server_ready_pattern: 'Local:\s+(https?://\S+)'
 auto_open_in_browser: true

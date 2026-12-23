@@ -40,7 +40,6 @@ npm run dev
 | Command                      | Purpose                                                          |
 | ---------------------------- | ---------------------------------------------------------------- |
 | `npm run dev` / `npm start`  | Start the application development server.                        |
-| `npm run dev:pixel-art`      | Start the standalone Pixel Art Builder at http://localhost:3100. |
 | `npm run storybook`          | Start the product component library at http://127.0.0.1:6006.    |
 | `npm run build`              | Build all packages, including the component catalog.             |
 | `npm run build:ui`           | Build the four UI libraries and their dependencies.              |
@@ -86,27 +85,25 @@ npx nx graph
 See [Architecture](architecture.md) for all package responsibilities and import rules.
 The main source locations are:
 
-| Location                                | Contents                                                                                       |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `packages/core/src/core/`               | Game rules and calculations.                                                                   |
-| `packages/core/src/class/`              | Game class.                                                                                    |
-| `packages/core/src/data/`               | Pattern definitions.                                                                           |
-| `packages/core/src/interfaces/`         | Engine types; exported through `src/index.ts`.                                                 |
-| `packages/api/src/`                     | Browser storage, public service APIs, and record types.                                        |
-| `packages/util/src/`                    | Coordinate, URL state, generation speed, and relative-time helpers.                            |
-| `packages/ui/src/`                      | Shared components, palette constants, `ThemeContext.tsx`, and public exports.                  |
-| `packages/ui-grid/src/`                 | Grid rendering, minimap, cell colors, and grid CSS.                                            |
-| `packages/ui-patterns/src/`             | Pattern previews, selectors, inputs, and compositions.                                         |
-| `packages/ui-controls/src/`             | Game controls, rules, and diagnostics.                                                         |
-| `packages/app/src/app/`                 | Routes, pages, orchestration, and app-owned persistence.                                       |
-| `packages/app/src/i18n/`                | Translation configuration and resources (see [Internationalization](internationalization.md)). |
-| `packages/i18n/src/`                    | Shared i18next setup, formatters and pseudo-locale generator.                                  |
-| `tools/i18n/`                           | Catalog check and pseudo-locale page helper copied from corpo.                                 |
-| `packages/app/src/index.tsx`            | App entry point.                                                                               |
-| `packages/app/public/`                  | Static assets, including the app icon.                                                         |
-| `packages/pixel-art-app/src/`           | Pixel Art Builder domain, storage, and editor UI.                                              |
-| `packages/pixel-art-app/canvas-server/` | Pixel Art Builder Copilot canvas backend (see the package README).                             |
-| `packages/storybook/src/`               | Product component stories.                                                                     |
+| Location                        | Contents                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `packages/core/src/core/`       | Game rules and calculations.                                                                   |
+| `packages/core/src/class/`      | Game class.                                                                                    |
+| `packages/core/src/data/`       | Pattern definitions.                                                                           |
+| `packages/core/src/interfaces/` | Engine types; exported through `src/index.ts`.                                                 |
+| `packages/api/src/`             | Browser storage, public service APIs, and record types.                                        |
+| `packages/util/src/`            | Coordinate, URL state, generation speed, and relative-time helpers.                            |
+| `packages/ui/src/`              | Shared components, palette constants, `ThemeContext.tsx`, and public exports.                  |
+| `packages/ui-grid/src/`         | Grid rendering, minimap, cell colors, and grid CSS.                                            |
+| `packages/ui-patterns/src/`     | Pattern previews, selectors, inputs, and compositions.                                         |
+| `packages/ui-controls/src/`     | Game controls, rules, and diagnostics.                                                         |
+| `packages/app/src/app/`         | Routes, pages, orchestration, and app-owned persistence.                                       |
+| `packages/app/src/i18n/`        | Translation configuration and resources (see [Internationalization](internationalization.md)). |
+| `packages/i18n/src/`            | Shared i18next setup, formatters and pseudo-locale generator.                                  |
+| `tools/i18n/`                   | Catalog check and pseudo-locale page helper copied from corpo.                                 |
+| `packages/app/src/index.tsx`    | App entry point.                                                                               |
+| `packages/app/public/`          | Static assets, including the app icon.                                                         |
+| `packages/storybook/src/`       | Product component stories.                                                                     |
 
 Libraries have their own package/TypeScript configurations and compiled `dist/`
 output. UI Vite configurations build/test libraries, not app servers; app uses

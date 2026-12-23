@@ -79,10 +79,8 @@ Use `useFormatters()` from `@game-of-life/i18n` in components. It returns
 `Intl.Collator` with the active language. Sorting that builds a URL parameter or
 storage key stays locale-independent on purpose.
 
-Text for logs, URLs, storage and the canvas server isn't UI text, so it uses
-locale-independent formats such as `String(number)` and `toISOString()`. The Pixel
-Art Builder's English error messages write numbers this way, such as
-`4194304 pixels`, while the editor shows them formatted for the reader.
+Text for logs, URLs and storage isn't UI text, so it uses locale-independent
+formats such as `String(number)` and `toISOString()`.
 
 Tests run in English by default, so existing English assertions still hold.
 
@@ -112,10 +110,6 @@ Open a page with `?lng=en-Arab` to check the result.
 - A popover that a script places by pixel position uses `getPopoverAnchor` from
   `@game-of-life/ui-controls`, which anchors it past the icon's inline-end edge.
   `.rules-popover-floating` shifts it back by its own width in right-to-left text.
-- Icons that show direction or order, such as undo, redo and moving a frame
-  earlier or later, carry the `mirror-in-rtl` class in the Pixel Art Builder and
-  flip under `dir="rtl"`. Media icons such as play and next generation keep their
-  orientation, as is usual for transport controls.
 
 ## Catalog data: content or UI text
 
@@ -132,38 +126,6 @@ Open a page with `?lng=en-Arab` to check the result.
 Content shows as stored in every language. Translating categories or tags at the
 display edge is possible later, because the identifiers are stable.
 
-## Pixel Art Builder
-
-The Pixel Art Builder (`packages/pixel-art-app`) has its own catalogs in
-`src/i18n/locales/` and uses the same `setupI18n`, with a language picker in the
-editor and credits headers. The catalogs are split by area (`enSheet`,
-`enErrors`, `enMessages`) and typed against English like the app's.
-
-- Errors the reader sees are thrown as `PixelArtError(key, values)`. The UI
-  translates them with `errorText(t, cause)`; the English `message` comes from
-  the `enErrors` catalog, so the domain code, the canvas server and the tests keep
-  English text and do not need i18next.
-- Notices, errors and status lines that stay on screen are kept as a `Message`
-  from `src/i18n/message.ts` and translated with `messageText(t, message)` when
-  they render, so they follow a language switch. A `PixelArtError` behind an error
-  stays data too: `causeMessage(cause)` and `failureMessage(result)` turn it into a
-  nested message, and the canvas server's draft warning reaches the notice as an
-  `{ error }` message. Text with no catalog entry, such as an error from outside
-  the editor, is a `{ text }` message shown as it is.
-- Artwork names, sample spritesheet names and credits, and the names people give
-  frames and artwork are content, like pattern names. They are wrapped in
-  `translate="no"` where they appear.
-- The file-format validator reports each problem as a key and values, such as
-  `docUnknownField` with `{ field }`, in a `PixelDocumentError`. `errorText`
-  lists the translated problems, and its English `message` keeps them for logs
-  and agents.
-- Canvas server errors carry the same `key`, `values` and `problems` beside their
-  `code`. The canvas maps them to the catalog and shows
-  `canvasError` with the code (or `canvasStatus`) for errors it doesn't know, so
-  server English never reaches the panel.
-- `ThemeSelect` in `@wintermuted/ui-react` has fixed English labels, so the builder
-  uses a small local `ThemeSelect` with translated options.
-
 ## Pseudo-locales and checks
 
 Development and test builds add two pseudo-locales generated from English:
@@ -174,8 +136,7 @@ and layouts that do not mirror.
 
 Checks that run in CI:
 
-- **Catalog check.** `packages/app/src/i18n/catalogs.spec.ts` and
-  `packages/pixel-art-app/src/i18n/catalogs.spec.ts` run corpo's
+- **Catalog check.** `packages/app/src/i18n/catalogs.spec.ts` runs corpo's
   `checkCatalogs`: every language has English's keys, plural forms and
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
@@ -203,9 +164,8 @@ Checks that run in CI:
   `/* stylelint-disable-next-line <rule> -- <reason> */` comment on the line
   before, with a link to an `i18n` issue unless the layout mustn't mirror, as with
   the minimap's left and right pan buttons.
-- **Pseudo-locale pass.** `npx nx run @game-of-life/app:pseudo-locale` and
-  `npx nx run @game-of-life/pixel-art-app:pseudo-locale` (or
-  `npm run test:pseudo-locale` for both) build the app in `e2e` mode, which keeps
+- **Pseudo-locale pass.** `npx nx run @game-of-life/app:pseudo-locale` (or
+  `npm run test:pseudo-locale`) builds the app in `e2e` mode, which keeps
   the pseudo-locales, and load each page with `?lng=en-XA` and `?lng=en-Arab`
   through corpo's `expectPseudoLocalized`. It fails on visible text, titles and
   `aria-label`, `title`, `alt` and `placeholder` values that are still ASCII
@@ -214,9 +174,7 @@ Checks that run in CI:
   which runs in the same Playwright image as the accessibility job.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
-accessibility check shares, so a new route is covered by both. The Pixel Art
-Builder's views and dialogs are in its own spec, because they are reached by
-clicking. The `routes.mjs` list covers every route reachable without signing in.
+accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.
 
 When the pass reports text, fix it in this order:
 
@@ -225,8 +183,7 @@ When the pass reports text, fix it in this order:
    person typed, mark the element `translate="no"`. The check skips it.
 3. If only part of a translated sentence is content, such as an artwork name in
    `Open example {{name}}`, add it to the spec's `allow` list. The app's
-   `e2e/catalogContent.ts` builds one from the pattern catalog; the Pixel Art
-   Builder's spec matches the value of `{{name}}` in the message. Every entry
+   `e2e/catalogContent.ts` builds one from the pattern catalog. Every entry
    needs a comment that says why.
 
 The pass allows these on purpose: pattern names, categories and tags (catalog
@@ -247,13 +204,8 @@ are marked `translate="no"` because they are stored sample data.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
 - `@wintermuted/ui-react` has fixed English text in the `Dialog` close button
-  label and in `ThemeSelect`. The Pixel Art Builder works around `ThemeSelect`
-  locally. The dialog label needs the `closeLabel` prop from
+  label and in `ThemeSelect`. The dialog label needs the `closeLabel` prop from
   [wintermuted/wintermuted-ui#169](https://github.com/wintermuted/wintermuted-ui/pull/169),
   tracked in [wintermuted/wintermuted-ui#166](https://github.com/wintermuted/wintermuted-ui/issues/166).
-  Until it ships, the Pixel Art Builder pass allows `Close` and `Close dialog` on its
-  two dialog views, with that link in the spec.
-- Pixel Art Builder file-format validation messages and canvas-server messages are
-  English only.
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.

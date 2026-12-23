@@ -36,7 +36,7 @@ boards do not require a server.
 - [Accessibility](docs/accessibility.md) - WCAG 2.2 AA target, automated checks, running them locally, and known gaps.
 - [Deployment and badges](docs/deployment.md) - Change-aware CI, GitHub Pages, PR previews, coverage, and bundle-size reporting.
 - [Local identity](packages/server/docs/local-identity.md) - Optional identity server and private account-board setup.
-- [Pixel Art Builder](packages/pixel-art-app/README.md) - Standalone transparent pixel-art editor (`npm run dev:pixel-art`), not deployed with the game.
+- [Pixel Art Builder](https://github.com/wintermuted/pixel-art-builder) - The standalone pixel-art editor now lives in its own repository.
 - [Hosted development rollout](docs/plans/hosted-development-rollout.md) - End-to-end CI gates, missing automation and acceptance.
 - [Architecture decisions](docs/adr/README.md) - Hosted resource boundaries, lifecycle approvals and credential custody.
 - [Hosted infrastructure](infra/terraform/hosted-development/README.md) - Infrastructure setup and operational guidance.

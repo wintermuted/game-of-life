@@ -12,7 +12,6 @@ export default defineConfig({
       ['ui-grid', 'vite.config.ts'],
       ['ui-patterns', 'vite.config.ts'],
       ['app', 'vite.config.mts'],
-      ['pixel-art-app', 'vite.config.ts'],
     ].map(([name, config]): TestProjectInlineConfiguration => ({
       extends: `./packages/${name}/${config}`,
       root: path.resolve(import.meta.dirname, 'packages', name),
