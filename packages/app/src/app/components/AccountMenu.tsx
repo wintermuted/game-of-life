@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { CircleUserRound, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
+import { useDetailsMenu } from '@game-of-life/ui';
 import { useIdentity } from '../identity/useIdentity';
 
 /** A link in the user menu. */
@@ -19,6 +20,7 @@ interface MenuItem {
 export default function AccountMenu(): React.JSX.Element {
   const { t } = useTranslation();
   const { status, session } = useIdentity();
+  const menu = useDetailsMenu();
   const username = status === 'authenticated' ? session?.username : undefined;
   const menuLabel = t('nav.userMenu');
   const accountItems: MenuItem[] = [
@@ -33,7 +35,7 @@ export default function AccountMenu(): React.JSX.Element {
     ...(status === 'disabled' || status === 'authenticated' ? signOutItems : []),
   ];
   return (
-    <details className="header-user-menu">
+    <details className="header-user-menu" {...menu}>
       <summary
         className="header-user-menu-trigger"
         aria-label={username ?? menuLabel}

@@ -14,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDetailsMenu } from '@game-of-life/ui';
 /**
  * How catalog results are grouped.
  *
@@ -65,6 +66,7 @@ export interface PatternCatalogToolbarProps {
  */
 export function PatternCatalogToolbar(props: PatternCatalogToolbarProps): React.JSX.Element {
   const { t } = useTranslation();
+  const sortMenu = useDetailsMenu();
   const {
     viewMode,
     onViewModeChange: setViewMode,
@@ -205,7 +207,7 @@ export function PatternCatalogToolbar(props: PatternCatalogToolbarProps): React.
       </div>
 
       <div className="explore-results-toolbar-right">
-        <details className="header-user-menu explore-sort-menu">
+        <details className="header-user-menu explore-sort-menu" {...sortMenu}>
           <summary
             className="header-user-menu-trigger explore-sort-menu-trigger"
             aria-label={t('explore.labelWithValue', {

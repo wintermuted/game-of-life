@@ -94,6 +94,38 @@ async function waitUntil(read, check, message, timeout = 5000) {
   assert.fail(`${message} (last value: ${value})`);
 }
 
+describe('menu keyboard use', () => {
+  test('closes the explore sort menu when Tab leaves it, and on Escape back to its button', () =>
+    withPage('explore', 'light', async (page) => {
+      const menu = page.locator('details.explore-sort-menu');
+      const button = page.locator('summary.explore-sort-menu-trigger');
+      const isOpen = () => menu.evaluate((element) => element.open);
+      const hasFocusInside = () =>
+        menu.evaluate((element) => element.contains(document.activeElement));
+
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await waitUntil(isOpen, Boolean, 'Enter opens the sort menu');
+      for (let presses = 0; presses < 30 && (await hasFocusInside()); presses++) {
+        await page.keyboard.press('Tab');
+      }
+      assert.equal(await hasFocusInside(), false, 'Tab did not leave the sort menu');
+      assert.equal(await isOpen(), false, 'The sort menu stayed open after Tab left it');
+
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await waitUntil(isOpen, Boolean, 'Enter reopens the sort menu');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Escape');
+      await waitUntil(isOpen, (open) => !open, 'Escape closes the sort menu');
+      assert.equal(
+        await button.evaluate((element) => element === document.activeElement),
+        true,
+        'Escape did not return focus to the sort menu button',
+      );
+    }));
+});
+
 const CENTER_READOUT = '.grid-overlay-readout-coordinates >> nth=0';
 const ZOOM_READOUT = '.grid-overlay-minimap-zoom-value';
 

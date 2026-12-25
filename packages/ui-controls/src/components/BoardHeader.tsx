@@ -1,5 +1,6 @@
 import { ChevronDown, GitFork, Pencil, Save, SaveAll, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useDetailsMenu } from '@game-of-life/ui';
 import type * as React from 'react';
 /** Props for {@link BoardHeader}. */
 export interface BoardHeaderProps {
@@ -61,6 +62,7 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
     canSave: canSaveTemplate,
   } = props;
   const { t } = useTranslation();
+  const saveMenu = useDetailsMenu();
   function runMenuAction(event: React.MouseEvent<HTMLButtonElement>, action: () => void): void {
     event.currentTarget.closest('details')?.removeAttribute('open');
     action();
@@ -162,7 +164,7 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
                   <Save size={12} />
                   <span>{t('playground.save')}</span>
                 </button>
-                <details className="playground-save-menu">
+                <details className="playground-save-menu" {...saveMenu}>
                   <summary
                     className="playground-save-menu-trigger"
                     aria-label={t('playground.saveOptions')}
