@@ -105,6 +105,42 @@ describe('Catalog compositions', () => {
     expect(menu.open).toBe(false);
   });
 
+  test('closes the sort menu when focus leaves it, and on Escape back to its button', () => {
+    const { container } = render(
+      <>
+        <PatternCatalogToolbar
+          viewMode="cards"
+          groupMode="none"
+          sortField="favorites"
+          sortDirection="desc"
+          favoritesOnly={false}
+          forkedOnly={false}
+          onViewModeChange={vi.fn()}
+          onFavoritesOnlyChange={vi.fn()}
+          onForkedOnlyChange={vi.fn()}
+          onGroupModeChange={vi.fn()}
+          onSortFieldChange={vi.fn()}
+          onSortDirectionChange={vi.fn()}
+        />
+        <button type="button">Next control</button>
+      </>,
+    );
+    const menu = container.querySelector('details')!;
+    const items = screen.getAllByRole('menuitemradio');
+    menu.open = true;
+    items[0].focus();
+    items[items.length - 1].focus();
+    expect(menu.open).toBe(true);
+    screen.getByRole('button', { name: 'Next control' }).focus();
+    expect(menu.open).toBe(false);
+
+    menu.open = true;
+    items[0].focus();
+    fireEvent.keyDown(items[0], { key: 'Escape' });
+    expect(menu.open).toBe(false);
+    expect(container.querySelector('summary')).toHaveFocus();
+  });
+
   test('forwards the catalog reset action without manipulating query state', () => {
     const onReset = vi.fn();
     render(

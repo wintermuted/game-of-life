@@ -81,6 +81,9 @@ Accessibility panel. Lint runs with `npm run lint`.
 ## Adding pages and components
 
 - Add each new page or dialog to the page list in `packages/app/e2e/a11y.e2e.mjs`.
+- Build a dropdown menu on `<details>` with `useDetailsMenu` from
+  `@game-of-life/ui`, so it closes when focus moves outside it, when a pointer is
+  pressed outside it, and on Escape, which returns focus to its button.
 - Give each new component a story so the Storybook check tests it. Wrap the
   render function of a controlled component's story in `withLiveArgs`, because
   Storybook's `useArgs` has no effect when Vitest runs the stories.
@@ -130,6 +133,15 @@ The play page's other shortcuts, such as W, A, S and D to pan and Space to run,
 still work while the board has focus. Clicking the board focuses it without
 showing the cursor; the next arrow key or Enter starts from the cell under the
 pointer.
+
+## Menus from the keyboard
+
+The user menu, Explore's sort menu, the Stamp pattern menu and the board's save
+menu are `<details>` elements that use `useDetailsMenu`. Each closes when focus
+moves outside it or a pointer is pressed outside it, so an open menu can't cover
+the control that has focus. Escape closes the innermost open menu and returns
+focus to its button. The keyboard test Tabs out of Explore's sort menu and finds
+it closed, then checks Escape.
 
 ## Known gaps
 

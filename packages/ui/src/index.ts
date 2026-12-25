@@ -8,3 +8,5 @@ export { COLOR_PALETTES, DEFAULT_PALETTE_ID, getPaletteById } from './constants/
 export type { ColorPalette } from './constants/colors';
 export { DisclosureSection } from './components/ui/DisclosureSection';
 export type { DisclosureSectionProps } from './components/ui/DisclosureSection';
+export { useDetailsMenu } from './hooks/useDetailsMenu';
+export type { DetailsMenuProps } from './hooks/useDetailsMenu';

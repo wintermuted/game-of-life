@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Filter, RotateCw, Stamp } from 'lucide-react';
 import { PatternPreview } from '@game-of-life/ui-patterns';
-import { getPaletteById } from '@game-of-life/ui';
+import { getPaletteById, useDetailsMenu } from '@game-of-life/ui';
 import type { StampPatterns } from '../hooks/useStampPatterns';
 import type { StampMenu } from '../hooks/useStampMenu';
 import type { GridControlsProps } from './GridControls.types';
@@ -71,6 +71,8 @@ export function StampPickerView({
     stampMenuScrollMaxHeight,
     isRotateStampKeyPressed,
   } = menu;
+  const stampMenu = useDetailsMenu(stampMenuRef);
+  const categoryMenu = useDetailsMenu();
 
   return (
     <div className="grid-controls-stamp-group">
@@ -78,7 +80,7 @@ export function StampPickerView({
         <details
           className="grid-controls-stamp-menu"
           aria-label={stampPatternsLabel}
-          ref={stampMenuRef}
+          {...stampMenu}
           onToggle={menu.onToggle}
         >
           <summary
@@ -123,7 +125,7 @@ export function StampPickerView({
                 placeholder={searchStampPatternsLabel}
                 aria-label={searchStampPatternsLabel}
               />
-              <details className="grid-controls-stamp-category-filter">
+              <details className="grid-controls-stamp-category-filter" {...categoryMenu}>
                 <summary
                   className={`grid-controls-stamp-category-filter-trigger${selectedStampCategory !== 'all' ? ' is-active' : ''}`}
                   aria-label={filterStampCategoryLabel}
