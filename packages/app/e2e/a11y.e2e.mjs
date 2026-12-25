@@ -1,5 +1,6 @@
 // Checks every page reachable without signing in against WCAG 2.2 AA with axe, in
-// light and dark themes, and checks that the play page's board works from the keyboard.
+// light and dark themes, and checks that the play page's board and the keyboard
+// shortcuts dialog work from the keyboard.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -254,5 +255,45 @@ describe('play board keyboard use', () => {
       }
       assert.equal(await page.locator('[aria-label="Pause"]').count(), 0, 'Space ran the board');
       assert.equal(await center(), startCenter, 'D panned the board behind the dialog');
+    }));
+});
+
+describe('dialog keyboard use', () => {
+  test('keeps Tab inside the keyboard shortcuts dialog and closes it with Escape', () =>
+    withPage('play', 'light', async (page) => {
+      const hasFocus = (locator) =>
+        locator.evaluate((element) => element === document.activeElement);
+      const footer = page.locator('footer.global-footer');
+      const opener = page.getByRole('button', { name: 'Keyboard shortcuts' });
+      await opener.focus();
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      const list = dialog.getByRole('region', { name: 'Keyboard shortcuts' });
+      const close = dialog.getByRole('button', { name: 'Close' });
+      await waitUntil(
+        () => hasFocus(list),
+        Boolean,
+        'Opening the dialog focuses its shortcut list',
+      );
+      assert.notEqual(
+        await footer.getAttribute('inert'),
+        null,
+        'The footer behind the dialog is not inert',
+      );
+
+      for (const [key, target, name] of [
+        ['Tab', close, 'Close'],
+        ['Tab', list, 'the shortcut list'],
+        ['Shift+Tab', close, 'Close'],
+        ['Shift+Tab', list, 'the shortcut list'],
+      ]) {
+        await page.keyboard.press(key);
+        assert.ok(await hasFocus(target), `${key} didn't move focus to ${name}`);
+      }
+
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      assert.ok(await hasFocus(opener), 'Closing the dialog did not return focus to its opener');
+      assert.equal(await footer.getAttribute('inert'), null, 'The footer stayed inert');
     }));
 });
