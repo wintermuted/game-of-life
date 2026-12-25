@@ -19,6 +19,7 @@ still apply before a public release.
 | Storybook | Every story renders in headless Chromium. An axe violation, a render error or a failing `play` function fails the story's test, because `preview.tsx` sets `a11y.test: 'error'`.                                                                                                                 | `@game-of-life/storybook:a11y`; the CI **Accessibility** job.     |
 | Pages     | axe with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on every page reachable without signing in, in light and dark themes. Any violation fails.                                                                                                                           | `@game-of-life/app:a11y`; the same CI job.                        |
 | Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping. The shortcuts dialog keeps Tab and Shift+Tab inside it, makes the page behind it inert, and closes on Escape. | `@game-of-life/app:a11y`; the same CI job.                        |
+| Scrolling | About and the play page scroll to their last text with the mouse wheel at 320 × 256, which is a 1280 × 1024 window at 400%, and with touch swipes on a 412 × 915 phone. Home's showcase links and Next are fully in view when focused at 320 × 256.                                              | `@game-of-life/app:a11y`; the same CI job.                        |
 
 The page checks cover these views:
 
@@ -84,6 +85,9 @@ Accessibility panel. Lint runs with `npm run lint`.
 - Build a dropdown menu on `<details>` with `useDetailsMenu` from
   `@game-of-life/ui`, so it closes when focus moves outside it, when a pointer is
   pressed outside it, and on Escape, which returns focus to its button.
+- Let a new page scroll with the document, as described under
+  [Scrolling and zoom](#scrolling-and-zoom), and check that it scrolls to its end
+  at 320 × 256 and on a phone.
 - Give each new component a story so the Storybook check tests it. Wrap the
   render function of a controlled component's story in `withLiveArgs`, because
   Storybook's `useArgs` has no effect when Vitest runs the stories.
@@ -99,7 +103,8 @@ The automated checks don't cover:
   generation count.
 - Focus visibility and a logical focus order. The keyboard test only checks that
   controls can be reached and used.
-- 200% zoom, 320 px reflow, text spacing and orientation.
+- 200% zoom, 320 px reflow, text spacing and orientation. The scrolling tests
+  check only About, the play page and Home's showcase.
 - Motion. The page checks run with reduced motion, so they don't check the app
   without it.
 - Colors drawn on a canvas, such as cells, grid lines and palettes. axe can't
@@ -142,6 +147,30 @@ moves outside it or a pointer is pressed outside it, so an open menu can't cover
 the control that has focus. Escape closes the innermost open menu and returns
 focus to its button. The keyboard test Tabs out of Explore's sort menu and finds
 it closed, then checks Escape.
+
+## Scrolling and zoom
+
+The document scrolls, so on a phone or when zoomed in, the header and footer
+scroll away with the page instead of covering it, and the mouse wheel, touch,
+Page Down and the scroll bar reach the end of every page. Apart from the rule
+below, don't give `html`, `body`, `#root`, `.app-layout` or `.app-main` a fixed
+height or hidden vertical overflow, and don't fix a bar to the window.
+
+A link or redirect to another page opens it at the top, because
+`useScrollToTopOnNavigate` scrolls the document back up. Back and Forward
+return to where the reader was, because the browser restores the document's
+position itself.
+
+From 768 px wide, the play page (`.App`) and the pages built on `.profile-layout`
+(Explore, Profile, Settings, Account and My boards) fit the window instead. The
+shell is then one window tall, `main` scrolls if a page doesn't fit, and panels
+such as Explore's results scroll on their own; Page Down scrolls a panel once a
+control inside it has focus. A rule in `App.css` picks these pages with
+`:has()`, so a new page that needs a full-height layout should use one of these
+classes. Below 768 px, which includes a 1280 px window at 200% or 400%, they
+scroll with the document like every other page. Cards in `.profile-layout` keep
+their full height, so a short window scrolls the page instead of cutting off a
+card's text.
 
 ## Known gaps
 

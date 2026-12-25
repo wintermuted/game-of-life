@@ -10,6 +10,7 @@ import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
 import Account from './components/Account';
+import { useScrollToTopOnNavigate } from './components/useScrollToTopOnNavigate';
 import MyBoards from './components/MyBoards';
 import AccountMenu from './components/AccountMenu';
 import { ModalDialog } from './components/ModalDialog';
@@ -62,6 +63,7 @@ function App(): React.JSX.Element {
   const [playMode, setPlayMode] = useState<PlayMode>(() =>
     getPlayModeFromSearch(window.location.search),
   );
+  useScrollToTopOnNavigate();
 
   useEffect(() => {
     setIsMobileNavOpen(false);

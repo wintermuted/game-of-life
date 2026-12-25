@@ -1,6 +1,7 @@
 // Checks every page reachable without signing in against WCAG 2.2 AA with axe, in
-// light and dark themes, and checks that the play page's board and the keyboard
-// shortcuts dialog work from the keyboard.
+// light and dark themes, checks that the play page's board and the keyboard
+// shortcuts dialog work from the keyboard, and checks that About and the play page
+// scroll to their end in a small window and on a phone.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -68,6 +69,151 @@ for (const theme of THEMES) {
       }));
   });
 }
+
+// Marks the lowest visible text in `main` that isn't inside an inner scrolling area or cut off by
+// an ancestor, such as screen-reader-only text, and returns it with how far its bottom is below
+// the window.
+function markLowestText(page) {
+  return page.evaluate(() => {
+    const main = document.querySelector('main');
+    const scrolls = (element) =>
+      /(auto|scroll)/.test(getComputedStyle(element).overflowY) &&
+      element.scrollHeight > element.clientHeight + 1;
+    const clips = (element, rect) =>
+      /(hidden|clip)/.test(getComputedStyle(element).overflowY) &&
+      rect.bottom > element.getBoundingClientRect().bottom + 1;
+    let lowest;
+    let lowestBottom = -Infinity;
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const element = walker.currentNode.parentElement;
+      if (!walker.currentNode.textContent.trim()) continue;
+      if (!element.checkVisibility({ visibilityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      const rect = range.getBoundingClientRect();
+      if (rect.width <= 1 || rect.height <= 1 || rect.bottom <= lowestBottom) continue;
+      let hidden = false;
+      for (let a = element; a && a !== main && !hidden; a = a.parentElement) {
+        hidden = scrolls(a) || clips(a, rect);
+      }
+      if (hidden) continue;
+      lowest = element;
+      lowestBottom = rect.bottom;
+    }
+    lowest.setAttribute('data-lowest-text', '');
+    return { text: lowest.textContent.trim(), below: lowestBottom - window.innerHeight };
+  });
+}
+
+// Swipes up once, from 80% to 30% of the way down the window.
+async function swipeUp(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize();
+  const x = Math.round(width / 2);
+  const from = Math.round(height * 0.8);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: from }] });
+  for (let y = from - 20; y >= height * 0.3; y -= 20) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+describe('page scrolling', () => {
+  const sizes = [
+    {
+      name: '320 × 256, a 1280 × 1024 window at 400%',
+      options: { viewport: { width: 320, height: 256 } },
+      scroll: async (page) => {
+        await page.mouse.move(160, 128);
+        await page.mouse.wheel(0, 300);
+      },
+    },
+    {
+      name: 'a phone',
+      options: {
+        viewport: { width: 412, height: 915 },
+        deviceScaleFactor: 2.625,
+        isMobile: true,
+        hasTouch: true,
+      },
+      scroll: swipeUp,
+    },
+  ];
+  for (const { name, options, scroll } of sizes) {
+    for (const route of ['about', 'play']) {
+      test(`scrolls ${route} to its last text at ${name}`, async () => {
+        const context = await browser.newContext({ ...options, reducedMotion: 'reduce' });
+        try {
+          const page = await context.newPage();
+          await page.goto(new URL(route, server.url).href, { waitUntil: 'networkidle' });
+          await page.locator('main').waitFor();
+          const { text, below } = await markLowestText(page);
+          assert.ok(below > 0, `"${text}" already fits in the window`);
+          let previous;
+          let unchanged = 0;
+          for (let step = 0; step < 40 && unchanged < 2; step++) {
+            await scroll(page);
+            await page.waitForTimeout(150);
+            const offset = await page.evaluate(() => window.scrollY);
+            unchanged = offset === previous ? unchanged + 1 : 0;
+            previous = offset;
+          }
+          const shown = await page.locator('[data-lowest-text]').evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            const top = document.elementFromPoint(
+              rect.left + Math.min(rect.width / 2, 8),
+              rect.bottom - Math.min(rect.height / 2, 8),
+            );
+            return rect.bottom <= window.innerHeight && Boolean(top && element.contains(top));
+          });
+          assert.ok(shown, `Scrolling didn't bring "${text}" into view`);
+        } finally {
+          await context.close();
+        }
+      });
+    }
+  }
+
+  test('shows each landing showcase control when it has focus at 320 × 256', async () => {
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 256 },
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(server.url, { waitUntil: 'networkidle' });
+      await page.locator('main').waitFor();
+      const controls = page.locator('.landing-showcase-controls :is(a, button)');
+      assert.ok((await controls.count()) >= 4, 'Found no showcase controls');
+      for (const control of await controls.all()) {
+        await control.focus();
+        const inView = await control.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const top = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          return (
+            rect.top >= 0 &&
+            rect.bottom <= window.innerHeight &&
+            Boolean(top && element.contains(top))
+          );
+        });
+        const name = (await control.getAttribute('aria-label')) ?? (await control.textContent());
+        assert.ok(inView, `"${name}" isn't fully in view when it has focus`);
+      }
+      const counterInView = await page.locator('.landing-pattern-count').evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= window.innerHeight;
+      });
+      assert.ok(counterInView, "The pattern counter isn't in view beside Next");
+    } finally {
+      await context.close();
+    }
+  });
+});
 
 // Presses Tab until the focused element's `aria-label` and `title` match `isTarget`, or fails
 // after `limit` presses.
