@@ -236,6 +236,13 @@ Checks that run in CI:
   pattern details is cut short, when a board name runs past its column in
   Profile's table, or when two of that table's headers read the same. It also
   checks that long one-word titles stay inside the column in English.
+- **Right-to-left layout.** `packages/app/e2e/rtl-layout.e2e.ts` runs with the
+  pseudo-locale pass. It loads Play at 1280 × 800 in English and `en-Arab` and
+  fails when a count in the live cells leaderboard, the Cell Data section's Copy
+  button or a toast's close button isn't at the inline end of its row, bar or
+  toast, or the Copy button's border isn't on its inline-start side.
+  `packages/app/src/index.css` mirrors these until a `@wintermuted/ui-theme`
+  release includes wintermuted/wintermuted-ui#169.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.

@@ -39,3 +39,19 @@ body {
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
 }
+
+/* Right-to-left mirroring. @wintermuted/ui-theme 2.4.0 places the ranked list's counts, the toast's
+   close button and the code sample's Copy button with physical properties, so they stay on the
+   right in right-to-left languages (#253). wintermuted/wintermuted-ui#169 makes them logical; drop
+   this block once the app uses a @wintermuted/ui-theme release that includes #169:
+   https://github.com/wintermuted/wintermuted-ui/pull/169 */
+.wm-ranked-count,
+.wm-toast-dismiss {
+  margin-inline: auto 0;
+}
+
+.code-copy-btn {
+  inset-inline: auto 0;
+  border-inline-start: 1px solid var(--wm-color-border);
+  border-inline-end: none;
+}
