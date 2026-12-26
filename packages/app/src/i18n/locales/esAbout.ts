@@ -15,7 +15,7 @@ const esAbout: Translation<typeof about> = {
   rule4: 'Todas las demás células muertas permanecen muertas',
   description3:
     'A pesar de estas reglas simples, el Juego de la Vida puede producir patrones y comportamientos increíblemente complejos, convirtiéndolo en un ejemplo fascinante de complejidad emergente.',
-  projectTitle: 'Acerca de Este Proyecto',
+  projectTitle: 'Acerca de este proyecto',
   projectDescription:
     'Esta es una implementación en TypeScript del Juego de la Vida de Conway que incluye:',
   feature1: 'Lógica central funcional pura con pruebas unitarias exhaustivas',
@@ -25,7 +25,7 @@ const esAbout: Translation<typeof about> = {
     'Patrones precargados que incluyen vidas inmóviles, osciladores, naves espaciales y matusalenes',
   feature5: 'Compartir patrones basado en URL',
   linksTitle: 'Enlaces',
-  viewSource: 'Ver Código Fuente en GitHub',
+  viewSource: 'Ver código fuente en GitHub',
   wikiLink: 'Juego de la Vida de Conway en Wikipedia',
 };
 
