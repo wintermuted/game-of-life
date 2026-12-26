@@ -213,7 +213,10 @@ Checks that run in CI:
   page that answers with an error status. It skips a value that a message
   interpolates into an attribute or the title, such as the board title in My
   boards' `Open {{title}} in Play` labels, unless all of it is an `en-US` number
-  or date. Run `npx playwright install chromium` once first. The CI job is
+  or date. The suite also loads Explore's cards and table 1280 and 360 px wide
+  and fails when a ruleset badge's text runs past the edge of its card or column,
+  which corpo's check can't see because the page doesn't scroll sideways. Run
+  `npx playwright install chromium` once first. The CI job is
   `pseudo-locales`, which runs in the same Playwright image as the accessibility
   job.
 - **Spanish layout.** `packages/app/e2e/spanish-layout.e2e.ts` runs with the
