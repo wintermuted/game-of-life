@@ -313,6 +313,9 @@ describe('GridControls structural regressions', () => {
     );
     const board = container.querySelector<HTMLElement>('.grid-stage')!;
     const panel = container.querySelector<HTMLElement>('.grid-controls-stamp-menu-panel')!;
+    const categoryList = container.querySelector<HTMLElement>(
+      '.grid-controls-stamp-category-filter-menu',
+    )!;
     const menu = container.querySelector<HTMLDetailsElement>('.grid-controls-stamp-menu')!;
     vi.spyOn(board, 'getBoundingClientRect').mockReturnValue({
       ...new DOMRect(),
@@ -326,12 +329,15 @@ describe('GridControls structural regressions', () => {
     fireEvent(menu, new Event('toggle'));
     act(() => vi.advanceTimersByTime(20));
     expect(panel).toHaveStyle({ maxHeight: '490px' });
+    expect(categoryList).toHaveStyle({ maxHeight: '444px' });
     vi.mocked(board.getBoundingClientRect).mockReturnValue({ ...new DOMRect(), bottom: 400 });
     fireEvent.resize(window);
     expect(panel).toHaveStyle({ maxHeight: '290px' });
+    expect(categoryList).toHaveStyle({ maxHeight: '244px' });
     menu.open = false;
     fireEvent(menu, new Event('toggle'));
     expect(panel.style.maxHeight).toBe('');
+    expect(categoryList.style.maxHeight).toBe('');
     const resizeHandler = addListener.mock.calls.find(([type]) => type === 'resize')?.[1];
     expect(removeListener).toHaveBeenCalledWith('resize', resizeHandler);
     rerender(
