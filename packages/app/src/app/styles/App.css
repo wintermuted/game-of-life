@@ -1217,6 +1217,22 @@ body.gol-board-maximized .wm-toast {
   justify-self: center;
 }
 
+/* Keeps the toolbar's small buttons at least 24 px tall, the minimum target size. */
+.grid-overlay-controls :is(.btn-sm, .wm-btn-sm) {
+  min-height: 1.5rem;
+}
+
+/* At 40rem and narrower the theme opens the draw color panel above its button, where the board's
+   top edge cuts it off. In the board toolbar, keep it beside the toolbar, centered on the button. */
+@media (width <= 40rem) {
+  .grid-overlay-controls .wm-color-picker-right .wm-color-picker-panel {
+    top: 50%;
+    bottom: auto;
+    inset-inline: calc(100% + 0.35rem) auto;
+    transform: translateY(-50%);
+  }
+}
+
 .grid-controls-edit-tool-group {
   display: inline-flex;
   align-items: stretch;
@@ -1912,8 +1928,8 @@ body.gol-board-maximized .wm-toast {
 }
 
 .diagnostics-rules-lock-icon-btn {
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border: 1px solid var(--wm-color-border);
   border-radius: 999px;
   background: color-mix(in srgb, var(--wm-color-surface-muted) 72%, transparent);
@@ -2193,7 +2209,7 @@ body.gol-board-maximized .wm-toast {
 }
 
 .diagnostics-section-with-action .diagnostics-disclosure > summary {
-  min-height: 1.3rem;
+  min-height: 1.5rem;
 }
 
 .diagnostics-section-with-action .diagnostics-disclosure > .wm-accordion-body {
