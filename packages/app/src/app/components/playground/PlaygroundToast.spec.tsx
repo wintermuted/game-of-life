@@ -29,6 +29,6 @@ describe('PlaygroundToast', () => {
 
     await act(() => i18n.changeLanguage('es'));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Se aplico Día y Noche (B3678/S34678)');
+    expect(screen.getByRole('status')).toHaveTextContent('Se aplicó Día y Noche (B3678/S34678)');
   });
 });
