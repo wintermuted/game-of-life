@@ -22,6 +22,7 @@ still apply before a public release.
 | Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping. The shortcuts dialog keeps Tab and Shift+Tab inside it, makes the page behind it inert, and closes on Escape. | `@game-of-life/app:a11y`; the same CI job.                        |
 | Board     | At 320 × 740 in English and Spanish and on a 412 × 915 phone, no control on the play board reaches past its edges or sits under another in play or edit mode, and the draw color picker opens inside it. axe's `target-size` rule runs there and on a saved board's editor on desktop.           | `@game-of-life/app:a11y`; the same CI job.                        |
 | Scrolling | About and the play page scroll to their last text with the mouse wheel at 320 × 256, which is a 1280 × 1024 window at 400%, and with touch swipes on a 412 × 915 phone. Home's showcase links and Next are fully in view when focused at 320 × 256.                                              | `@game-of-life/app:a11y`; the same CI job.                        |
+| Contrast  | Home's showcase name, links and pattern counter reach 4.5:1 over every color its board draws, which are empty and live cells and the axes over them, in light and dark themes. The test paints the board each color and measures the pixels behind the text.                                     | `@game-of-life/app:a11y`; the same CI job.                        |
 
 The page checks cover these views:
 
@@ -94,6 +95,10 @@ Accessibility panel. Lint runs with `npm run lint`.
 - Let a new page scroll with the document, as described under
   [Scrolling and zoom](#scrolling-and-zoom), and check that it scrolls to its end
   at 320 × 256 and on a phone.
+- Give text over a board, like Home's showcase, a surface of its own, such as
+  `wm-card` or `wm-badge`, so its contrast doesn't depend on the cells behind
+  it. axe can't see the board, so add the text to
+  `packages/app/e2e/landing-contrast.e2e.mjs` or a test like it.
 - Give each new component a story so the Storybook check tests it. Wrap the
   render function of a controlled component's story in `withLiveArgs`, because
   Storybook's `useArgs` has no effect when Vitest runs the stories.
@@ -115,7 +120,8 @@ The automated checks don't cover:
 - Motion. The page checks run with reduced motion, so they don't check the app
   without it.
 - Colors drawn on a canvas, such as cells, grid lines and palettes. axe can't
-  read canvas pixels.
+  read canvas pixels, so only the text over Home's showcase board is measured
+  against them.
 - Pages that need a signed-in account or the identity server.
 - The Spanish translations, except in the stories that use them.
 - Hover and drag interactions that the tests don't perform.

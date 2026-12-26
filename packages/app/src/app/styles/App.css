@@ -450,7 +450,6 @@
   color: var(--wm-color-text);
   font-size: clamp(1rem, 2vw, 1.4rem);
   line-height: 1.2;
-  text-shadow: 0 1px 8px var(--wm-color-bg);
 }
 
 .landing-pattern-title-link {
@@ -463,42 +462,37 @@
   text-decoration: underline;
 }
 
+/* The card and the badges give the showcase text a surface of its own, so it stays readable
+   whatever the board shows behind it, live cells included. */
 .landing-pattern-meta {
   min-width: 0;
   display: grid;
-  gap: 0.4rem;
+  justify-self: start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
 }
 
 .landing-pattern-details {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.9rem;
-  color: var(--wm-color-text-muted);
-  font-size: 0.8rem;
-  text-shadow: 0 1px 8px var(--wm-color-bg);
+  gap: 0.5rem;
 }
 
 .landing-pattern-details a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: inherit;
   text-decoration: none;
 }
 
 .landing-pattern-details a:hover,
 .landing-pattern-details a:focus-visible {
-  color: var(--wm-color-text);
-  text-decoration: underline;
+  border-color: var(--wm-color-accent);
+  color: var(--wm-color-accent);
 }
 
 .landing-pattern-count {
   flex: 0 0 auto;
-  color: var(--wm-color-text-muted);
-  font-size: 0.8rem;
   font-family: var(--wm-font-family-mono, monospace);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 8px var(--wm-color-bg);
 }
 
 .landing-showcase-actions {

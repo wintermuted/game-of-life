@@ -63,7 +63,7 @@ function Landing() {
       </div>
 
       <div className="landing-showcase-controls">
-        <div className="landing-pattern-meta">
+        <div className="wm-card landing-pattern-meta">
           <h2 className="landing-pattern-title">
             <Link
               className="landing-pattern-title-link"
@@ -73,18 +73,21 @@ function Landing() {
             </Link>
           </h2>
           <div className="landing-pattern-details">
-            <Link to="/profile?creator=system">
-              <User size={14} aria-hidden="true" />
+            <Link className="wm-badge wm-badge-neutral" to="/profile?creator=system">
+              <User size={12} aria-hidden="true" />
               {t('patternSource.system')}
             </Link>
-            <Link to={`/explore?ruleset=${encodeURIComponent(showcase.rulesetId)}`}>
-              <BookOpen size={14} aria-hidden="true" />
+            <Link
+              className="wm-badge wm-badge-neutral"
+              to={`/explore?ruleset=${encodeURIComponent(showcase.rulesetId)}`}
+            >
+              <BookOpen size={12} aria-hidden="true" />
               {rulesetLabel}
             </Link>
           </div>
         </div>
         <div className="landing-showcase-actions">
-          <span className="landing-pattern-count">
+          <span className="wm-badge wm-badge-neutral landing-pattern-count">
             {t('landing.patternCount', {
               current: showcaseIndex + 1,
               total: LANDING_SHOWCASE_PATTERNS.length,
