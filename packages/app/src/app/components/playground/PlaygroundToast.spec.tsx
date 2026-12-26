@@ -31,4 +31,22 @@ describe('PlaygroundToast', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Se aplico Día y Noche (B3678/S34678)');
   });
+
+  test("the dismiss button's name follows a language switch", async () => {
+    render(
+      <PlaygroundToast
+        notifications={{
+          snackbarOpen: true,
+          snackbarMessage: { key: 'messages.playModeEntered' },
+          handleSnackbarClose: vi.fn(),
+        }}
+        presentation={{ settingsHoverPopover: null }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage('es'));
+
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeInTheDocument();
+  });
 });

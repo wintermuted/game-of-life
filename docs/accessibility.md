@@ -85,10 +85,12 @@ Accessibility panel. Lint runs with `npm run lint`.
 ## Adding pages and components
 
 - Add each new page to `PAGES` in `packages/app/e2e/routes.mjs` and its title
-  to `TITLES` in `packages/app/e2e/page-titles.e2e.mjs`, and each new dialog to
-  `packages/app/e2e/a11y.e2e.mjs`. Give the page's route a heading key in
-  `PAGE_HEADINGS` (`packages/app/src/app/components/usePageTitle.ts`), or its
-  title says the page wasn't found.
+  to `TITLES` in `packages/app/e2e/page-titles.e2e.mjs`, and each new menu,
+  dialog or panel that opens after the page loads to `STATES` in `routes.mjs`,
+  which the axe and pseudo-locale checks open on a desktop and on a phone. Give
+  the page's route a heading key in `PAGE_HEADINGS`
+  (`packages/app/src/app/components/usePageTitle.ts`), or its title says the
+  page wasn't found.
 - Build a dropdown menu on `<details>` with `useDetailsMenu` from
   `@game-of-life/ui`, so it closes when focus moves outside it, when a pointer is
   pressed outside it, and on Escape, which returns focus to its button.

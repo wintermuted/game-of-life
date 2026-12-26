@@ -26,7 +26,7 @@ export function PlaygroundToast(props: {
         open={snackbarOpen}
         message={snackbarMessage ? messageText(t, snackbarMessage) : ''}
         onDismiss={handleSnackbarClose}
-        dismissLabel="Dismiss"
+        dismissLabel={t('dialogs.dismiss')}
       />
       {settingsHoverPopover
         ? createPortal(
