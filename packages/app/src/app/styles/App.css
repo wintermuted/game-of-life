@@ -1344,6 +1344,14 @@ body.gol-board-maximized .wm-toast {
   z-index: 360;
 }
 
+/* The theme keeps its named right placement physical, so open the draw color panel at the
+   toolbar's inline end, like the stamp menu. At 40rem and narrower, the theme opens it above. */
+@media (width > 40rem) {
+  .grid-overlay-controls .wm-color-picker-right .wm-color-picker-panel {
+    inset-inline: calc(100% + 0.35rem) auto;
+  }
+}
+
 .grid-overlay-controls .grid-controls-stamp-preview-popover {
   top: 50%;
   bottom: auto;

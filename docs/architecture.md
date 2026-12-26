@@ -51,8 +51,8 @@ passes them to `setupI18n`.
 ## Shared design system
 
 App, base ui, and ui-controls consume the nine generic components from published
-`@wintermuted/ui-react` (1.1.0 or later), styled by `@wintermuted/ui-theme`
-(1.0.2 or later). Toggle groups, facets, sortable headers, stat cards, ranked bars,
+`@wintermuted/ui-react` (2.4.0 or later), styled by `@wintermuted/ui-theme`
+(2.4.0 or later). Toggle groups, facets, sortable headers, stat cards, ranked bars,
 toasts, color pickers, number steppers, and language selectors are owned upstream.
 Translations, palette/default mapping, color drafts, routing, persistence, and
 notification timing stay in local adapters.
