@@ -46,16 +46,19 @@ function describeViolation(violation) {
   ].join('\n');
 }
 
-// Runs axe with the WCAG 2.2 AA rules and fails on any violation. `exclude` takes CSS
-// selectors to leave out; give every exclusion a comment with its reason at the call site.
-export async function expectNoViolations(page, { exclude = [] } = {}) {
-  let builder = new AxeBuilder({ page }).withTags(WCAG_22_AA_TAGS);
+// Runs axe with the WCAG 2.2 AA rules, or only the axe rule IDs in `rules`, and fails on any
+// violation. `exclude` takes CSS selectors to leave out; give every exclusion a comment with its
+// reason at the call site.
+export async function expectNoViolations(page, { exclude = [], rules } = {}) {
+  let builder = new AxeBuilder({ page });
+  builder = rules ? builder.withRules(rules) : builder.withTags(WCAG_22_AA_TAGS);
   for (const selector of exclude) builder = builder.exclude(selector);
   const { violations } = await builder.analyze();
+  const checked = rules ? rules.join(', ') : 'WCAG 2.2 AA';
   assert.equal(
     violations.length,
     0,
-    `axe found ${violations.length} WCAG 2.2 AA violation(s) on ${page.url()}:\n\n${violations
+    `axe found ${violations.length} ${checked} violation(s) on ${page.url()}:\n\n${violations
       .map(describeViolation)
       .join('\n\n')}`,
   );
