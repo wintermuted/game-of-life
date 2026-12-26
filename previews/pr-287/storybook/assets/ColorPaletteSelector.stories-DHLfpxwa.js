@@ -1,5 +1,0 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{E as t,T as n,d as r,h as i,n as a}from"./iframe-DbbrYbyX.js";import{n as o,t as s}from"./withLiveArgs-quIgc4fc.js";var c,l,u,d,f,p;function m(){return(m=e((()=>{a(),s(),c=i(),{fn:l}=__STORYBOOK_MODULE_TEST__,u={title:`Product/Primitives/ColorPaletteSelector`,component:r,args:{selectedPaletteId:t,disabled:!1,onPaletteChange:l()},argTypes:{selectedPaletteId:{control:`select`,options:n.map(e=>e.id)}},render:o(function(e,t){return(0,c.jsx)(r,{...e,onPaletteChange:n=>{e.onPaletteChange(n),t({selectedPaletteId:n})}})})},d={},f={args:{disabled:!0}},p=[`Default`,`Disabled`],d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`{}`,...d.parameters?.docs?.source}}},f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`{
-  args: {
-    disabled: true
-  }
-}`,...f.parameters?.docs?.source}}}})))()}m();export{d as Default,f as Disabled,p as __namedExportsOrder,u as default};
