@@ -164,15 +164,18 @@
   box-shadow: var(--wm-shadow-soft);
 }
 
+/* useTooltipDismissal holds a minimap tooltip while the pointer crosses the minimap to it. */
 .control-tooltip-trigger:not([data-tooltip-dismissed]):is(
     :hover,
     :focus-visible,
-    :has(:focus-visible)
+    :has(:focus-visible),
+    [data-tooltip-held]
   )::before,
 .control-tooltip-trigger:not([data-tooltip-dismissed]):is(
     :hover,
     :focus-visible,
-    :has(:focus-visible)
+    :has(:focus-visible),
+    [data-tooltip-held]
   )::after {
   visibility: visible;
   opacity: 1;
@@ -1387,10 +1390,9 @@ body.gol-board-maximized .wm-toast {
   text-align: start;
 }
 
-/* Pan down sits just above Zoom in, so the zoom row's tooltips open above the row on either side
-   of it: the zoom buttons' between the minimap's inline start and Pan down, the other buttons'
-   past Pan down. They're placed against the minimap rather than their own button, and wrap to
-   fit. 1.5rem is the row's height (Grid.css). */
+/* Pan down sits just above Zoom in, so the zoom buttons' tooltips open above the row between the
+   minimap's inline start and Pan down. The row's tooltips are placed against the minimap rather
+   than their own button, and wrap to fit. 1.5rem is the row's height (Grid.css). */
 .grid-overlay-minimap-zoom-row .control-tooltip-trigger {
   position: static;
 }
@@ -1414,18 +1416,47 @@ body.gol-board-maximized .wm-toast {
   inset-inline-start: -0.375rem;
 }
 
+/* The minimap sits in the board's inline-end corner (Grid.css), so these end at its edge and wrap
+   to its width. Below 1024 px half the minimap is too narrow for them beside Pan down, where a
+   longer translation wraps to three lines and reaches Pan right, so they open above the minimap,
+   as the pan buttons' do. */
 .grid-overlay-minimap-actions-right .control-tooltip-trigger::after {
-  inset-inline-start: calc(50% + 1rem);
-  max-width: none;
+  bottom: calc(100% + 0.45rem);
+  inset-inline: auto 0;
+  max-width: 100%;
 }
 
-/* On phones the minimap sits in the board's inline-end corner, so these end at its edge instead. */
-@media (max-width: 767px) {
+/* From 1024 px the frame is 152 px wide, so these open over it instead, in the clear band between
+   Pan down and Pan left and Pan right. 3.75rem is the zoom row and Pan down, with their gaps
+   (Grid.css). */
+@media (min-width: 1024px) {
   .grid-overlay-minimap-actions-right .control-tooltip-trigger::after {
-    inset-inline-start: auto;
-    inset-inline-end: -0.375rem;
-    max-width: calc(50% - 0.625rem);
+    bottom: 3.75rem;
   }
+}
+
+/* The pan buttons' tooltips open above the minimap, against its frame rather than their own button
+   (Grid.css), so they never cover another of its buttons or leave the board. They wrap to the
+   frame's width. */
+.grid-overlay-minimap-frame .control-tooltip-trigger::before {
+  content: none;
+}
+
+.grid-overlay-minimap-frame .control-tooltip-trigger::after {
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Several of the minimap's tooltips open in the same place, so a hovered one replaces any other at
+   once rather than over it. */
+.grid-overlay-minimap:has(.control-tooltip-trigger:hover)
+  .control-tooltip-trigger:not(:hover)::after {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
 }
 
 .grid-overlay-controls .grid-controls-stamp-menu-panel {
