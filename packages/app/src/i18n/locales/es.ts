@@ -345,7 +345,7 @@ const es: Translation<typeof en> = {
       empty: 'Aun no hay estrellas. Marca tableros en Explorar para verlos aqui.',
     },
     tableBoard: 'Tablero',
-    tableDetails: 'Origen',
+    tableDetails: 'Procedencia',
     tableUpdated: 'Actualizado',
     tableLiveCells: 'Celulas',
     tableOriginFork: 'Clon de {{name}}',

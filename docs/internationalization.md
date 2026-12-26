@@ -214,6 +214,13 @@ Checks that run in CI:
   or date. Run `npx playwright install chromium` once first. The CI job is
   `pseudo-locales`, which runs in the same Playwright image as the accessibility
   job.
+- **Spanish layout.** `packages/app/e2e/spanish-layout.e2e.ts` runs with the
+  pseudo-locale pass. The pseudo-locales keep pattern and ruleset names in
+  English, as content, while Spanish translates them, so it loads Play and
+  Profile in Spanish at 1280, 360 and 320 px. It fails when a value in Play's
+  pattern details is cut short, when a board name runs past its column in
+  Profile's table, or when two of that table's headers read the same. It also
+  checks that long one-word titles stay inside the column in English.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.

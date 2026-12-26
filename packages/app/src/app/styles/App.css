@@ -2380,7 +2380,8 @@ body.gol-board-maximized .wm-toast {
 .play-about-meta-item {
   display: grid;
   grid-template-columns: auto auto 1fr;
-  align-items: center;
+  /* Keeps the label on the first line of a value that wraps. */
+  align-items: baseline;
   gap: 0.4rem;
   min-width: 0;
 }
@@ -2404,9 +2405,8 @@ body.gol-board-maximized .wm-toast {
   color: var(--wm-color-text-primary);
   font-size: 0.8rem;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Values wrap rather than end in an ellipsis, so a long translated name stays readable. */
+  overflow-wrap: anywhere;
 }
 
 .play-about-meta-value-link {
@@ -2982,6 +2982,12 @@ body.gol-board-maximized .wm-toast {
   text-transform: uppercase;
 }
 
+/* The board column holds a 48 px preview beside the name, so it takes a quarter of the table and
+   the other five columns share the rest. */
+.profile-boards-table th:first-child {
+  width: 25%;
+}
+
 .profile-table-board-link {
   display: inline-flex;
   align-items: center;
@@ -3001,6 +3007,8 @@ body.gol-board-maximized .wm-toast {
   gap: 0.5rem;
   font-weight: 600;
   min-width: 0;
+  /* A title can be one word wider than the column, so it may break anywhere. */
+  overflow-wrap: anywhere;
 }
 
 .profile-board-card {
