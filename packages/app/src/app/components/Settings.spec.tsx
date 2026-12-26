@@ -9,6 +9,32 @@ afterEach(async () => {
 });
 
 describe('Settings', () => {
+  test('announces each storage action from a status line that is always there', () => {
+    render(<Settings />);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Session storage/ }));
+    expect(status).toHaveTextContent('Storage mode updated');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear active storage data' }));
+    expect(status).toHaveTextContent('Active storage data cleared');
+    expect(screen.getByRole('status')).toBe(status);
+  });
+
+  test('replaces the text when an action repeats its message, so it is announced again', () => {
+    render(<Settings />);
+    const status = screen.getByRole('status');
+    fireEvent.click(screen.getByRole('radio', { name: /Session storage/ }));
+    const first = status.firstElementChild;
+    expect(first).toHaveTextContent('Storage mode updated');
+
+    fireEvent.click(screen.getByRole('radio', { name: /Local storage/ }));
+
+    expect(status).toHaveTextContent('Storage mode updated');
+    expect(status.firstElementChild).not.toBe(first);
+  });
+
   test('the storage status line follows a language switch', async () => {
     render(<Settings />);
     fireEvent.click(screen.getByRole('radio', { name: /Session storage/ }));
