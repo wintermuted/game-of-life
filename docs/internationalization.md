@@ -92,6 +92,12 @@ and sets `lang` and `dir` to match. A new language needs its text there as well.
   it in the old language after a language switch. A value can be a nested message
   or a `{ labelKey, fallback }` data label, which is translated with
   `translateOrDefault`.
+- Write Spanish in sentence case. A label, heading, button or sentence
+  capitalises only its first word, as in "Guardar como", not "Guardar Como".
+  Names keep their capitals: people, products, the game's name (Juego de la
+  Vida), rulesets, patterns, keys, and pages or buttons that a text refers to,
+  as in "Abrir en Jugar". `catalogs.spec.ts` fails on any other capital, so add
+  a new name to its `SPANISH_NAMES`.
 - Do not add or rename keys in only one language. Renaming a key is a breaking
   change for translators and tests; add the new key and move callers.
 
@@ -178,8 +184,9 @@ Checks that run in CI:
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
   report unused keys. The same spec fails on a Spanish word that ends in `cion`,
-  `sion` or `xion` without its accent, and on a Spanish question that doesn't
-  open with `¿`.
+  `sion` or `xion` without its accent, on a Spanish question that doesn't
+  open with `¿`, and on a capital in Spanish text that neither starts a sentence
+  nor belongs to a name.
 - **Lint.** `.oxlintrc.i18n.json` turns on two rules that fail each browser
   package's `lint` target, which the CI `build` job runs. `react/jsx-no-literals`
   flags text in JSX that is not in a catalog, and string values of user-facing

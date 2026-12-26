@@ -215,7 +215,7 @@ const es: Translation<typeof en> = {
   ...data,
   about,
   explore: {
-    title: 'Explorar Patrones',
+    title: 'Explorar patrones',
     subtitle:
       'Explora patrones comunes del Juego de la Vida, ejecútalos al instante, clónalos a tus patrones guardados y marca favoritos para verlos en tu perfil.',
     searchPlaceholder: 'Buscar patrones o categorías',
@@ -282,13 +282,13 @@ const es: Translation<typeof en> = {
     title: 'Perfil',
     subtitle:
       'Administra los detalles de tu cuenta y vuelve rápido a estados guardados del tablero.',
-    openPlayground: 'Abrir Tablero',
+    openPlayground: 'Abrir tablero',
     user: {
       name: 'James Nyeholt',
       email: 'james@example.com',
       memberSince: 'Abril 2026',
       timezone: 'America/Los_Angeles',
-      favoritePalette: 'Verde Clásico',
+      favoritePalette: 'Verde clásico',
     },
     details: {
       memberSince: 'Miembro desde',
@@ -297,7 +297,7 @@ const es: Translation<typeof en> = {
       boardsSaved: 'Tableros guardados',
     },
     savedBoards: {
-      title: 'Tableros Guardados',
+      title: 'Tableros guardados',
       items: {
         rpentomino: {
           title: 'Semilla R-Pentomino',
@@ -308,20 +308,20 @@ const es: Translation<typeof en> = {
           updated: 'Actualizado hace 5 días',
         },
         simkin: {
-          title: 'Flujo Compacto Simkin',
+          title: 'Flujo compacto Simkin',
           updated: 'Actualizado hace 1 semana',
         },
       },
     },
     recentBoards: {
-      title: 'Tableros Recientes',
+      title: 'Tableros recientes',
       items: {
         glider: {
           title: 'Calentamiento Planeador',
           updated: 'Abierto hace 45 minutos',
         },
         blinker: {
-          title: 'Revisión de Ritmo Blinker',
+          title: 'Revisión de ritmo Blinker',
           updated: 'Abierto ayer',
         },
         pulsar: {
@@ -331,17 +331,17 @@ const es: Translation<typeof en> = {
       },
     },
     myBoards: {
-      title: 'Mis Tableros',
+      title: 'Mis tableros',
       empty: 'Aún no hay tableros personales. Guarda un tablero no clonado para verlo aquí.',
     },
     createEmptyBoard: 'Crear tablero vacío',
     emptyBoardTitle: 'Tablero vacío',
     forkedBoards: {
-      title: 'Tableros Clonados',
+      title: 'Tableros clonados',
       empty: 'Aún no hay tableros clonados. Clona un tablero en Jugar para verlo aquí.',
     },
     stars: {
-      title: 'Tableros con Estrellas',
+      title: 'Tableros con estrellas',
       empty: 'Aún no hay estrellas. Marca tableros en Explorar para verlos aquí.',
     },
     tableBoard: 'Tablero',
@@ -353,7 +353,7 @@ const es: Translation<typeof en> = {
     tableOriginLibrary: 'Biblioteca',
     forkedFrom: 'Clonado de {{name}}',
     removeStar: 'Quitar estrella',
-    openBoard: 'Abrir Tablero',
+    openBoard: 'Abrir tablero',
     liveCells_one: '{{count, number}} célula viva',
     liveCells_other: '{{count, number}} células vivas',
     liveCells_many: '{{count, number}} de células vivas',
@@ -364,14 +364,14 @@ const es: Translation<typeof en> = {
       'Estos tableros se guardan solo en este navegador. Los tableros guardados en tu cuenta están en',
   },
   playStart: {
-    title: 'Iniciar un Juego Nuevo',
+    title: 'Iniciar un juego nuevo',
     subtitle: 'Elige cómo quieres comenzar en Jugar.',
-    emptyTitle: 'Crear Tablero Vacío',
+    emptyTitle: 'Crear tablero vacío',
     emptyDescription: 'Comienza con una cuadrícula vacía y construye tu propio patrón.',
-    emptyAction: 'Comenzar Vacío',
-    randomTitle: 'Patrón Aleatorio del Sistema',
+    emptyAction: 'Comenzar vacío',
+    randomTitle: 'Patrón aleatorio del sistema',
     randomDescription: 'Empieza con un patrón integrado aleatorio de la biblioteca del sistema.',
-    randomAction: 'Comenzar Aleatorio',
+    randomAction: 'Comenzar aleatorio',
   },
   settings: {
     title: 'Configuración',
@@ -380,7 +380,7 @@ const es: Translation<typeof en> = {
     persistenceNote:
       'Estas opciones son provisionales en el navegador hasta que existan ajustes de cuenta en backend.',
     storage: {
-      title: 'Almacenamiento del Navegador',
+      title: 'Almacenamiento del navegador',
       description:
         'Tableros guardados, tableros recientes y datos de perfil se guardan en el almacenamiento seleccionado.',
       local: 'Almacenamiento local',
@@ -388,7 +388,7 @@ const es: Translation<typeof en> = {
       session: 'Almacenamiento de sesión',
       sessionHint: 'Se limpia cuando termina la sesión de la pestaña/ventana.',
       clearActive: 'Limpiar datos del almacenamiento activo',
-      summaryTitle: 'Resumen de Datos Guardados',
+      summaryTitle: 'Resumen de datos guardados',
       activeMode: 'Modo activo',
       savedTemplates: 'Plantillas guardadas',
       savedBoards: 'Tableros guardados',
@@ -455,13 +455,13 @@ const es: Translation<typeof en> = {
     byUser: 'Por {{name}}',
   },
   dialogs: {
-    confirmReset: 'Confirmar Reinicio',
+    confirmReset: 'Confirmar reinicio',
     resetMessage:
       '¿Estás seguro de que quieres reiniciar el juego? Esto borrará el estado actual y comenzará de nuevo.',
     close: 'Cerrar',
     dismiss: 'Descartar',
     cancel: 'Cancelar',
-    yesReset: 'Sí, Reiniciar',
+    yesReset: 'Sí, reiniciar',
   },
 };
 

@@ -17,6 +17,60 @@ function catalogText(catalog: unknown): string[] {
   return [];
 }
 
+/** The names that keep their capitals in Spanish text, wherever they fall. */
+const SPANISH_NAMES = [
+  // People, products and services.
+  'James Nyeholt',
+  'John Horton Conway',
+  'Game of Life',
+  'GitHub',
+  'JavaScript',
+  'Player Character',
+  'PostgreSQL',
+  'React',
+  'TypeScript',
+  'Wikipedia',
+  'Wintermuted',
+  // The game, its rulesets and the patterns the sample boards are named after.
+  'Juego de la Vida',
+  'Conway',
+  'HighLife',
+  'Día y Noche',
+  'Vida sin Muerte',
+  'Blinker',
+  'Cañón Gosper',
+  'Planeador',
+  'Pulsar',
+  'Simkin',
+  // Keys.
+  'Intro',
+  'Mayús',
+  // Pages and buttons that a text refers to.
+  'Acerca de',
+  'Configuración',
+  'Continuar jugando',
+  'Explorar',
+  'Jugar',
+  'Mantener sesión iniciada',
+  'Mis tableros',
+  'Perfil',
+];
+
+/** Returns the words in a text that take a capital but neither start a sentence nor are a name. */
+function capitalisedWords(text: string): string[] {
+  // Each name becomes a lowercase stand-in, so the word after it is still checked.
+  const withoutNames = [...SPANISH_NAMES]
+    .sort((first, second) => second.length - first.length)
+    .reduce((rest, name) => {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return rest.replace(new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'gu'), 'name');
+    }, text);
+  return withoutNames
+    .split(/[.!?:;|(¿¡"“”«»…]|\s[-–—]\s/u)
+    .flatMap((part) => part.trim().split(/\s+/).slice(1))
+    .filter((word) => /^\p{Lu}\p{Ll}/u.test(word));
+}
+
 describe('catalogs', () => {
   test('Spanish matches English and every key in use exists', async () => {
     const files = (
@@ -54,5 +108,15 @@ describe('catalogs', () => {
       .filter((text) => text.split('?').length !== text.split('¿').length);
 
     expect(unopened).toStrictEqual([]);
+  });
+
+  test('Spanish uses sentence case', () => {
+    // Labels, headings and buttons capitalise only their first word: "Guardar como", not
+    // "Guardar Como". Add a name that keeps its capitals to SPANISH_NAMES.
+    const titleCased = spanish
+      .flatMap(catalogText)
+      .filter((text) => capitalisedWords(text).length > 0);
+
+    expect(titleCased).toStrictEqual([]);
   });
 });
