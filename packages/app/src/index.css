@@ -1,4 +1,18 @@
 /* App base resets — DS CSS handles theme vars and component styles */
+
+/* Field borders. @wintermuted/ui-theme's --wm-color-border-strong is #d8d8d8 in light and #3a3a3a in
+   dark, 1.33–1.62:1 around text fields and selects, under the 3:1 WCAG 1.4.11 needs (#266).
+   wintermuted/wintermuted-ui#188 raises it to these values; drop this block once the app uses a
+   @wintermuted/ui-theme release that includes #188:
+   https://github.com/wintermuted/wintermuted-ui/pull/188 */
+:root {
+  --wm-color-border-strong: #888;
+}
+
+[data-theme='dark'] {
+  --wm-color-border-strong: #6c6c6c;
+}
+
 html,
 body,
 #root {
