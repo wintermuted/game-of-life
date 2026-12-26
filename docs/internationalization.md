@@ -92,7 +92,8 @@ and sets `lang` and `dir` to match. A new language needs its text there as well.
 
 Use `useFormatters()` from `@game-of-life/i18n` in components. It returns
 `formatNumber`, `formatDate`, `formatRelativeTime` and `formatList`, built on
-`Intl` with the active language. Do not call `toLocaleString()`,
+`Intl` with the active language. `formatNumber` writes negative zero as `0`,
+where `Intl` writes `-0`. Do not call `toLocaleString()`,
 `toLocaleDateString()` or `new Intl.*(undefined, …)`, and do not write `'en'` or
 `'en-US'` as the locale; lint fails on all of these. Sorting that users see uses
 `Intl.Collator` with the active language. Sorting that builds a URL parameter or

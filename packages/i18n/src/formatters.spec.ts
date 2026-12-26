@@ -7,6 +7,12 @@ describe('createFormatters', () => {
     expect(createFormatters('de').formatNumber(1234567.5)).toBe('1.234.567,5');
   });
 
+  test('writes negative zero as 0, without a sign', () => {
+    expect(createFormatters('en').formatNumber(-0)).toBe('0');
+    expect(createFormatters('es').formatNumber(-0)).toBe('0');
+    expect(createFormatters('en').formatNumber(-1)).toBe('-1');
+  });
+
   test('formats dates in the medium style unless told otherwise', () => {
     const date = new Date(2026, 0, 5, 12);
     expect(createFormatters('en').formatDate(date)).toBe('Jan 5, 2026');

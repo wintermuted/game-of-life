@@ -3,7 +3,7 @@ export interface Formatters {
   /** The language code every formatter uses, such as `es`. */
   language: string;
   /**
-   * Formats a number with the language's separators.
+   * Formats a number with the language's separators. Writes negative zero as 0, without a sign.
    *
    * @param value - The number to format.
    * @param options - Any `Intl.NumberFormat` options, such as a percent style.
@@ -74,7 +74,7 @@ export function createFormatters(language: string): Formatters {
         numbers,
         JSON.stringify(options ?? null),
         () => new Intl.NumberFormat(language, options),
-      ).format(value),
+      ).format(Object.is(value, -0) ? 0 : value),
     formatDate: (value, options) =>
       cached(
         dates,
