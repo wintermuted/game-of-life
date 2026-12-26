@@ -134,7 +134,11 @@ npx oxlint -c .oxlintrc.jsdoc.json -A all --max-warnings 0 --ignore-pattern 'too
 ```
 
 The same job runs `tools/*.test.mjs`, which fails if a plugin upgrade stops a
-rule from reporting its fixtures.
+rule from reporting its fixtures, or if a stylesheet or inline style in
+`packages/` uses a `--wm-` custom property that `@wintermuted/ui-theme` doesn't
+define. Browsers drop a declaration whose `var()` names an undefined property,
+so a mistyped or invented token would otherwise lose its color or shadow
+without any error.
 
 ## Accessibility
 

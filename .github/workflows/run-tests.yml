@@ -63,7 +63,7 @@ jobs:
         run: node --test .github/scripts/*.spec.cjs
       - name: Test the agent eval graders
         run: node --test evals/graders.test.mjs
-      - name: Test JSDoc lint rules against their fixtures
+      - name: Test the JSDoc lint rules and the theme token guard
         run: node --test tools/*.test.mjs
       - name: Require JSDoc comments across the repository
         run: npx oxlint -c .oxlintrc.jsdoc.json -A all --max-warnings 0 --ignore-pattern 'tools/fixtures/**' .
