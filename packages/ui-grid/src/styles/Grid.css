@@ -9,13 +9,16 @@
   max-width: none;
 }
 
-/* Below 768 px the board is square, and grows taller when its controls need more room than its
-   width gives them. It clips its overflow instead of hiding it, so it isn't a scroll container and
-   the controls laid out over it set its minimum height. */
-@media (max-width: 767px) {
+/* Below 1024 px, where the page scrolls past the board, the board is square but no taller than the
+   window, so all of it fits on screen. It grows taller when its controls need more room than its
+   width gives them, and the 24rem floor keeps that room on short windows. It clips its overflow
+   instead of hiding it, so it isn't a scroll container and the controls laid out over it set its
+   minimum height. */
+@media (max-width: 1023px) {
   .Grid {
     aspect-ratio: 1;
     min-height: auto;
+    max-height: max(100svh - 1.5rem, 24rem);
     overflow: clip;
   }
 }
@@ -414,8 +417,8 @@
   font-weight: 600;
 }
 
-@media (max-width: 767px) {
-  /* On phones the board's controls take places in a grid over the board, so none can cover
+@media (max-width: 1023px) {
+  /* Below 1024 px the board's controls take places in a grid over the board, so none can cover
      another: the toolbar runs down the inline start, the readout sits in the top inline-end
      corner, and a smaller minimap in the bottom one. The canvas fills the board behind them. */
   .Grid > .grid-stage {
