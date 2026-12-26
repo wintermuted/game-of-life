@@ -177,7 +177,9 @@ Checks that run in CI:
   `checkCatalogs`: every language has English's keys, plural forms and
   interpolation variables, and every key the code uses exists. It cannot find
   keys built at runtime, such as ``t(`patterns.errors.${code}`)``, and it does not
-  report unused keys.
+  report unused keys. The same spec fails on a Spanish word that ends in `cion`,
+  `sion` or `xion` without its accent, and on a Spanish question that doesn't
+  open with `¿`.
 - **Lint.** `.oxlintrc.i18n.json` turns on two rules that fail each browser
   package's `lint` target, which the CI `build` job runs. `react/jsx-no-literals`
   flags text in JSX that is not in a catalog, and string values of user-facing

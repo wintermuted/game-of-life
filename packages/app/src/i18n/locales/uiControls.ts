@@ -7,5 +7,5 @@ export const en = {
 
 /** The Spanish translations in the `uiControls` namespace. */
 export const es: Translation<typeof en> = {
-  invalidHex: 'Introduce un color hexadecimal de seis digitos, como #123456.',
+  invalidHex: 'Introduce un color hexadecimal de seis dígitos, como #123456.',
 };

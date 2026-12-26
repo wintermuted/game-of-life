@@ -21,6 +21,6 @@ describe('ExploreToast', () => {
 
     await act(() => i18n.changeLanguage('es'));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Se quito Glider de favoritos');
+    expect(screen.getByRole('status')).toHaveTextContent('Se quitó Glider de favoritos');
   });
 });

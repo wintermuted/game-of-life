@@ -70,7 +70,7 @@ describe('Profile gallery integration', () => {
     expect(screen.getByText('Removed Starred seed from favorites')).toBeInTheDocument();
 
     await act(() => i18n.changeLanguage('es'));
-    expect(screen.getByText('Se quito Starred seed de favoritos')).toBeInTheDocument();
+    expect(screen.getByText('Se quitó Starred seed de favoritos')).toBeInTheDocument();
   });
 
   test('keeps empty-board creation and favorite removal exclusive to the profile owner', () => {
