@@ -1,14 +1,5 @@
 import type { LifeGrid } from '@game-of-life/core';
 
-/** Returns a pattern name in title case, such as `'Gosper Glider Gun'`. */
-export function formatPatternTitle(name: string): string {
-  return name
-    .toLowerCase()
-    .split(' ')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
 /**
  * Returns a string that identifies a grid's cells and colors, regardless of
  * key order, so two grids with the same cells compare equal.

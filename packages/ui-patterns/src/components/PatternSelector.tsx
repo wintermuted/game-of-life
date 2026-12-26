@@ -28,14 +28,6 @@ function PatternSelector({
   const palette = getPaletteById(selectedPaletteId);
   const { rulesetName } = useCatalogLabels();
 
-  function formatPatternTitle(name: string) {
-    return name
-      .toLowerCase()
-      .split(' ')
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
-  }
-
   function handlePatternClick(pattern: Pattern) {
     if (!disabled) {
       onSelectPattern(pattern.grid, pattern.rulesetId);
@@ -63,7 +55,7 @@ function PatternSelector({
           >
             <PatternPreview grid={pattern.grid} size={60} palette={palette} />
             <div className="pattern-selector-meta">
-              <div className="pattern-selector-title">{formatPatternTitle(pattern.name)}</div>
+              <div className="pattern-selector-title">{pattern.name}</div>
               <span className="badge pattern-selector-badge">{pattern.category}</span>
               <span className="badge pattern-selector-badge">{getRulesetName(pattern)}</span>
             </div>
