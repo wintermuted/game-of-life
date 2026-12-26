@@ -79,8 +79,9 @@
   inset-inline: 8px auto;
 }
 
+/* At least 2.5rem wide, and wider when a language's label for the mode button needs it. */
 .grid-overlay-controls .GridControls {
-  width: 2.5rem;
+  width: max-content;
   min-width: 2.5rem;
 }
 

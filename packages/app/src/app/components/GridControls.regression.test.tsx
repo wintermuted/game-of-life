@@ -353,4 +353,40 @@ describe('GridControls structural regressions', () => {
     unmount();
     act(() => vi.runOnlyPendingTimers());
   });
+
+  it('narrows the stamp menu to the room left on the board, in either direction', () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <div className="grid-stage">
+        <GridControls {...createProps()} isEditMode />
+      </div>,
+    );
+    const board = container.querySelector<HTMLElement>('.grid-stage')!;
+    const panel = container.querySelector<HTMLElement>('.grid-controls-stamp-menu-panel')!;
+    const menu = container.querySelector<HTMLDetailsElement>('.grid-controls-stamp-menu')!;
+    const maxWidth = (): string =>
+      panel.style.getPropertyValue('--grid-controls-stamp-menu-max-width');
+    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue({
+      ...new DOMRect(),
+      left: 12,
+      right: 308,
+      bottom: 600,
+    });
+    const panelRect = vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({
+      ...new DOMRect(),
+      left: 90.5,
+      top: 100,
+    });
+    menu.open = true;
+    fireEvent(menu, new Event('toggle'));
+    act(() => vi.advanceTimersByTime(20));
+    expect(maxWidth()).toBe('209px');
+    panel.style.direction = 'rtl';
+    panelRect.mockReturnValue({ ...new DOMRect(), right: 225.5, top: 100 });
+    fireEvent.resize(window);
+    expect(maxWidth()).toBe('205px');
+    menu.open = false;
+    fireEvent(menu, new Event('toggle'));
+    expect(maxWidth()).toBe('');
+  });
 });

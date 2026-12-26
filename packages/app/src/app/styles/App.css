@@ -1189,6 +1189,16 @@ body.gol-board-maximized .wm-toast {
   gap: 0.3rem;
 }
 
+/* The board toolbar has no room for the mode button's icon, so the button shows only its label,
+   with little padding, and the toolbar widens to fit the label. */
+.grid-overlay-controls .grid-controls-mode-button {
+  padding-inline: 0.25rem;
+}
+
+.grid-overlay-controls .grid-controls-mode-button svg {
+  display: none;
+}
+
 .grid-overlay-controls .grid-controls-form-play .grid-controls-actions-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1348,6 +1358,10 @@ body.gol-board-maximized .wm-toast {
   inset-inline-start: calc(100% + 0.35rem);
   transform: none;
   max-height: calc(100dvh - 8rem - 8px);
+  /* useStampMenu sets the room left on the board beside the toolbar, which is less than 14rem
+     when a long mode button label widens the toolbar on a narrow board. */
+  min-width: min(14rem, var(--grid-controls-stamp-menu-max-width, 14rem));
+  max-width: var(--grid-controls-stamp-menu-max-width, none);
   overflow: visible;
   z-index: 360;
 }
