@@ -3095,18 +3095,32 @@ body.gol-board-maximized .wm-toast {
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
+}
+
+.explore-pattern-tag-row {
   overflow: hidden;
   white-space: nowrap;
 }
 
-.explore-pattern-category-row .wm-badge,
-.explore-pattern-ruleset-row .wm-badge,
 .explore-pattern-tag-row .wm-badge {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Category and ruleset names, and their translations, can be wider than a card or a table
+   column, so they wrap instead of being cut off. The theme's badge is a flex box, so an
+   ellipsis on it never shows. */
+.explore-pattern-category-row .wm-badge,
+.explore-pattern-ruleset-row .wm-badge,
+.explore-table-ruleset-cell .wm-badge {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 .explore-pattern-ruleset-badge {
