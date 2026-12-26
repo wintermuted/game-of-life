@@ -52,10 +52,14 @@ remain isolated.
 
 ## GitHub Pages
 
-GitHub Actions deploys the app and component catalog together:
+GitHub Actions deploys the app and component catalog together. The repository's
+Pages source is the `gh-pages` branch, so GitHub's **pages build and deployment**
+run is the one publisher: each push to `gh-pages` starts it, and it publishes the
+branch. The deploy jobs only push to the branch and never call the Pages
+deployment API, so a branch build in progress can't fail them.
 
-- **Production:** Every push to `master` deploys the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/) after the page scans, in `Validate Workspace`, so the site always ships with the WCAG checks badge for its own build. The `deploy` job waits for any earlier deploy (`queue: max`) and skips itself when its commit is no longer `master`'s head or its run has a later attempt, so an older run never replaces a newer site.
-- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
+- **Production:** Every push to `master` deploys the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/) after the page scans, in `Validate Workspace`, so the site always ships with the WCAG checks badge for its own build. The `deploy` job replaces the `gh-pages` root, keeping the previews, and the branch build publishes it. The job waits for any earlier deploy (`queue: max`) and skips itself when its commit is no longer `master`'s head or its run has a later attempt, so an older run never replaces a newer site.
+- **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`; the branch build publishes them like the root. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
 - **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app.
 
 The same build and deployment workflow stages both applications in its `site`

@@ -4,17 +4,19 @@ name: Deploy to GitHub Pages
 # Validate Workspace calls it after the page scans, even when they fail, so the site always ships
 # with the badge for the build it shows.
 #
+# The repository's Pages source is the gh-pages branch, so GitHub's "pages build and deployment"
+# run is the one publisher: every push to gh-pages starts it, and it publishes the branch. These
+# jobs only push to the branch and never call the Pages deployment API, so they can't collide with
+# a branch build in progress.
+#
 #   site    - Builds and stages the site, puts the badge in it, and keeps it as an artifact. It
 #             runs on pull requests too, so the failing badge can be checked there.
 #   preview - Pull requests only: pushes the site to previews/pr-<number>/ and posts the
 #             preview comment. It never changes the root.
-#   deploy  - Pushes to master only: replaces the gh-pages root, keeping the previews, uploads the
-#             Pages artifact and publishes it, all inside the pages-production lock, so an older
-#             run can never publish after a newer one. It skips itself when its commit is no
-#             longer master's head or its run has a later attempt. To deploy again, re-run the
-#             latest run on master. It has `environment: github-pages` (required by
-#             deploy-pages@v4), which never applies to pull request runs because it doesn't run
-#             on them.
+#   deploy  - Pushes to master only: replaces the gh-pages root, keeping the previews, inside the
+#             pages-production lock, so an older run can never push after a newer one. It skips
+#             itself when its commit is no longer master's head or its run has a later attempt.
+#             To deploy again, re-run the latest run on master.
 
 on:
   workflow_call:
@@ -22,8 +24,6 @@ on:
 permissions:
   actions: read
   contents: write
-  pages: write
-  id-token: write
   pull-requests: write
   deployments: write
 
@@ -241,13 +241,8 @@ jobs:
     permissions:
       actions: read
       contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     # Production deploys queue in order, none canceled by a later one. Each checks that it's still
-    # current and publishes in the same job, so the check and the publication share the lock.
+    # current and pushes in the same job, so the check and the push share the lock.
     concurrency:
       group: pages-production
       cancel-in-progress: false
@@ -294,8 +289,9 @@ jobs:
       - name: Replace the gh-pages root, keeping the previews
         if: steps.current.outputs.current == 'true'
         run: |
-          # PR previews deploy in parallel, so stage onto the latest gh-pages tip and retry with a
-          # fast-forward push rather than force-pushing over them.
+          # The push starts GitHub's branch build, which publishes the site. PR previews deploy in
+          # parallel, so stage onto the latest gh-pages tip and retry with a fast-forward push
+          # rather than force-pushing over them.
           for attempt in 1 2 3 4 5; do
             git worktree remove --force ./gh-pages-out > /dev/null 2>&1 || true
             if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
@@ -322,18 +318,3 @@ jobs:
           done
           echo "Could not push to gh-pages after 5 attempts."
           exit 1
-
-      - name: Configure Pages
-        if: steps.current.outputs.current == 'true'
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        if: steps.current.outputs.current == 'true'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./gh-pages-out
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        if: steps.current.outputs.current == 'true'
-        uses: actions/deploy-pages@v4
