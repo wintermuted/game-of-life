@@ -144,6 +144,55 @@ describe('the board tooltips', () => {
       }));
   }
 
+  // Several minimap tooltips open in the same place, so a held one mustn't paint over the focused
+  // button's, nor the focused button's over the one the pointer brought up after it. Whichever came
+  // last shows alone. In each pair the one that shouldn't show comes later in the DOM, so it paints
+  // on top when both show.
+  for (const { last, focused, held } of [
+    { last: 'keyboard focus', focused: 'Pan up', held: 'Pan down' },
+    { last: 'the pointer', focused: 'Pan down', held: 'Pan up' },
+  ]) {
+    const shown = last === 'keyboard focus' ? focused : held;
+    test(`on the mini map show only ${shown}'s tooltip when ${last} moved last`, () =>
+      withBoard({ route: PLAY.route, options: DESKTOP }, async (page, board) => {
+        const minimap = board.locator('.grid-overlay-minimap');
+        const button = (name) =>
+          minimap.locator(`.control-tooltip-trigger[data-tooltip="${name}"] button`);
+        const frame = await minimap.locator('.grid-overlay-minimap-frame').boundingBox();
+        const holdThenRest = async () => {
+          await button(held).hover();
+          await page.mouse.move(frame.x + frame.width * 0.6, frame.y + frame.height * 0.6, {
+            steps: 4,
+          });
+        };
+        const isFocused = () =>
+          button(focused).evaluate((element) => element === document.activeElement);
+        if (last === 'keyboard focus') await holdThenRest();
+        for (let presses = 0; presses < 60 && !(await isFocused()); presses += 1) {
+          await page.keyboard.press('Tab');
+        }
+        assert.ok(await isFocused(), `Tab didn't reach ${focused}`);
+        if (last === 'the pointer') await holdThenRest();
+        const shownTooltips = () =>
+          minimap.evaluate((element) =>
+            [...element.querySelectorAll('.control-tooltip-trigger')]
+              .filter((trigger) => {
+                const style = getComputedStyle(trigger, '::after');
+                return style.visibility === 'visible' && style.opacity !== '0';
+              })
+              .map((trigger) => trigger.dataset.tooltip)
+              .join(', '),
+          );
+        const deadline = Date.now() + 3000;
+        let tooltips = await shownTooltips();
+        while (tooltips !== shown && Date.now() < deadline) {
+          await page.waitForTimeout(50);
+          tooltips = await shownTooltips();
+        }
+        assert.equal(tooltips, shown, `The mini map shows "${tooltips}", not only ${shown}`);
+      }));
+  }
+
   test('hide on Escape without moving the pointer or focus, until the pointer leaves', () =>
     withBoard({ route: PLAY.route, options: DESKTOP }, async (page) => {
       const trigger = page.locator(GRAB_PAN);

@@ -1450,10 +1450,10 @@ body.gol-board-maximized .wm-toast {
   overflow-wrap: anywhere;
 }
 
-/* Several of the minimap's tooltips open in the same place, so a hovered one replaces any other at
-   once rather than over it. */
-.grid-overlay-minimap:has(.control-tooltip-trigger:hover)
-  .control-tooltip-trigger:not(:hover)::after {
+/* Several of the minimap's tooltips open in the same place, so a hovered or held one replaces any
+   other at once rather than over it. Moving keyboard focus to another trigger releases the hold. */
+.grid-overlay-minimap:has(.control-tooltip-trigger:is(:hover, [data-tooltip-held]))
+  .control-tooltip-trigger:not(:hover, [data-tooltip-held])::after {
   visibility: hidden;
   opacity: 0;
   transition: none;

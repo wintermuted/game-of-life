@@ -198,4 +198,20 @@ describe('useTooltipDismissal', () => {
     hover('Pan down');
     expect(heldTooltips()).toStrictEqual(['Pan down']);
   });
+
+  test('releases a held minimap tooltip when keyboard focus moves to another trigger', () => {
+    render(<Minimap />);
+    hover('Pan down');
+    fireEvent.pointerOver(screen.getByTestId('frame'), { pointerType: 'mouse' });
+    screen.getByRole('button', { name: 'Pan down' }).focus();
+    expect(heldTooltips()).toStrictEqual(['Pan down']);
+
+    screen.getByRole('button', { name: 'Pan left' }).focus();
+    expect(heldTooltips()).toStrictEqual([]);
+
+    hover('Pan down');
+    fireEvent.pointerOver(screen.getByTestId('frame'), { pointerType: 'mouse' });
+    screen.getByRole('button', { name: 'Grab pan' }).focus();
+    expect(heldTooltips()).toStrictEqual([]);
+  });
 });
