@@ -13,7 +13,7 @@
     }
   },
   "dependencies": {
-    "@wintermuted/ui-react": "^1.1.0",
+    "@wintermuted/ui-react": "^2.4.0",
     "@game-of-life/core": "*",
     "@game-of-life/i18n": "*",
     "@game-of-life/ui": "*",
