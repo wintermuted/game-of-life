@@ -1,12 +1,14 @@
 // Checks the play board's tooltips. They reach 4.5:1 in light and dark, stay while the pointer moves
-// onto them, show on keyboard focus, and hide on Escape without moving the pointer or focus. On the
-// mini map's zoom row they stay on the board without covering Pan down, at 1280 × 800 and 320 × 740
-// in English and Spanish, and in the about panel they stay inside the panel.
+// onto them, even slowly across the mini map, show on keyboard focus, and hide on Escape without
+// moving the pointer or focus. On the mini map's zoom row they stay on the board without covering
+// Pan down, at 1280 × 800 and 320 × 740 in English and Spanish, and in the about panel they stay
+// inside the panel.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { THEMES } from '../../../tools/a11y/pages.mjs';
 import { ENGLISH, NARROW, PLAY, SAVED_BOARD, SPANISH, setUpBoardPages } from './board-page.mjs';
+import { findClippedTooltips, measureTooltips } from './tooltip-boxes.mjs';
 
 const withBoard = setUpBoardPages();
 
@@ -14,63 +16,6 @@ const withBoard = setUpBoardPages();
 const GRAB_PAN = '.grid-overlay-controls .control-tooltip-trigger[data-tooltip="Grab pan"]';
 
 const DESKTOP = { viewport: { width: 1280, height: 800 } };
-
-// Returns, for each tooltip trigger `locator` matches, its tooltip text, the box its `::after`
-// draws in the window, and the boxes of the ancestors that clip it. A pseudo-element has no
-// getBoundingClientRect(), so the box comes from its containing block, offsets and transform.
-function measureTooltips(locator) {
-  return locator.evaluateAll((triggers) =>
-    triggers.map((trigger) => {
-      let block = trigger;
-      while (block.parentElement && getComputedStyle(block).position === 'static') {
-        block = block.parentElement;
-      }
-      const origin = block.getBoundingClientRect();
-      const style = getComputedStyle(trigger, '::after');
-      const shift = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
-      const left = origin.left + block.clientLeft + parseFloat(style.left) + shift.e;
-      const top = origin.top + block.clientTop + parseFloat(style.top) + shift.f;
-      const clips = [];
-      for (let node = trigger.parentElement; node !== document.body; node = node.parentElement) {
-        const { overflowX, overflowY } = getComputedStyle(node);
-        if (overflowX === 'visible' && overflowY === 'visible') continue;
-        const { left: l, top: t, right: r, bottom: b } = node.getBoundingClientRect();
-        clips.push({
-          name: node.classList[0] ?? node.localName,
-          left: l,
-          top: t,
-          right: r,
-          bottom: b,
-        });
-      }
-      return {
-        name: trigger.dataset.tooltip,
-        box: {
-          left,
-          top,
-          right: left + parseFloat(style.width),
-          bottom: top + parseFloat(style.height),
-        },
-        clips,
-      };
-    }),
-  );
-}
-
-// Lists each measured tooltip that one of its ancestors cuts off.
-function findClippedTooltips(tooltips) {
-  return tooltips.flatMap(({ name, box, clips }) =>
-    clips
-      .filter(
-        (clip) =>
-          box.left < clip.left - 0.5 ||
-          box.top < clip.top - 0.5 ||
-          box.right > clip.right + 0.5 ||
-          box.bottom > clip.bottom + 0.5,
-      )
-      .map((clip) => `${name} is cut off by .${clip.name}`),
-  );
-}
 
 // Whether the tooltip of `trigger` is showing.
 function tooltipShows(trigger) {
@@ -159,6 +104,45 @@ describe('the board tooltips', () => {
         "The pointer isn't on Grab pan's tooltip",
       );
     }));
+
+  // The minimap's tooltips open above it or across it, away from their buttons, so they have to
+  // stay while a slow pointer crosses the minimap. Each path ends on the tooltip's end that the
+  // pointer reaches without passing over another button.
+  for (const { name, screen, end } of [
+    { name: 'Pan down', screen: { name: '1280 × 800', options: DESKTOP }, end: 'left' },
+    { name: 'Maximize board', screen: NARROW, end: 'right' },
+  ]) {
+    test(`on the mini map stay while the pointer slowly crosses from ${name} onto its tooltip at ${screen.name}`, () =>
+      withBoard({ route: PLAY.route, options: screen.options }, async (page, board) => {
+        const trigger = board.locator(
+          `.grid-overlay-minimap .control-tooltip-trigger[data-tooltip="${name}"]`,
+        );
+        const button = await trigger.locator('button').boundingBox();
+        const from = [button.x + button.width / 2, button.y + button.height / 2];
+        await page.mouse.move(...from);
+        await waitFor(
+          () => tooltipShows(trigger),
+          true,
+          `Hovering ${name} didn't show its tooltip`,
+        );
+        const [{ box }] = await measureTooltips(trigger);
+        const to = [end === 'left' ? box.left + 4 : box.right - 4, (box.top + box.bottom) / 2];
+        for (let step = 1; step <= 10; step += 1) {
+          await page.mouse.move(
+            ...from.map((start, axis) => start + ((to[axis] - start) * step) / 10),
+          );
+          await page.waitForTimeout(100);
+        }
+        assert.ok(await tooltipShows(trigger), `${name}'s tooltip hid on the way to it`);
+        assert.ok(
+          await trigger.evaluate(
+            (element, [x, y]) => element === document.elementFromPoint(x, y),
+            to,
+          ),
+          `The pointer isn't on ${name}'s tooltip`,
+        );
+      }));
+  }
 
   test('hide on Escape without moving the pointer or focus, until the pointer leaves', () =>
     withBoard({ route: PLAY.route, options: DESKTOP }, async (page) => {

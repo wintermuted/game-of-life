@@ -138,11 +138,11 @@ Open a page with `?lng=en-Arab` to check the result.
   top of `App.css`). Use it where no logical property exists:
   `translateX(calc(-4px * var(--inline-direction)))` for a slide, and
   `rotate(calc(-90deg * var(--inline-direction)))` for a disclosure chevron.
-- Centre an absolutely positioned box with `inset-inline: 0`, `width: fit-content`
-  and `margin-inline: auto`, as the selection banner and the minimap's up and down
-  pan buttons do. It lands in the same place in both directions. If other rules
-  move the box with `inset-inline-start`, as they move the shared tooltip, centre
-  it with `inset-inline-start: 50%` and
+- Centre an absolutely positioned box with `inset-inline: 0`, a width such as
+  `fit-content`, and `margin-inline: auto`, as the selection banner and the
+  minimap's up and down pan buttons do. It lands in the same place in both
+  directions. If other rules move the box with `inset-inline-start`, as they move
+  the shared tooltip, centre it with `inset-inline-start: 50%` and
   `translateX(calc(-50% * var(--inline-direction)))` instead.
 - Things that follow the board's own axes stay physical. The board is not
   mirrored, so the minimap's left and right pan buttons keep their sides, each
@@ -222,7 +222,9 @@ Checks that run in CI:
   boards' `Open {{title}} in Play` labels, unless all of it is an `en-US` number
   or date. The suite also loads Explore's cards and table 1280 and 360 px wide
   and fails when a ruleset badge's text runs past the edge of its card or column,
-  which corpo's check can't see because the page doesn't scroll sideways. Run
+  which corpo's check can't see because the page doesn't scroll sideways. It also
+  loads Play at 1280 × 800, 1024 × 700 and 320 × 740 and fails when a tooltip of
+  the minimap's pan buttons leaves the board or covers another of its buttons. Run
   `npx playwright install chromium` once first. The CI job is
   `pseudo-locales`, which runs in the same Playwright image as the accessibility
   job.

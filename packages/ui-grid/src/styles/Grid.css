@@ -235,17 +235,16 @@
   cursor: grab;
 }
 
-.grid-overlay-minimap-pan-btn {
-  position: absolute;
-  z-index: 2;
-}
-
+/* The pan buttons are placed in the frame rather than the tooltip triggers around them, so the
+   frame holds the triggers' tooltips too, and the app can open them above it. */
 .grid-overlay-minimap-frame .grid-overlay-minimap-pan-btn.control-tooltip-trigger {
-  position: absolute;
+  position: static;
   display: block;
 }
 
 .grid-overlay-minimap-pan-btn .grid-overlay-btn {
+  position: absolute;
+  z-index: 2;
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 999px;
@@ -260,31 +259,27 @@
   opacity: 0.96;
 }
 
-.grid-overlay-minimap-pan-up {
+.grid-overlay-minimap-pan-up .grid-overlay-btn {
   top: 0.2rem;
   inset-inline: 0;
-  width: fit-content;
   margin-inline: auto;
 }
 
-.grid-overlay-minimap-pan-left {
+.grid-overlay-minimap-pan-left .grid-overlay-btn {
   /* stylelint-disable-next-line property-disallowed-list -- The minimap shows the board, which doesn't mirror, so the left pan button stays on the left. */
   left: 0.2rem;
-  top: 50%;
-  transform: translateY(-50%);
+  top: calc(50% - 0.75rem);
 }
 
-.grid-overlay-minimap-pan-right {
+.grid-overlay-minimap-pan-right .grid-overlay-btn {
   /* stylelint-disable-next-line property-disallowed-list -- The minimap shows the board, which doesn't mirror, so the right pan button stays on the right. */
   right: 0.2rem;
-  top: 50%;
-  transform: translateY(-50%);
+  top: calc(50% - 0.75rem);
 }
 
-.grid-overlay-minimap-pan-down {
+.grid-overlay-minimap-pan-down .grid-overlay-btn {
   bottom: 0.2rem;
   inset-inline: 0;
-  width: fit-content;
   margin-inline: auto;
 }
 
@@ -418,59 +413,60 @@
   font-weight: 600;
 }
 
+/* The board's controls take places in a grid over the board, so none can cover another however
+   small the board is: the toolbar runs down the inline start, the readout sits in the top
+   inline-end corner, and the minimap in the bottom one. The canvas fills the board behind them. */
+.Grid > .grid-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  box-sizing: border-box;
+  padding: 8px;
+}
+
+.Grid .CanvasGrid {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+.Grid .grid-overlay-controls,
+.Grid .grid-overlay-selection-banner,
+.Grid .grid-overlay-readout,
+.Grid .grid-overlay-minimap {
+  position: relative;
+  inset: auto;
+}
+
+.Grid .grid-overlay-controls {
+  grid-area: 1 / 1 / -1;
+  align-self: start;
+}
+
+.Grid .grid-overlay-readout {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
+
+.Grid .grid-overlay-selection-banner {
+  grid-area: 2 / 2;
+  justify-self: center;
+  max-width: 100%;
+  margin-inline: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.Grid .grid-overlay-minimap {
+  grid-area: 4 / 2;
+  justify-self: end;
+  width: auto;
+}
+
+/* Below 1024 px the minimap is smaller. */
 @media (max-width: 1023px) {
-  /* Below 1024 px the board's controls take places in a grid over the board, so none can cover
-     another: the toolbar runs down the inline start, the readout sits in the top inline-end
-     corner, and a smaller minimap in the bottom one. The canvas fills the board behind them. */
-  .Grid > .grid-stage {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    gap: 4px 8px;
-    box-sizing: border-box;
-    padding: 8px;
-  }
-
-  .Grid .CanvasGrid {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-  }
-
-  .Grid .grid-overlay-controls,
-  .Grid .grid-overlay-selection-banner,
-  .Grid .grid-overlay-readout,
-  .Grid .grid-overlay-minimap {
-    position: relative;
-    inset: auto;
-  }
-
-  .Grid .grid-overlay-controls {
-    grid-area: 1 / 1 / -1;
-    align-self: start;
-  }
-
-  .Grid .grid-overlay-readout {
-    grid-area: 1 / 2;
-    justify-self: end;
-  }
-
-  .Grid .grid-overlay-selection-banner {
-    grid-area: 2 / 2;
-    justify-self: center;
-    max-width: 100%;
-    margin-inline: 0;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .Grid .grid-overlay-minimap {
-    grid-area: 4 / 2;
-    justify-self: end;
-    width: auto;
-  }
-
   .Grid .grid-overlay-minimap-frame {
     width: 6.5rem;
     height: 6.5rem;
