@@ -1,4 +1,7 @@
 name: Cleanup PR Preview
+# Removes a closed PR's preview from gh-pages, and the previews of any other closed PR, such as
+# one a late preview run pushed back before the preview job checked that its PR was still open.
+# .github/scripts/pr-previews.cjs explains why that sweep is safe without the other PRs' locks.
 
 on:
   pull_request:
@@ -8,6 +11,7 @@ permissions:
   contents: write
   pull-requests: write
 
+# Shared with the PR's preview job, so a preview never pushes between its check and this cleanup.
 concurrency:
   group: pages-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -24,9 +28,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Remove preview directory from gh-pages
+      - name: Remove the previews from gh-pages
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Other PRs deploy in parallel, so retry with a fast-forward push on the latest tip.
+          # Other PRs deploy in parallel, so retry with a fast-forward push on the latest tip. Each
+          # attempt lists the previews to remove after fetching that tip, reading the other PRs'
+          # states again, so a PR reopened since the last attempt keeps its preview.
           for attempt in 1 2 3 4 5; do
             if ! git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
               echo "gh-pages branch does not exist; nothing to clean."
@@ -37,19 +46,23 @@ jobs:
             git fetch origin gh-pages
             git worktree add --detach ./gh-pages-out FETCH_HEAD
 
-            preview_dir="gh-pages-out/previews/pr-${{ github.event.pull_request.number }}"
-            if [ ! -d "$preview_dir" ]; then
-              echo "No preview directory found for PR #${{ github.event.pull_request.number }}"
-              exit 0
-            fi
-
-            rm -rf "$preview_dir"
+            previews=$(node .github/scripts/pr-previews.cjs "$PR" gh-pages-out/previews)
+            others=""
+            for name in $previews; do
+              rm -rf "gh-pages-out/previews/$name"
+              if [ "$name" != "pr-$PR" ]; then others="${others:+$others, }#${name#pr-}"; fi
+            done
 
             git -C gh-pages-out add -A
             if git -C gh-pages-out diff --staged --quiet; then
+              echo "No preview directory to remove for PR #$PR"
               exit 0
             fi
-            git -C gh-pages-out commit -m "Cleanup preview for PR #${{ github.event.pull_request.number }}"
+            if [ -n "$others" ]; then
+              git -C gh-pages-out commit -m "Cleanup preview for PR #$PR" -m "Also removes the previews of closed PRs $others."
+            else
+              git -C gh-pages-out commit -m "Cleanup preview for PR #$PR"
+            fi
             if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
               echo "Preview cleaned up successfully"
               exit 0
