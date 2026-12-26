@@ -1088,22 +1088,29 @@ body.gol-board-maximized .wm-toast {
     overflow-y: visible;
   }
 
+  /* The title, the badge and the actions share a line while they fit. What doesn't fit moves to
+     the next line, and a title too long for a line of its own wraps instead of being cut off. */
   .playground-header-title-row {
+    display: flex;
     flex-wrap: wrap;
   }
 
   .playground-header-title {
-    width: 100%;
     text-align: start;
     white-space: normal;
   }
 
+  .playground-header-title-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .playground-header-title-block {
-    width: 100%;
+    flex: 1 1 auto;
   }
 
   .playground-header-actions {
-    width: 100%;
+    flex: 1 1 auto;
   }
 }
 
