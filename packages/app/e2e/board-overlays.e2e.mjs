@@ -84,8 +84,8 @@ async function withBoard({ route, options, language = ENGLISH }, check) {
   }
 }
 
-// Lists each visible control on the board that reaches past the board's edges, or that another
-// element covers at its start, middle or end.
+// Lists each visible control on the board that reaches past the board's edges, whose text runs
+// past its own edges, or that another element covers at its start, middle or end.
 function findHiddenControls(board) {
   return board.evaluate((grid) => {
     const describeElement = (element) =>
@@ -111,6 +111,17 @@ function findHiddenControls(board) {
       ) {
         problems.push(`${name} reaches past the board's edge`);
         continue;
+      }
+      const words = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+      for (let node = words.nextNode(); node; node = words.nextNode()) {
+        if (!node.textContent.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        if (text.left < rect.left - 0.5 || text.right > rect.right + 0.5) {
+          problems.push(`The text of ${name} runs past its edge`);
+          break;
+        }
       }
       const y = rect.top + rect.height / 2;
       const cover = [rect.left + 2, rect.left + rect.width / 2, rect.right - 2]

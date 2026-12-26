@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Filter, RotateCw, Stamp } from 'lucide-react';
 import { PatternPreview } from '@game-of-life/ui-patterns';
@@ -23,6 +23,25 @@ interface Props extends Pick<
   stamps: StampPatterns;
   /** The stamp menu refs and sizing from `useStampMenu`. */
   menu: StampMenu;
+}
+
+/**
+ * Returns the stamp menu panel's size limits, or `undefined` until the open menu is measured.
+ * The width goes to the stylesheet as `--grid-controls-stamp-menu-max-width`, which keeps the
+ * panel's usual minimum width when the board has room for it.
+ *
+ * @param maxHeight - The panel's maximum height in pixels, or `null` for none.
+ * @param maxWidth - The room for the panel's width in pixels, or `null` for none.
+ */
+function getStampMenuPanelStyle(
+  maxHeight: number | null,
+  maxWidth: number | null,
+): CSSProperties | undefined {
+  if (maxHeight === null && maxWidth === null) return undefined;
+  return {
+    ...(maxHeight !== null && { maxHeight: `${maxHeight}px` }),
+    ...(maxWidth !== null && { '--grid-controls-stamp-menu-max-width': `${maxWidth}px` }),
+  } as CSSProperties;
 }
 
 /**
@@ -68,6 +87,7 @@ export function StampPickerView({
     stampMenuRef,
     stampMenuPanelRef,
     stampMenuMaxHeight,
+    stampMenuMaxWidth,
     stampMenuScrollMaxHeight,
     isRotateStampKeyPressed,
   } = menu;
@@ -112,9 +132,7 @@ export function StampPickerView({
           <div
             className="grid-controls-stamp-menu-panel"
             ref={stampMenuPanelRef}
-            style={
-              stampMenuMaxHeight !== null ? { maxHeight: `${stampMenuMaxHeight}px` } : undefined
-            }
+            style={getStampMenuPanelStyle(stampMenuMaxHeight, stampMenuMaxWidth)}
           >
             <div className="grid-controls-stamp-search-row">
               <input
