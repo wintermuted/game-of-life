@@ -8,7 +8,7 @@ const OUT_DIR = '../../node_modules/.cache/pseudo-locale/app';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'pseudo-locale.e2e.ts',
+  testMatch: ['pseudo-locale.e2e.ts', 'spanish-layout.e2e.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? 'github' : 'list',
