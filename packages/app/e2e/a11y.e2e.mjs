@@ -59,6 +59,18 @@ for (const theme of THEMES) {
         await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
         await page.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor();
         await expectNoViolations(page);
+        // axe can't measure text over the board's canvas, so check that no cell can show through.
+        const background = await page
+          .locator('.wm-modal-panel')
+          .evaluate((panel) => getComputedStyle(panel).backgroundColor);
+        assert.match(background, /^rgb\(/, `The dialog's panel is see-through: ${background}`);
+      }));
+
+    test('keyboard shortcuts dialog over About has no WCAG 2.2 AA violations', () =>
+      withPage('about', theme, async (page) => {
+        await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+        await page.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor();
+        await expectNoViolations(page);
       }));
 
     test('explore table view has no WCAG 2.2 AA violations', () =>
