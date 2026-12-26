@@ -36,7 +36,8 @@ function controlAt(event: PointerEvent): HTMLElement | null {
  * alone, so a menu or dialog still closes on the same Escape.
  *
  * A minimap tooltip opens away from its button, so it stays while a mouse or pen crosses the
- * minimap toward it, until the pointer reaches another trigger or leaves the minimap.
+ * minimap toward it, until the pointer reaches another trigger or leaves the minimap, or keyboard
+ * focus moves to another trigger.
  */
 export function useTooltipDismissal(): void {
   useEffect(() => {
@@ -106,12 +107,19 @@ export function useTooltipDismissal(): void {
       if (event.relatedTarget === null) release();
       scheduleCheck();
     };
+    // The focused trigger's tooltip would open in the held one's place, under it.
+    const handleFocusIn = (event: FocusEvent): void => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest(TRIGGER);
+      if (trigger && trigger !== held) release();
+    };
 
     document.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('pointerup', handlePointerUp, true);
     document.addEventListener('pointerover', handlePointerOver, true);
     document.addEventListener('pointerout', handlePointerOut, true);
+    document.addEventListener('focusin', handleFocusIn, true);
     document.addEventListener('focusout', scheduleCheck, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
@@ -119,6 +127,7 @@ export function useTooltipDismissal(): void {
       document.removeEventListener('pointerup', handlePointerUp, true);
       document.removeEventListener('pointerover', handlePointerOver, true);
       document.removeEventListener('pointerout', handlePointerOut, true);
+      document.removeEventListener('focusin', handleFocusIn, true);
       document.removeEventListener('focusout', scheduleCheck, true);
       window.clearTimeout(pendingCheck);
       release();
