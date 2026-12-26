@@ -1,19 +1,13 @@
 import type en from './en';
 import about from './esAbout';
+import app from './esApp';
 import data from './esData';
 import play from './esPlay';
 import type { Translation } from './translation';
 
 /** The Spanish translations for the app, in the default namespace. */
 const es: Translation<typeof en> = {
-  app: {
-    title: 'Juego de la Vida',
-    documentTitle: 'Juego de la Vida | Dibuja, cambia las reglas y comparte',
-    description:
-      'Prueba un patrón inicial, cambia de conjunto de reglas y comparte el tablero por URL. Guarda tus experimentos en el navegador.',
-    noscript: 'Necesitas activar JavaScript para usar esta aplicación.',
-    alphaBadge: 'Alfa',
-  },
+  app,
   account: {
     title: 'Cuenta',
     session: 'Sesión del navegador',

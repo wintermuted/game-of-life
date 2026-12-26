@@ -18,6 +18,7 @@ still apply before a public release.
 | Lint      | The 27 `jsx-a11y` rules in `.oxlintrc.a11y.json`, in every package with JSX.                                                                                                                                                                                                                     | `npm run lint` and each package's `lint` target; the CI lint job. |
 | Storybook | Every story renders in headless Chromium. An axe violation, a render error or a failing `play` function fails the story's test, because `preview.tsx` sets `a11y.test: 'error'`.                                                                                                                 | `@game-of-life/storybook:a11y`; the CI **Accessibility** job.     |
 | Pages     | axe with the `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` tags on every page reachable without signing in, in light and dark themes. Any violation fails.                                                                                                                           | `@game-of-life/app:a11y`; the same CI job.                        |
+| Titles    | Every page reachable without signing in has its own title, as does a path with no page. The board editor's title names its board, and titles follow client-side navigation and a language change.                                                                                                | `@game-of-life/app:a11y`; the same CI job.                        |
 | Keyboard  | On the play page: pan, zoom and recenter keys, Start and Pause, mini map buttons, Tab past the board, keys inactive behind the shortcuts dialog, and cursor painting and stamping. The shortcuts dialog keeps Tab and Shift+Tab inside it, makes the page behind it inert, and closes on Escape. | `@game-of-life/app:a11y`; the same CI job.                        |
 
 The page checks cover these views:
@@ -80,7 +81,11 @@ Accessibility panel. Lint runs with `npm run lint`.
 
 ## Adding pages and components
 
-- Add each new page or dialog to the page list in `packages/app/e2e/a11y.e2e.mjs`.
+- Add each new page to `PAGES` in `packages/app/e2e/routes.mjs` and its title
+  to `TITLES` in `packages/app/e2e/page-titles.e2e.mjs`, and each new dialog to
+  `packages/app/e2e/a11y.e2e.mjs`. Give the page's route a heading key in
+  `PAGE_HEADINGS` (`packages/app/src/app/components/usePageTitle.ts`), or its
+  title says the page wasn't found.
 - Build a dropdown menu on `<details>` with `useDetailsMenu` from
   `@game-of-life/ui`, so it closes when focus moves outside it, when a pointer is
   pressed outside it, and on Escape, which returns focus to its button.

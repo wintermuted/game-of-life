@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AccountBoardError, type AccountBoardSnapshot } from '@game-of-life/api';
 import { useAccountBoards } from './playground/useAccountBoards';
 import { AccountBoardsPanel } from './playground/AccountBoardsPanel';
@@ -27,6 +28,7 @@ import { BoardNameDialog } from './playground/BoardNameDialog';
 import { BoardDetailsDialog } from './playground/BoardDetailsDialog';
 import { InsertPatternDialog } from './playground/InsertPatternDialog';
 import { BoardPopularityDialog } from './playground/BoardPopularityDialog';
+import { usePageTitle } from './usePageTitle';
 
 /**
  * Shows the playground, where the user edits, runs, saves and shares a board.
@@ -64,6 +66,10 @@ function Home(): React.JSX.Element {
   });
   usePlaygroundShortcuts({ board, playback, editing, stamp, transitions, notifications });
   const diagnostics = useBoardDiagnostics({ board, metadata });
+  const { t } = useTranslation();
+  usePageTitle(
+    t(board.isEditMode ? 'app.editTitle' : 'app.playTitle', { board: metadata.headerTitle }),
+  );
   const liveBoard = useRef(board);
   liveBoard.current = board;
   function snapshot(): Omit<AccountBoardSnapshot, 'title'> {

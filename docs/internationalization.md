@@ -11,7 +11,7 @@ the decision for the shared package is
 
 | Location                                      | Contents                                                                                                                                                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `syncDocumentTitle`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                          |
+| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                                               |
 | `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                                                                                            |
 | `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                                                                                       |
 | `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                             |
@@ -36,10 +36,17 @@ the save listener is attached after startup.
 
 `syncDocumentLanguage` keeps `<html lang>` and `dir` in step with the active
 language using `i18n.dir()`, so a right-to-left language mirrors the page.
-`syncDocumentTitle(i18n, key)` does the same for `document.title`, because
-each static HTML page holds one language, chosen before the app starts. The
-app's key is `app.documentTitle`
-(`Game of Life | Draw, change the rules and share`).
+
+Each page's title comes from the catalogs too, so it follows a language change.
+`routeTitle` in `packages/app/src/app/components/usePageTitle.ts` gives each
+route its page heading then the app's name (`app.pageTitle`, such as
+`Settings | Game of Life`), and Home (`/`) keeps `app.documentTitle`
+(`Game of Life | Draw, change the rules and share`). A path with no page gets
+`app.notFoundTitle`. Play names its board and mode (`app.playTitle` and
+`app.editTitle`, such as `R-Pentomino | Play | Game of Life`). Add a new
+page's route and heading key to `PAGE_HEADINGS` in that file, or the page gets
+the not-found title. The static HTML holds `app.documentTitle` until the app
+starts.
 
 The static HTML is the app shell, `index.html`. Its `<html lang>` and `dir`,
 title, meta and social-preview descriptions (`app.description`), site name
