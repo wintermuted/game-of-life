@@ -210,37 +210,11 @@ const es: Translation<typeof en> = {
     },
   },
   landing: {
-    eyebrow: 'Laboratorio de Automatas Celulares',
     title: 'Bienvenido a Juego de la Vida',
-    description:
-      'Explora comportamientos emergentes a partir de reglas simples. Inicia el tablero interactivo, carga patrones iniciales y observa como emerge la complejidad.',
-    enter: 'Entrar a la Simulacion',
     nextPattern: 'Mostrar el siguiente patron',
+    pauseAnimation: 'Pausar la animación',
+    playAnimation: 'Reproducir la animación',
     patternCount: '{{current}} / {{total}}',
-    about: 'Leer Acerca de',
-    presetsTitle: 'Probar Un Patron',
-    presetsDescription: 'Entra directamente al tablero con un patron precargado.',
-    openPreset: 'Abrir Patron',
-    presets: {
-      default: {
-        title: 'R-Pentomino',
-        description:
-          'La semilla clasica usada en esta app: pequena, pero con una evolucion sorprendentemente rica.',
-      },
-      gosper: {
-        title: 'Canon Planeador de Gosper',
-        description:
-          'El primer patron finito famoso que emite una corriente infinita de planeadores.',
-      },
-      simkin: {
-        title: 'Canon Planeador de Simkin',
-        description:
-          'Un canon planeador compacto de periodo 120 y contraparte moderna del de Gosper.',
-      },
-    },
-    feature1: 'Cuadricula infinita interactiva',
-    feature2: 'Patrones predefinidos y semillas personalizadas',
-    feature3: 'Reglas configurables, diagnosticos y URLs compartibles',
     standardRulesetName: 'Conway',
   },
   ...play,

@@ -134,6 +134,15 @@ still work while the board has focus. Clicking the board focuses it without
 showing the cursor; the next arrow key or Enter starts from the cell under the
 pointer.
 
+## Motion on Home
+
+Home's showcase runs a board behind its links and moves to the next pattern
+every 30 seconds. Pause animation, beside Show next pattern, stops both, and
+Play animation starts them again. When the system asks for reduced motion, they
+start paused and the board shows each pattern's first generation. Turning
+reduced motion on while the page is open pauses them too. Only Show next pattern
+announces the new pattern's name; the 30-second rotation isn't announced.
+
 ## Menus from the keyboard
 
 The user menu, Explore's sort menu, the Stamp pattern menu and the board's save
