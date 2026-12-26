@@ -218,6 +218,25 @@ describe('GridControls structural regressions', () => {
     expect(list.querySelector('.grid-controls-stamp-search-empty')).toBeInTheDocument();
   });
 
+  it('shows stamp pattern names as stored, abbreviations included', () => {
+    const lwss = patterns.find((pattern) => pattern.name === 'LWSS')!;
+    const props = {
+      ...createProps(),
+      isEditMode: true,
+      stampPattern: lwss.grid,
+      stampPatternName: lwss.name,
+    };
+    const { container } = render(<GridControls {...props} />);
+    const menu = container.querySelector<HTMLDetailsElement>('.grid-controls-stamp-menu')!;
+    const list = container.querySelector<HTMLElement>('.grid-controls-stamp-menu-list')!;
+    menu.open = true;
+    fireEvent(menu, new Event('toggle'));
+    for (const name of ['R-Pentomino', 'HighLife Replicator', 'Life without Death Ladder']) {
+      expect(within(list).getByText(name)).toBeInTheDocument();
+    }
+    expect(container.querySelector('.grid-controls-stamp-menu-current')).toHaveTextContent('LWSS');
+  });
+
   it('preserves stamp filters and rotation feedback across conditional edit controls', () => {
     vi.useFakeTimers();
     const props = {

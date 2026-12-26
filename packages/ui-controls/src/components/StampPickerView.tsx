@@ -6,7 +6,7 @@ import { getPaletteById, useDetailsMenu } from '@game-of-life/ui';
 import type { StampPatterns } from '../hooks/useStampPatterns';
 import type { StampMenu } from '../hooks/useStampMenu';
 import type { GridControlsProps } from './GridControls.types';
-import { formatPatternTitle, getGridSignature, highlightSearchMatch } from './stampSearch';
+import { getGridSignature, highlightSearchMatch } from './stampSearch';
 
 /** Props for {@link StampPickerView}. */
 interface Props extends Pick<
@@ -176,7 +176,6 @@ export function StampPickerView({
                 {filteredStampPatterns.map((pattern) => {
                   const signature = getGridSignature(pattern.grid);
                   const isActive = activeStampSignature === signature;
-                  const formattedPatternName = formatPatternTitle(pattern.name);
                   return (
                     <button
                       key={pattern.name}
@@ -187,7 +186,7 @@ export function StampPickerView({
                     >
                       <PatternPreview grid={pattern.grid} size={34} palette={selectedPalette} />
                       <span className="grid-controls-stamp-menu-item-meta">
-                        <span>{highlightSearchMatch(formattedPatternName, stampSearchQuery)}</span>
+                        <span>{highlightSearchMatch(pattern.name, stampSearchQuery)}</span>
                         <span className="grid-controls-stamp-menu-category">
                           {highlightSearchMatch(pattern.category, stampSearchQuery)}
                         </span>
@@ -213,7 +212,7 @@ export function StampPickerView({
                       palette={selectedPalette}
                     />
                     <span className="grid-controls-stamp-menu-item-meta">
-                      <span>{formatPatternTitle(stampTooltipName)}</span>
+                      <span>{stampTooltipName}</span>
                       <span className="grid-controls-stamp-menu-category">
                         {selectedPattern.category}
                       </span>

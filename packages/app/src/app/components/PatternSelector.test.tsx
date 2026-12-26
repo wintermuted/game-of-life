@@ -3,14 +3,6 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { PatternSelector } from '@game-of-life/ui-patterns';
 import { patterns } from '@game-of-life/core';
 
-function formatPatternTitle(name: string) {
-  return name
-    .toLowerCase()
-    .split(' ')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
 // Mock canvas getContext to avoid JSDOM canvas errors
 beforeAll(() => {
   HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
@@ -21,13 +13,13 @@ beforeAll(() => {
 });
 
 describe('PatternSelector', () => {
-  test('renders all patterns', () => {
+  test('renders every pattern with its name as stored', () => {
     const mockHandler = vi.fn();
     render(<PatternSelector onSelectPattern={mockHandler} />);
 
-    // Check that all pattern names are rendered
+    // Names such as LWSS and R-Pentomino keep their case
     patterns.forEach((pattern) => {
-      expect(screen.getByText(formatPatternTitle(pattern.name))).toBeInTheDocument();
+      expect(screen.getByText(pattern.name)).toBeInTheDocument();
     });
 
     // Check that categories are rendered (some may appear multiple times)
@@ -42,7 +34,7 @@ describe('PatternSelector', () => {
     render(<PatternSelector onSelectPattern={mockHandler} />);
 
     // Click on the first pattern
-    const firstPattern = screen.getByText(formatPatternTitle(patterns[0].name));
+    const firstPattern = screen.getByText(patterns[0].name);
     fireEvent.click(firstPattern);
 
     // Check that the handler was called with the correct grid
@@ -55,21 +47,21 @@ describe('PatternSelector', () => {
 
     expect(replicator).toBeDefined();
     render(<PatternSelector onSelectPattern={mockHandler} />);
-    fireEvent.click(screen.getByText('Highlife Replicator'));
+    fireEvent.click(screen.getByText('HighLife Replicator'));
 
     expect(mockHandler).toHaveBeenCalledWith(replicator?.grid, 'highlife');
   });
 
   test.each([
-    ['Day & Night Seed', 'Day & Night Seed', 'day-and-night'],
-    ['Life without Death Ladder', 'Life Without Death Ladder', 'life-without-death'],
-  ])('selects the matching ruleset with %s', (patternName, displayName, rulesetId) => {
+    ['Day & Night Seed', 'day-and-night'],
+    ['Life without Death Ladder', 'life-without-death'],
+  ])('selects the matching ruleset with %s', (patternName, rulesetId) => {
     const mockHandler = vi.fn();
     const pattern = patterns.find((entry) => entry.name === patternName);
 
     expect(pattern).toBeDefined();
     render(<PatternSelector onSelectPattern={mockHandler} />);
-    fireEvent.click(screen.getByText(displayName));
+    fireEvent.click(screen.getByText(patternName));
 
     expect(mockHandler).toHaveBeenCalledWith(pattern?.grid, rulesetId);
   });
@@ -79,7 +71,7 @@ describe('PatternSelector', () => {
     render(<PatternSelector onSelectPattern={mockHandler} disabled={true} />);
 
     // Try to click on a pattern
-    const firstPattern = screen.getByText(formatPatternTitle(patterns[0].name));
+    const firstPattern = screen.getByText(patterns[0].name);
     fireEvent.click(firstPattern);
 
     // Handler should not be called when disabled
@@ -102,7 +94,7 @@ describe('PatternSelector', () => {
     const mockHandler = vi.fn();
     render(<PatternSelector onSelectPattern={mockHandler} />);
 
-    const ladderButton = screen.getByText('Life Without Death Ladder').closest('button');
+    const ladderButton = screen.getByText('Life without Death Ladder').closest('button');
     expect(ladderButton).not.toBeNull();
     expect(within(ladderButton as HTMLButtonElement).getByText('Alternative Rules')).toHaveClass(
       'pattern-selector-badge',
