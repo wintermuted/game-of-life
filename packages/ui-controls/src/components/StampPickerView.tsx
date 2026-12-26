@@ -93,6 +93,10 @@ export function StampPickerView({
   } = menu;
   const stampMenu = useDetailsMenu(stampMenuRef);
   const categoryMenu = useDetailsMenu();
+  // On a narrow board the category list opens over the stamp list, so both share its height limit.
+  const stampListStyle = stampMenuScrollMaxHeight
+    ? { maxHeight: `${stampMenuScrollMaxHeight}px` }
+    : undefined;
 
   return (
     <div className="grid-controls-stamp-group">
@@ -155,6 +159,7 @@ export function StampPickerView({
                   className="grid-controls-stamp-category-filter-menu"
                   role="menu"
                   aria-label={filterStampCategoryLabel}
+                  style={stampListStyle}
                 >
                   {visibleStampCategoryOptions.map((categoryOption) => {
                     const optionLabel =
@@ -178,14 +183,7 @@ export function StampPickerView({
                 </div>
               </details>
             </div>
-            <div
-              className="grid-controls-stamp-menu-scroll"
-              style={
-                stampMenuScrollMaxHeight
-                  ? { maxHeight: `${stampMenuScrollMaxHeight}px` }
-                  : undefined
-              }
-            >
+            <div className="grid-controls-stamp-menu-scroll" style={stampListStyle}>
               <div
                 className="grid-controls-stamp-menu-list"
                 role="menu"

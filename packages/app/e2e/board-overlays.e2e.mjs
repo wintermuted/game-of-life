@@ -153,6 +153,24 @@ function findHiddenControls(board) {
   });
 }
 
+// Fails when the element `selector` matches on the board reaches more than half a pixel past any
+// of the board's edges. `name` names it in the message.
+async function assertInsideBoard(board, selector, name) {
+  const overhang = await board.evaluate((grid, target) => {
+    const edges = grid.getBoundingClientRect();
+    const box = grid.querySelector(target).getBoundingClientRect();
+    return {
+      top: edges.top - box.top,
+      bottom: box.bottom - edges.bottom,
+      left: edges.left - box.left,
+      right: box.right - edges.right,
+    };
+  }, selector);
+  for (const [edge, pixels] of Object.entries(overhang)) {
+    assert.ok(pixels <= 0.5, `${name} reaches ${pixels} px past the board's ${edge} edge`);
+  }
+}
+
 for (const screen of SCREENS) {
   describe(`the board at ${screen.name}`, () => {
     for (const language of screen.languages) {
@@ -188,25 +206,44 @@ for (const screen of SCREENS) {
       withBoard({ route: EDIT.route, options: screen.options }, async (page, board) => {
         await board.locator('.wm-color-picker-trigger').click();
         await board.locator('.wm-color-picker-panel').waitFor();
-        const overhang = await board.evaluate((grid) => {
-          const edges = grid.getBoundingClientRect();
-          const panel = grid.querySelector('.wm-color-picker-panel').getBoundingClientRect();
-          return {
-            top: edges.top - panel.top,
-            bottom: panel.bottom - edges.bottom,
-            left: edges.left - panel.left,
-            right: panel.right - edges.right,
-          };
-        });
-        for (const [edge, pixels] of Object.entries(overhang)) {
-          assert.ok(
-            pixels <= 0.5,
-            `The draw color picker reaches ${pixels} px past the board's ${edge} edge`,
-          );
-        }
+        await assertInsideBoard(board, '.wm-color-picker-panel', 'The draw color picker');
       }));
   });
 }
+
+// The board clips its overlays, so the stamp menu's category list has to open inside it: beside
+// the menu on a wide board, and inside the menu on a narrow one, such as a phone's or the board
+// between the side panels at 1024 × 768.
+describe("the stamp menu's category list", () => {
+  const screens = [
+    ...SCREENS,
+    {
+      name: '1024 × 768',
+      options: { viewport: { width: 1024, height: 768 } },
+      languages: [ENGLISH],
+    },
+    {
+      name: '1280 × 800',
+      options: { viewport: { width: 1280, height: 800 } },
+      languages: [ENGLISH],
+    },
+  ];
+  for (const screen of screens) {
+    for (const language of screen.languages) {
+      test(`opens inside the board at ${screen.name} in ${language.name}`, () =>
+        withBoard({ route: EDIT.route, options: screen.options, language }, async (page, board) => {
+          await board.locator('.grid-controls-stamp-menu-trigger').click();
+          await board.locator('.grid-controls-stamp-category-filter-trigger').click();
+          await board.locator('.grid-controls-stamp-category-filter-menu').waitFor();
+          await assertInsideBoard(
+            board,
+            '.grid-controls-stamp-category-filter-menu',
+            'The category list',
+          );
+        }));
+    }
+  }
+});
 
 describe('the board editor on desktop', () => {
   test('has no target smaller than 24 px on a saved board', () =>
