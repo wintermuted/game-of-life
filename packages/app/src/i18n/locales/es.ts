@@ -163,6 +163,7 @@ const es: Translation<typeof en> = {
     blurb: 'Laboratorio del Juego de la Vida de Conway',
     sourceLink: 'Código abierto en GitHub',
     releaseLink: 'Versión actual',
+    accessibilityLink: 'Accesibilidad',
     shortcuts: {
       menuLabel: 'Atajos de teclado',
       title: 'Atajos de teclado',

@@ -6,6 +6,8 @@
 [![Unit test line coverage](https://wintermuted.github.io/game-of-life/badges/unit-test-coverage.svg)](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml)
 [![JS + CSS (gzip)](https://wintermuted.github.io/game-of-life/badges/bundle-gzip.svg)](https://wintermuted.github.io/game-of-life/)
 [![JS + CSS (uncompressed)](https://wintermuted.github.io/game-of-life/badges/bundle-uncompressed.svg)](https://wintermuted.github.io/game-of-life/)
+[![WCAG 2.2 AA checks](https://img.shields.io/endpoint?url=https%3A%2F%2Fwintermuted.github.io%2Fgame-of-life%2Fbadges%2Faccessibility.json)](docs/accessibility.md)
+[![Manual accessibility check: not yet](https://img.shields.io/badge/manual_check-not_yet-6e7781)](docs/accessibility.md#manual-checks)
 
 An interactive [Conway's Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life)
 app built with TypeScript and React. Explore patterns, draw cells, adjust rules,
@@ -33,13 +35,18 @@ boards do not require a server.
 - [Architecture](docs/architecture.md) - Package responsibilities, dependency boundaries, and project background.
 - [Development](docs/development.md) - Commands, tooling, code organization, and contributor guidelines.
 - [Component library](docs/component-library.md) - Storybook examples, authoring, and extracted components.
-- [Accessibility](docs/accessibility.md) - WCAG 2.2 AA target, automated checks, running them locally, and known gaps.
+- [Accessibility](docs/accessibility.md) - Accessibility statement: WCAG 2.2 AA target, automated and manual checks, known limitations, and how to report a barrier.
 - [Deployment and badges](docs/deployment.md) - Change-aware CI, GitHub Pages, PR previews, coverage, and bundle-size reporting.
 - [Local identity](packages/server/docs/local-identity.md) - Optional identity server and private account-board setup.
 - [Pixel Art Builder](https://github.com/wintermuted/pixel-art-builder) - The standalone pixel-art editor now lives in its own repository.
 - [Hosted development rollout](docs/plans/hosted-development-rollout.md) - End-to-end CI gates, missing automation and acceptance.
 - [Architecture decisions](docs/adr/README.md) - Hosted resource boundaries, lifecycle approvals and credential custody.
 - [Hosted infrastructure](infra/terraform/hosted-development/README.md) - Infrastructure setup and operational guidance.
+
+## Accessibility
+
+Game of Life aims to meet WCAG 2.2 Level AA. The [accessibility statement](docs/accessibility.md)
+says what's checked, what doesn't work yet and how to report a barrier.
 
 ## Technology
 

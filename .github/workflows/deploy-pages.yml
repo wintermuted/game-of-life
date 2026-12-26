@@ -1,40 +1,42 @@
 name: Deploy to GitHub Pages
-# Deploys the demo at root and Storybook under storybook/, keeping isolated PR previews.
-# This allows production and preview deployments to coexist on gh-pages.
+# Publishes the demo at the root and Storybook under storybook/, with the WCAG checks badge from
+# the page scans, and keeps isolated PR previews under previews/pr-<number>/ on gh-pages.
+# Validate Workspace calls it after the page scans, even when they fail, so the site always ships
+# with the badge for the build it shows.
 #
-# Two-job design:
-#   deploy  — no environment block; called only when browser output is affected.
-#             Builds, pushes to gh-pages branch via worktree, uploads the
-#             Pages artifact, and posts the PR preview comment.
-#   publish — has `environment: github-pages` (required by deploy-pages@v4).
-#             Skipped for pull_request events so the environment's branch
-#             protection rules never block PR runs.
+#   site    - Builds and stages the site, puts the badge in it, and keeps it as an artifact. It
+#             runs on pull requests too, so the failing badge can be checked there.
+#   preview - Pull requests only: pushes the site to previews/pr-<number>/ and posts the
+#             preview comment. It never changes the root.
+#   deploy  - Pushes to master only: replaces the gh-pages root, keeping the previews, uploads the
+#             Pages artifact and publishes it, all inside the pages-production lock, so an older
+#             run can never publish after a newer one. It skips itself when its commit is no
+#             longer master's head or its run has a later attempt. To deploy again, re-run the
+#             latest run on master. It has `environment: github-pages` (required by
+#             deploy-pages@v4), which never applies to pull request runs because it doesn't run
+#             on them.
 
 on:
   workflow_call:
-  workflow_dispatch:
 
-# contents: write  — push to gh-pages branch
-# pull-requests: write — post/update preview comment
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
   pull-requests: write
   deployments: write
 
-# One group per PR preview and one for production, so a new PR never cancels
-# another PR's pending deploy. Pushes to gh-pages retry on a fresh tip instead.
-concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
-  cancel-in-progress: false
-
 jobs:
-  deploy:
+  site:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -45,8 +47,69 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build
+        run: npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
+        env:
+          VITE_BASE_URL: ${{ github.event_name == 'pull_request' && format('/{0}/previews/pr-{1}/', github.event.repository.name, github.event.pull_request.number) || format('/{0}/', github.event.repository.name) }}
+
+      - name: Generate browser bundle size badges
+        run: node .github/scripts/bundle-size.cjs
+
+      - name: Measure unit test coverage
+        run: npm run test:coverage
+
+      - name: Generate unit test coverage badge
+        run: node .github/scripts/coverage-badge.cjs
+
+      - name: Stage the demo and Storybook
+        run: node .github/scripts/stage-pages.cjs _site
+
+      - name: Download the WCAG checks badge
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: wcag-checks-badge
+          path: badge
+
+      # Without the badge, because the page scans stopped before writing it, the site says
+      # `failing · no scans ran` rather than shipping without one.
+      - name: Put the badge in the site
+        run: |
+          if [ -f badge/accessibility.json ]; then
+            mkdir -p _site/badges
+            cp badge/accessibility.json _site/badges/accessibility.json
+          else
+            node .github/scripts/a11y-badge.cjs --report no-scans-ran.json --out _site/badges/accessibility.json
+          fi
+          cat _site/badges/accessibility.json
+
+      - name: Keep the site for the deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  preview:
+    needs: site
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      deployments: write
+    # One group per PR, shared with its cleanup, so a new PR never cancels another PR's pending
+    # preview. Pushes to gh-pages retry on a fresh tip instead.
+    concurrency:
+      group: pages-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Create PR deployment record
-        if: github.event_name == 'pull_request'
         id: create_deployment
         uses: actions/github-script@v7
         with:
@@ -63,26 +126,18 @@ jobs:
 
             core.setOutput('deployment_id', String(deployment.data.id));
 
-      - name: Build
-        run: npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
-        env:
-          VITE_BASE_URL: ${{ github.event_name == 'pull_request' && format('/{0}/previews/pr-{1}/', github.event.repository.name, github.event.pull_request.number) || format('/{0}/', github.event.repository.name) }}
-
-      - name: Generate browser bundle size badges
-        run: node .github/scripts/bundle-size.cjs
-
-      - name: Measure unit test coverage
-        run: npm run test:coverage
-
-      - name: Generate unit test coverage badge
-        run: node .github/scripts/coverage-badge.cjs
+      - name: Download the site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
 
       - name: Configure git identity
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Deploy to gh-pages
+      - name: Deploy the preview to gh-pages
         run: |
           # Other PRs deploy in parallel, so stage onto the latest gh-pages tip and
           # retry with a fast-forward push rather than force-pushing over them.
@@ -93,26 +148,19 @@ jobs:
               git worktree add --detach ./gh-pages-out FETCH_HEAD
             else
               git worktree add --orphan -b "gh-pages-$attempt" ./gh-pages-out
-              touch ./gh-pages-out/.nojekyll
             fi
 
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              deploy_dir="gh-pages-out/previews/pr-${{ github.event.pull_request.number }}"
-              rm -rf "$deploy_dir"
-            else
-              # Replace root content but preserve previews so PR preview links remain valid.
-              deploy_dir="gh-pages-out"
-              find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'previews' -exec rm -rf {} +
-            fi
-
-            node .github/scripts/stage-pages.cjs "$deploy_dir"
+            deploy_dir="gh-pages-out/previews/pr-${{ github.event.pull_request.number }}"
+            rm -rf "$deploy_dir"
+            mkdir -p "$deploy_dir"
+            cp -R _site/. "$deploy_dir/"
             touch gh-pages-out/.nojekyll
 
             git -C gh-pages-out add -A
             if git -C gh-pages-out diff --staged --quiet; then
               exit 0
             fi
-            git -C gh-pages-out commit -m "Deploy (${{ github.event_name }}): ${{ github.sha }}"
+            git -C gh-pages-out commit -m "Deploy (pull_request): ${{ github.sha }}"
             if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
               exit 0
             fi
@@ -123,7 +171,6 @@ jobs:
           exit 1
 
       - name: Post PR preview comment
-        if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
@@ -141,18 +188,8 @@ jobs:
               body,
             });
 
-      - name: Configure Pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./gh-pages-out
-
       - name: Mark PR deployment success
-        if: github.event_name == 'pull_request' && success()
+        if: success()
         uses: actions/github-script@v7
         with:
           script: |
@@ -176,7 +213,7 @@ jobs:
             });
 
       - name: Mark PR deployment failure
-        if: github.event_name == 'pull_request' && failure()
+        if: failure()
         uses: actions/github-script@v7
         with:
           script: |
@@ -197,14 +234,106 @@ jobs:
               description: 'Preview deployment failed'
             });
 
-  publish:
-    needs: deploy
-    if: github.event_name != 'pull_request'
+  deploy:
+    needs: site
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    # Production deploys queue in order, none canceled by a later one. Each checks that it's still
+    # current and publishes in the same job, so the check and the publication share the lock.
+    concurrency:
+      group: pages-production
+      cancel-in-progress: false
+      queue: max
     steps:
+      - name: Check this is master's head and the run's latest attempt
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: |
+          head="$(gh api "repos/$REPO/commits/master" --jq .sha)"
+          attempt="$(gh run view "$RUN_ID" --repo "$REPO" --json attempt --jq .attempt)"
+          if [ "$head" != "$SHA" ]; then
+            echo "::notice::Not deploying: master is now at $head."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          elif [ "$attempt" != "$RUN_ATTEMPT" ]; then
+            echo "::notice::Not deploying: attempt $attempt of this run replaces attempt $RUN_ATTEMPT."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@v4
+
+      - name: Download the site
+        if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+
+      - name: Configure git identity
+        if: steps.current.outputs.current == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Replace the gh-pages root, keeping the previews
+        if: steps.current.outputs.current == 'true'
+        run: |
+          # PR previews deploy in parallel, so stage onto the latest gh-pages tip and retry with a
+          # fast-forward push rather than force-pushing over them.
+          for attempt in 1 2 3 4 5; do
+            git worktree remove --force ./gh-pages-out > /dev/null 2>&1 || true
+            if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+              git fetch origin gh-pages
+              git worktree add --detach ./gh-pages-out FETCH_HEAD
+            else
+              git worktree add --orphan -b "gh-pages-$attempt" ./gh-pages-out
+            fi
+
+            find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'previews' -exec rm -rf {} +
+            cp -R _site/. gh-pages-out/
+            touch gh-pages-out/.nojekyll
+
+            git -C gh-pages-out add -A
+            if git -C gh-pages-out diff --staged --quiet; then
+              exit 0
+            fi
+            git -C gh-pages-out commit -m "Deploy (push): ${{ github.sha }}"
+            if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
+              exit 0
+            fi
+            echo "gh-pages moved during attempt $attempt; retrying on the new tip."
+            sleep $((attempt * 5))
+          done
+          echo "Could not push to gh-pages after 5 attempts."
+          exit 1
+
+      - name: Configure Pages
+        if: steps.current.outputs.current == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.current.outputs.current == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./gh-pages-out
+
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.current.outputs.current == 'true'
         uses: actions/deploy-pages@v4

@@ -93,6 +93,7 @@ This repo follows the wintermuted accessibility standard: WCAG 2.2 Level AA, des
 - Don't turn off a jsx-a11y rule, a Storybook a11y test or an axe rule to make CI pass. Fix the barrier, or scope the exclusion as narrowly as possible with a reason and a link to an issue labeled `a11y`.
 - Give every new page a Playwright axe check. Where this repo has Storybook, give every new component a story so the a11y addon tests it.
 - Passing the automated checks doesn't prove a page is accessible. Before a public release, still check keyboard-only use, a screen reader, 200% zoom and 320px reflow, reduced motion, and contrast in every theme.
+- Keep the accessibility statement, `docs/accessibility.md`, current: update it in the pull request that changes what the checks cover, fixes a known limitation or records a manual check, and list each open barrier issue, an `a11y` issue that describes something that doesn't work for someone, under Known limitations. Other `a11y` issues, such as badge, statement or check-coverage Tasks, don't go there. Don't call this app "WCAG compliant" or "conformant", and don't add a conformance claim or the W3C conformance logo, unless the owner asks and the standard's rule for conformance claims is met.
 
 <!-- End accessibility instruction snippet -->
 

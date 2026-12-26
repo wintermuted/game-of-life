@@ -19,13 +19,14 @@ or database-isolation checks.
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Browser/game package                                 | Affected package lint, typechecks, tests and builds; app dependents also activate hosted-image validation and identity E2E |
 | App or Storybook                                     | Accessibility checks for each affected project (see [Accessibility](accessibility.md))                                     |
-| App or Storybook output                              | Pages preview/production deployment, with full aggregate unit coverage                                                     |
+| App or Storybook output                              | Page scans and their WCAG checks badge, then Pages preview/production deployment, with full aggregate unit coverage        |
+| Push to `master`                                     | Page scans and Pages production deployment, even for documentation alone                                                   |
 | Local server/runtime                                 | Server/storage, hosted-image, database-isolation and identity E2E checks; no static Pages deployment                       |
 | Cloudflare ingress or hosted Dockerfile              | Hosted contracts, Worker typecheck and image build                                                                         |
 | Infrastructure                                       | Terraform validation/tests and database isolation                                                                          |
 | Root dependencies or shared TypeScript configuration | All affected consumers                                                                                                     |
 | Workflow or CI routing logic                         | Corresponding jobs; routing/coordinator changes exercise every route                                                       |
-| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments                                               |
+| Markdown-only documentation                          | Formatting and CI-script/guardrail tests, without builds, E2E or deployments, except that a push to `master` deploys Pages |
 
 Formatting and CI-script tests always run, in the `tooling` job.
 CodeQL runs for JavaScript/TypeScript/configuration changes and retains its weekly
@@ -34,8 +35,9 @@ sides of renames participate in detection. Missing Git history or Nx graph error
 fail detection rather than silently skipping checks.
 
 Specialized workflows are reusable workflows called by the coordinator, not
-independently triggered copies. Pages and identity workflows retain manual
-dispatch; manually dispatching `Validate Workspace` selects everything.
+independently triggered copies. The identity workflow retains manual dispatch;
+manually dispatching `Validate Workspace` selects everything but deploys
+nothing. To redeploy Pages, re-run the latest `master` run of `Validate Workspace`.
 Hosted resource deployment still requires its separate explicit manual inputs
 and protected environment approvals. The reviewed infrastructure plan/apply
 workflow remains manual-only; its changes activate credential-free Terraform
@@ -52,22 +54,34 @@ remain isolated.
 
 GitHub Actions deploys the app and component catalog together:
 
-- **Production:** Changes merged to `master` deploy the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/).
+- **Production:** Every push to `master` deploys the [live app](https://wintermuted.github.io/game-of-life/) and [component library](https://wintermuted.github.io/game-of-life/storybook/) after the page scans, in `Validate Workspace`, so the site always ships with the WCAG checks badge for its own build. The `deploy` job waits for any earlier deploy (`queue: max`) and skips itself when its commit is no longer `master`'s head or its run has a later attempt, so an older run never replaces a newer site.
 - **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
 - **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app.
 
-The same build and deployment workflow stages both applications. App bundle and coverage
-badges are generated before staging, so Storybook assets do not affect demo size
-or production unit-coverage totals. Production replacement preserves other PR
-previews; preview deployment and cleanup affect only that PR's directory.
+The same build and deployment workflow stages both applications in its `site`
+job. App bundle and coverage badges are generated before staging, so Storybook
+assets do not affect demo size or production unit-coverage totals. Production
+replacement preserves other PR previews; preview deployment and cleanup affect
+only that PR's directory.
 
 Workflows live in `.github/workflows/`:
 
-- `deploy-pages.yml` - Combined demo/catalog production and PR preview deployments.
+- `run-tests.yml` - `Validate Workspace`, which runs the page scans and then calls the Pages workflow.
+- `deploy-pages.yml` - Combined demo/catalog production and PR preview deployments, called only from `Validate Workspace`.
 - `cleanup-pr-preview.yml` - PR preview cleanup.
 
 For hosted-development infrastructure rather than static Pages deployment, see
 the [Terraform setup and operational guide](../infra/terraform/hosted-development/README.md).
+
+## WCAG checks badge
+
+The README's WCAG checks badge reads `badges/accessibility.json` from the live
+site, a [Shields.io endpoint](https://shields.io/badges/endpoint-badge) file
+that the page scans write, such as `passing · 183 tests`. The site deploys with
+it even when the scans fail, so the badge then turns red, and it says
+`failing · no scans ran` if they didn't run. PR previews publish their own copy
+under `previews/pr-<number>/badges/` without changing production's. See
+[Accessibility](accessibility.md#the-checks-badge).
 
 ## Bundle-size badges
 

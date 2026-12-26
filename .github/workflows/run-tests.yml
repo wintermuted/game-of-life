@@ -128,9 +128,10 @@ jobs:
           path: packages/storybook/build
           if-no-files-found: error
 
+  # Runs whenever the Pages site deploys, so the site always ships with its WCAG checks badge.
   accessibility:
     needs: changes
-    if: contains(needs.changes.outputs.projects, '@game-of-life/app') || contains(needs.changes.outputs.projects, '@game-of-life/storybook')
+    if: needs.changes.outputs.pages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The lockfile's Playwright image already has Chromium and its system libraries, so the job
@@ -150,10 +151,28 @@ jobs:
       - run: npm ci
       - name: Confirm the image has the lockfile's Chromium
         run: node .github/scripts/playwright-image.cjs
-      - name: Check stories and pages against WCAG 2.2 AA
-        env:
-          AFFECTED_PROJECTS: ${{ needs.changes.outputs.projects }}
-        run: npx nx run-many -t a11y --projects="$AFFECTED_PROJECTS"
+      # The page scans the WCAG checks badge reports. The app's a11y target builds the app and
+      # runs nothing else, so this step's outcome is theirs. Its second node:test reporter,
+      # .github/scripts/a11y-report.cjs, writes each test's result to a11y-report.json.
+      - name: Check pages against WCAG 2.2 AA
+        id: page-scans
+        run: npx nx run @game-of-life/app:a11y
+      # Without a report, because the scans didn't run, the badge says `failing · no scans ran`.
+      - name: Write the WCAG checks badge
+        if: ${{ !cancelled() }}
+        run: >-
+          node .github/scripts/a11y-badge.cjs --report packages/app/a11y-report.json
+          --outcome '${{ steps.page-scans.outcome }}' --out badge/accessibility.json --exit-code
+      - name: Keep the badge for the site
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: wcag-checks-badge
+          path: badge/accessibility.json
+          retention-days: 7
+      - name: Check stories against WCAG 2.2 AA
+        if: ${{ !cancelled() && contains(needs.changes.outputs.projects, '@game-of-life/storybook') }}
+        run: npx nx run @game-of-life/storybook:a11y
 
   pseudo-locales:
     needs: changes
@@ -200,11 +219,14 @@ jobs:
     secrets:
       PLAYER_CHARACTER_READ_TOKEN: ${{ secrets.PLAYER_CHARACTER_READ_TOKEN }}
 
+  # Builds the site after the page scans, so it ships with their badge, and runs when they fail,
+  # so the site deploys with a failing badge. Only a push to master deploys it.
   pages:
-    needs: changes
-    if: needs.changes.outputs.pages == 'true'
+    needs: [changes, accessibility]
+    if: ${{ !cancelled() && needs.changes.outputs.pages == 'true' }}
     uses: ./.github/workflows/deploy-pages.yml
     permissions:
+      actions: read
       contents: write
       pages: write
       id-token: write

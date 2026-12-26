@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { ThemeProviderWrapper } from './ThemeContext';
@@ -77,5 +77,23 @@ describe('App Dark Mode Toggle', () => {
     expect(screen.getByLabelText(/play/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/about/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/view source/i)).toBeInTheDocument();
+  });
+
+  it('links the English accessibility statement from the footer', () => {
+    render(
+      <MemoryRouter>
+        <ThemeProviderWrapper>
+          <App />
+        </ThemeProviderWrapper>
+      </MemoryRouter>,
+    );
+
+    const footer = screen.getByRole('navigation', { name: 'Global footer' });
+    const link = within(footer).getByRole('link', { name: 'Accessibility' });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://github.com/wintermuted/game-of-life/blob/master/docs/accessibility.md',
+    );
+    expect(link).toHaveAttribute('hreflang', 'en');
   });
 });

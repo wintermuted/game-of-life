@@ -19,7 +19,9 @@ function isDocumentation(file) {
   return file.endsWith('.md');
 }
 
-function selectJobs(files, affectedProjects, forceAll = false) {
+// `deploy` is true for a push to master, which always deploys Pages after the page scans, even for
+// documentation, so a deploy that skips itself because master moved on is always followed by one.
+function selectJobs(files, affectedProjects, forceAll = false, deploy = false) {
   const changed = files.filter((file) => !isDocumentation(file));
   const matches = (pattern) => changed.some((file) => pattern.test(file));
   const routing = matches(
@@ -55,11 +57,12 @@ function selectJobs(files, affectedProjects, forceAll = false) {
     database: server || terraform,
     identity: server || app || matches(/^\.github\/workflows\/identity-e2e\.yml$/),
     pages:
+      deploy ||
       all ||
       projects.includes('@game-of-life/app') ||
       projects.includes('@game-of-life/storybook') ||
       matches(
-        /^\.github\/(?:workflows\/deploy-pages\.yml|scripts\/(?:badge|bundle-size|coverage-badge|stage-pages)(?:\.spec)?\.cjs)$/,
+        /^\.github\/(?:workflows\/deploy-pages\.yml|scripts\/(?:a11y-badge|a11y-report|badge|bundle-size|coverage-badge|stage-pages)(?:\.spec)?\.cjs)$/,
       ),
     codeql:
       runtime ||
@@ -119,7 +122,8 @@ function main() {
     ? []
     : git(['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean);
   const affected = forceAll ? [] : findAffectedProjects(files);
-  const selection = selectJobs(files, affected, forceAll);
+  const deploy = process.env.GITHUB_EVENT_NAME === 'push';
+  const selection = selectJobs(files, affected, forceAll, deploy);
   fs.appendFileSync(
     process.env.GITHUB_OUTPUT,
     Object.entries(selection)

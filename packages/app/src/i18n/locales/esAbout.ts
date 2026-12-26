@@ -27,6 +27,7 @@ const esAbout: Translation<typeof about> = {
   linksTitle: 'Enlaces',
   viewSource: 'Ver código fuente en GitHub',
   wikiLink: 'Juego de la Vida de Conway en Wikipedia',
+  accessibilityLink: 'Accesibilidad',
 };
 
 export default esAbout;

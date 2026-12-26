@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { ACCESSIBILITY_STATEMENT_URL } from '../accessibilityStatement';
 
 const EXTERNAL_LINK_ARROW = '↗';
 
@@ -58,6 +59,16 @@ function About() {
               rel="noopener noreferrer"
             >
               {t('about.wikiLink')} <span aria-hidden="true">{EXTERNAL_LINK_ARROW}</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href={ACCESSIBILITY_STATEMENT_URL}
+              hrefLang="en"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('about.accessibilityLink')} <span aria-hidden="true">{EXTERNAL_LINK_ARROW}</span>
             </a>
           </li>
         </ul>

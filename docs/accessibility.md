@@ -1,17 +1,69 @@
-# Accessibility
+# Accessibility statement for Game of Life
 
-[Back to README](../README.md) | [Development](development.md)
+[![WCAG 2.2 AA checks](https://img.shields.io/endpoint?url=https%3A%2F%2Fwintermuted.github.io%2Fgame-of-life%2Fbadges%2Faccessibility.json)](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml?query=branch%3Amaster)
+[![Manual accessibility check: not yet](https://img.shields.io/badge/manual_check-not_yet-6e7781)](#manual-checks)
 
-The Game of Life app and the product component library
-target [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA. This follows the
-wintermuted accessibility standard, `accessibility/STANDARD.md` in
-[wintermuted/corpo](https://github.com/wintermuted/corpo).
+Game of Life should be usable by everyone, including people who use a keyboard, a screen reader, zoom or reduced motion. This statement says what we check, what we know doesn't work yet and how to tell us about a barrier.
 
-Automated checks find only some barriers. Passing them doesn't make a page
-accessible, so the manual checks under [What isn't covered](#what-isnt-covered)
-still apply before a public release.
+Last updated: December 26, 2026.
 
-## What's checked
+## Target
+
+Game of Life aims to meet the [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/) at Level AA, following the wintermuted accessibility standard. That means every Level A and Level AA success criterion, on every page and in every state you can reach, in the light and dark themes.
+
+## Conformance status
+
+Game of Life hasn't been evaluated against every WCAG 2.2 Level A and AA success criterion, so we don't claim that it conforms. Its checks are below. Passing them doesn't mean it conforms.
+
+## Automated checks
+
+These checks run on every pull request and every push to `master` that changes the code they check, and the page scans run on every push to `master`. Any violation fails the run. The checks badge at the top shows whether the page scans passed on `master`, for the build the site at `https://wintermuted.github.io/game-of-life/` shows, and [the latest results](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml?query=branch%3Amaster) list each check.
+
+| Check       | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Static lint | The standard's 27 jsx-a11y rules, on every `.tsx` file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Components  | Every Storybook story, checked with axe's default rules, which include WCAG 2.2 Level AA, in the light theme, with some stories again in the dark theme and in Spanish.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Pages       | Every page reachable without signing in, 11 in all, and the keyboard shortcuts dialog over Play and About and Explore's table view, checked with axe against WCAG 2.2 Level AA in the light and dark themes at 1280 by 720 CSS pixels, and 8 menus, dialogs and other states on those pages, at 1280 by 720 and on a 412 by 915 phone. The same 183 tests check page titles; the play board, its menus and the shortcuts dialog from the keyboard; the board's tooltips and controls from 320 to 1280 CSS pixels wide, in English and Spanish; scrolling at 320 by 256 and on a phone; and the contrast of the text over Home's showcase board. [What the checks cover](#what-the-checks-cover) has the details. |
+
+Automated checks find only some barriers. They don't check:
+
+- what a screen reader announces, including live updates such as the generation count;
+- focus visibility and a logical focus order, only that the play page's controls can be reached and used;
+- 200% zoom, reflow at 320 CSS pixels wide, text spacing and orientation, except where [What the checks cover](#what-the-checks-cover) says so;
+- motion, because the page scans emulate reduced motion;
+- whether names, labels and text alternatives make sense, only that they exist;
+- colors drawn on a canvas, such as cells, grid lines and palettes, apart from the text over Home's showcase board, because axe can't read canvas pixels;
+- states the checks don't reach, such as pages that need a signed-in account or the identity server, and hover and drag interactions the tests don't perform;
+- the Spanish translations, except in the stories and board tests that use them.
+
+## Manual checks
+
+In December 2026, a session went through the manual checklist on every page and state it could reach, 37 in all, in the light and dark themes, in Chromium, at desktop width, at 200% and 400% zoom and with a phone emulated. It's recorded in [wintermuted/corpo#264](https://github.com/wintermuted/corpo/issues/264#issuecomment-8041293335), in a private repository, and the 14 issues it opened here, [#263](https://github.com/wintermuted/game-of-life/issues/263) to [#274](https://github.com/wintermuted/game-of-life/issues/274), [#276](https://github.com/wintermuted/game-of-life/issues/276) and [#277](https://github.com/wintermuted/game-of-life/issues/277), are fixed, apart from the one under Known limitations. It reviewed the browser's accessibility tree instead of using a screen reader, so it isn't a whole pass yet: someone still needs to try the main tasks with NVDA and VoiceOver and on a real phone.
+
+## Known limitations
+
+- **Faint field borders.** The borders of text fields and selects, such as Explore's search, the Active ruleset select and the fields in the save and pattern info dialogs, are hard to see, so people with low vision may not be able to tell where a field is. It fails WCAG 1.4.11 Non-text Contrast. [#266](https://github.com/wintermuted/game-of-life/issues/266)
+
+## Tested with
+
+- **Browsers:** Chromium, in the automated checks and the session pass.
+- **Themes and modes:** light and dark, in English, with some stories and board tests in Spanish.
+- **Viewports:** 1280 by 720 CSS pixels, a 412 by 915 phone and widths down to 320 CSS pixels in the automated checks; 1280 by 900, 640 by 450, 320 by 256 and an emulated Pixel 7 in the session pass.
+- **Assistive technology:** none yet; the manual checks will use NVDA with Firefox and VoiceOver with Safari.
+
+Game of Life relies on HTML, CSS, JavaScript and WAI-ARIA, and the canvas element, to work with your browser and assistive technology.
+
+## Report a barrier
+
+If something in Game of Life stops you from using it, please tell us:
+
+- [Open an issue](https://github.com/wintermuted/game-of-life/issues/new?labels=a11y&title=Accessibility%20barrier%3A%20). Say what you were trying to do, on which page, and which browser and assistive technology you use.
+
+We'll add it to Known limitations and track the fix there.
+
+## For contributors
+
+### What the checks cover
 
 | Check     | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Where it runs                                                     |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -39,17 +91,36 @@ They emulate reduced motion and set each theme before the page loads.
 
 ### CI
 
-The **Accessibility** job in `Validate Workspace` runs when change detection
-marks the app or the component library as affected,
-including through a library they import. It runs in the lockfile's
+The **Accessibility** job in `Validate Workspace` runs the page scans whenever
+the Pages site builds: on every push to `master`, and on pull requests that
+change the app, the component library, a package either imports, or the Pages
+workflow and its scripts. It runs the Storybook check too when change detection
+marks the component library as affected. It runs in the lockfile's
 `mcr.microsoft.com/playwright` image, which already has Chromium and its system
-libraries, and runs the `a11y` target of each affected project. The **CI** check
-requires it to pass. Lint runs for every affected package in the existing lint job.
+libraries. The **CI** check requires it to pass. Lint runs for every affected
+package in the existing lint job.
 
 A Playwright update in `package-lock.json` must also update the image tag in
 `.github/workflows/run-tests.yml` and `.github/workflows/identity-e2e.yml`;
 `.github/scripts/playwright-image.spec.cjs` fails until they match, and each job
 checks that its image has the lockfile's Chromium before using it.
+
+### The checks badge
+
+The Accessibility job runs the page scans in a step of their own, with
+`.github/scripts/a11y-report.cjs` as a second `node:test` reporter, which
+writes each test's result to `packages/app/a11y-report.json`.
+`.github/scripts/a11y-badge.cjs` turns that into a
+[Shields.io endpoint](https://shields.io/badges/endpoint-badge) file with the
+messages and colors the standard gives, such as `passing · 183 tests` or
+`failing · 2 of 183 tests`, and fails its step when the badge does. The
+Pages workflow's `site` job runs after the scans, even when they fail, and puts
+the file at `badges/accessibility.json` in the built site, on pull requests
+too. It writes `failing · no scans ran` if the scans didn't run. Only a push to
+`master` deploys it, in the `deploy` job, which skips itself when its commit is
+no longer `master`'s head or its run has a later attempt. See
+[Deployment](deployment.md#github-pages). `.github/scripts/a11y-badge.spec.cjs`
+tests both scripts.
 
 ### Lint configuration
 
@@ -64,7 +135,7 @@ repository-specific settings in `.oxlintrc.json`:
 - `label-has-associated-control` searches 3 levels deep and accepts either a
   nested control or `htmlFor`.
 
-## Run the checks locally
+### Run the checks locally
 
 Install Chromium for Playwright once:
 
@@ -85,7 +156,7 @@ its help link and the selectors of the failing elements. Storybook failures link
 to the failing story; open it with `npm run storybook` and use the
 Accessibility panel. Lint runs with `npm run lint`.
 
-## Adding pages and components
+### Adding pages and components
 
 - Add each new page to `PAGES` in `packages/app/e2e/routes.mjs` and its title
   to `TITLES` in `packages/app/e2e/page-titles.e2e.mjs`, and each new menu,
@@ -111,30 +182,7 @@ Accessibility panel. Lint runs with `npm run lint`.
   pass. Fix the barrier, or scope an exclusion as narrowly as possible, with a
   comment that gives the reason and links an issue labeled `a11y`.
 
-## What isn't covered
-
-The automated checks don't cover:
-
-- Screen reader output and announcements, including live updates such as the
-  generation count.
-- Focus visibility and a logical focus order. The keyboard test only checks that
-  controls can be reached and used.
-- 200% zoom, 320 px reflow, text spacing and orientation. The scrolling tests
-  check only About, the play page and Home's showcase, and the board tests
-  check only the play board's controls.
-- Motion. The page checks run with reduced motion, so they don't check the app
-  without it.
-- Colors drawn on a canvas, such as cells, grid lines and palettes. axe can't
-  read canvas pixels, so only the text over Home's showcase board is measured
-  against them.
-- Pages that need a signed-in account or the identity server.
-- The Spanish translations, except in the stories that use them.
-- Hover and drag interactions that the tests don't perform.
-
-Check these by hand before a public release: keyboard-only use, a screen reader,
-200% zoom and 320 px reflow, reduced motion, and contrast in every theme.
-
-## The board from the keyboard
+### The board from the keyboard
 
 The Game of Life board is one tab stop with the `application` role, named
 "Game board". Its description gives the generation, the live cell count, the
@@ -157,7 +205,7 @@ still work while the board has focus. Clicking the board focuses it without
 showing the cursor; the next arrow key or Enter starts from the cell under the
 pointer.
 
-## Motion on Home
+### Motion on Home
 
 Home's showcase runs a board behind its links and moves to the next pattern
 every 30 seconds. Pause animation, beside Show next pattern, stops both, and
@@ -166,7 +214,7 @@ start paused and the board shows each pattern's first generation. Turning
 reduced motion on while the page is open pauses them too. Only Show next pattern
 announces the new pattern's name; the 30-second rotation isn't announced.
 
-## Menus from the keyboard
+### Menus from the keyboard
 
 The user menu, Explore's sort menu, the Stamp pattern menu and the board's save
 menu are `<details>` elements that use `useDetailsMenu`. Each closes when focus
@@ -175,7 +223,7 @@ the control that has focus. Escape closes the innermost open menu and returns
 focus to its button. The keyboard test Tabs out of Explore's sort menu and finds
 it closed, then checks Escape.
 
-## Scrolling and zoom
+### Scrolling and zoom
 
 The document scrolls, so on a phone or when zoomed in, the header and footer
 scroll away with the page instead of covering it, and the mouse wheel, touch,
@@ -199,6 +247,11 @@ scroll with the document like every other page. Cards in `.profile-layout` keep
 their full height, so a short window scrolls the page instead of cutting off a
 card's text.
 
-## Known gaps
+### Keeping this statement current
 
-None are known. File any barrier you find as an issue labeled `a11y`.
+Update this statement and its `Last updated` date in the pull request that
+changes what a check covers, fixes a known limitation or records a manual
+check, and add a newly filed barrier issue to Known limitations, as the
+standard's "Keeping the statement current" section says. Only barrier issues
+go there: other `a11y` issues, such as badge, statement and coverage Tasks,
+don't, and gaps in what the checks cover go in the "They don't check" list.
