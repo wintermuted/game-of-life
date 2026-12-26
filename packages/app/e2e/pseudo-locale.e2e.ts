@@ -1,13 +1,13 @@
 // Loads every page reachable without signing in in both pseudo-locales and fails on text
 // that did not come from a catalog, a wrong <html lang> or dir, and sideways scrolling.
-// It also fails when Explore cuts off a ruleset badge, and when a pan button's tooltip on Play's
-// minimap leaves the board or covers another of its buttons.
+// It also fails when Explore cuts off a ruleset badge, and when a tooltip on Play's board leaves the
+// board or wraps to more than two lines, or one on its minimap covers another of its buttons.
 // Run with `npx nx run @game-of-life/app:pseudo-locale`.
 import { expect, test, type Page } from '@playwright/test';
 import { expectPseudoLocalized } from '../../../tools/i18n/pseudo-locale-page';
 import { CATALOG_CONTENT } from './catalogContent';
 import { PAGES, SCREENS, STATES } from './routes.mjs';
-import { MINIMAP_PAN_TOOLTIPS, findMinimapTooltipProblems } from './tooltip-boxes.mjs';
+import { findMinimapTooltipProblems, findToolbarTooltipProblems } from './tooltip-boxes.mjs';
 
 const LOCALES = ['en-XA', 'en-Arab'] as const;
 // Opens each of the states people use, such as menus and dialogs, on a desktop and a phone,
@@ -98,27 +98,37 @@ for (const locale of LOCALES) {
   }
 }
 
-// The pan buttons' tooltips open above the minimap, between the board's edges, so longer text
-// mustn't push them off the board or over a button, on a desktop, at 1024 px, where the board is
-// narrowest beside Play's panels, or on a phone.
+// The board's tooltips open over the board, so longer text mustn't push them off it, wrap them
+// past two lines or, on the minimap, put them over a button, on a desktop, at 1024 px, where the
+// board is narrowest beside Play's panels, or on a phone. The toolbar has more buttons in edit mode.
+const BOARD_MODES = [
+  ['play', 'play'],
+  ['edit', 'play?pattern=e30%3D&mode=edit'],
+] as const;
+
 for (const locale of LOCALES) {
-  test(`play keeps the minimap's pan tooltips on the board and off its buttons in ${locale}`, async ({
-    page,
-  }) => {
-    for (const [width, height] of [
-      [1280, 800],
-      [1024, 700],
-      [320, 740],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await page.goto(`play?lng=${locale}`);
-      const board = page.locator('.Grid');
-      await board.locator('.grid-overlay-minimap').waitFor();
-      await board.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-      expect(
-        await findMinimapTooltipProblems(page, board, MINIMAP_PAN_TOOLTIPS),
-        `at ${width} × ${height}`,
-      ).toStrictEqual([]);
-    }
-  });
+  for (const [mode, route] of BOARD_MODES) {
+    test(`play keeps the board's tooltips whole and on the board in ${mode} mode in ${locale}`, async ({
+      page,
+    }) => {
+      for (const [width, height] of [
+        [1280, 800],
+        [1024, 700],
+        [320, 740],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(`${route}${route.includes('?') ? '&' : '?'}lng=${locale}`);
+        const board = page.locator('.Grid');
+        await board.locator('.grid-overlay-minimap').waitFor();
+        await board.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+        expect(
+          [
+            ...(await findMinimapTooltipProblems(page, board)),
+            ...(await findToolbarTooltipProblems(page, board)),
+          ],
+          `at ${width} × ${height}`,
+        ).toStrictEqual([]);
+      }
+    });
+  }
 }

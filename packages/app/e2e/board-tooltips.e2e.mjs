@@ -1,14 +1,27 @@
 // Checks the play board's tooltips. They reach 4.5:1 in light and dark, stay while the pointer moves
 // onto them, even slowly across the mini map, show on keyboard focus, and hide on Escape without
 // moving the pointer or focus. On the mini map's zoom row they stay on the board without covering
-// Pan down, at 1280 × 800 and 320 × 740 in English and Spanish, and in the about panel they stay
-// inside the panel.
+// Pan down, and on the toolbar they show whole on the board, on at most two lines, in play and edit
+// mode, at 1280 × 800 and 320 × 740 in English and Spanish. In the about panel they stay inside the
+// panel.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { THEMES } from '../../../tools/a11y/pages.mjs';
-import { ENGLISH, NARROW, PLAY, SAVED_BOARD, SPANISH, setUpBoardPages } from './board-page.mjs';
-import { findClippedTooltips, measureTooltips } from './tooltip-boxes.mjs';
+import {
+  EDIT,
+  ENGLISH,
+  NARROW,
+  PLAY,
+  SAVED_BOARD,
+  SPANISH,
+  setUpBoardPages,
+} from './board-page.mjs';
+import {
+  findClippedTooltips,
+  findToolbarTooltipProblems,
+  measureTooltips,
+} from './tooltip-boxes.mjs';
 
 const withBoard = setUpBoardPages();
 
@@ -209,6 +222,16 @@ describe('the board tooltips', () => {
             .map(({ name }) => `${name} covers Pan down`);
           assert.deepEqual([...findClippedTooltips(tooltips), ...covering], []);
         }));
+
+      for (const mode of [PLAY, EDIT]) {
+        test(`on the toolbar show whole on the board, on at most two lines, at ${screen.name} in ${mode.name} in ${language.name}`, () =>
+          withBoard(
+            { route: mode.route, options: screen.options, language },
+            async (page, board) => {
+              assert.deepEqual(await findToolbarTooltipProblems(page, board), []);
+            },
+          ));
+      }
     }
   }
 
