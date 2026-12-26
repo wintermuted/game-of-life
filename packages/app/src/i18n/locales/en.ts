@@ -192,35 +192,11 @@ export default {
     },
   },
   landing: {
-    eyebrow: 'Cellular Automata Playground',
     title: 'Welcome to Game of Life',
-    description:
-      'Explore emergent behavior from simple rules. Launch the interactive board, load starter patterns, and watch complexity unfold.',
-    enter: 'Play game',
     nextPattern: 'Show next pattern',
+    pauseAnimation: 'Pause animation',
+    playAnimation: 'Play animation',
     patternCount: '{{current}} / {{total}}',
-    about: 'Read About',
-    presetsTitle: 'Try A Preset',
-    presetsDescription: 'Jump directly into the board with a preloaded pattern.',
-    openPreset: 'Open Preset',
-    presets: {
-      default: {
-        title: 'R-Pentomino',
-        description:
-          'The classic starter used in this app: small seed, surprisingly rich evolution.',
-      },
-      gosper: {
-        title: 'Gosper Glider Gun',
-        description: 'The first famous finite pattern that emits an endless stream of gliders.',
-      },
-      simkin: {
-        title: 'Simkin Glider Gun',
-        description: 'A compact period-120 glider gun and a modern counterpart to Gosper.',
-      },
-    },
-    feature1: 'Interactive infinite grid',
-    feature2: 'Pattern presets and custom seeds',
-    feature3: 'Rule toggles, diagnostics, and shareable URLs',
     standardRulesetName: 'Conway',
   },
   ...play,
