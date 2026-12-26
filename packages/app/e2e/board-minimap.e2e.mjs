@@ -1,9 +1,9 @@
 // Checks the board's minimap against the controls around it. In play and edit mode the toolbar,
 // the coordinate readout and the minimap don't overlap, from phones to desktop windows, and from
 // 1024 to 1059 px the minimap's Center view and Maximize board stay uncovered when focused. The
-// minimap's tooltips stay on the board, clear of its other buttons, in English and Spanish, and
-// pseudo-locale.e2e.ts checks them in the pseudo-locales. A press on a tooltip reaches the button
-// the tooltip covers.
+// minimap's tooltips stay on the board, on at most two lines and clear of its other buttons, in
+// English and Spanish, and pseudo-locale.e2e.ts checks them in the pseudo-locales. A press on a
+// tooltip reaches the button the tooltip covers.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -107,7 +107,7 @@ describe("the minimap's Center view and Maximize board", () => {
 describe("the minimap's tooltips", () => {
   for (const screen of [screenOf(1280, 800), screenOf(1024, 700), NARROW]) {
     for (const language of [ENGLISH, SPANISH]) {
-      test(`stay on the board, clear of its other buttons, at ${screen.name} in ${language.name}`, () =>
+      test(`stay on the board, on at most two lines, clear of its other buttons, at ${screen.name} in ${language.name}`, () =>
         withBoard({ route: PLAY.route, options: screen.options, language }, async (page, board) => {
           assert.deepEqual(await findMinimapTooltipProblems(page, board), []);
         }));

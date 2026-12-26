@@ -223,8 +223,9 @@ Checks that run in CI:
   or date. The suite also loads Explore's cards and table 1280 and 360 px wide
   and fails when a ruleset badge's text runs past the edge of its card or column,
   which corpo's check can't see because the page doesn't scroll sideways. It also
-  loads Play at 1280 × 800, 1024 × 700 and 320 × 740 and fails when a tooltip of
-  the minimap's pan buttons leaves the board or covers another of its buttons. Run
+  loads Play at 1280 × 800, 1024 × 700 and 320 × 740 in play and edit mode and
+  fails when a tooltip of the board's toolbar or minimap leaves the board or wraps
+  to more than two lines, or a minimap tooltip covers another of its buttons. Run
   `npx playwright install chromium` once first. The CI job is
   `pseudo-locales`, which runs in the same Playwright image as the accessibility
   job.
