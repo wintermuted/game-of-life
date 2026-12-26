@@ -38,6 +38,26 @@ const SCREENS = [
     },
     languages: [ENGLISH],
   },
+  // A laptop's window at 200% zoom is 768 to 1023 px wide, where Play stacks its side panels with
+  // the board. There the board has to fill most of the window, too.
+  {
+    name: '768 × 432, a 1536 × 864 window at 200%',
+    options: { viewport: { width: 768, height: 432 } },
+    languages: [ENGLISH],
+    fillsWindow: true,
+  },
+  {
+    name: '800 × 450, a 1600 × 900 window at 200%',
+    options: { viewport: { width: 800, height: 450 } },
+    languages: [ENGLISH],
+    fillsWindow: true,
+  },
+  {
+    name: '1023 × 575, a 2046 × 1150 window at 200%',
+    options: { viewport: { width: 1023, height: 575 } },
+    languages: [ENGLISH],
+    fillsWindow: true,
+  },
 ];
 
 let server;
@@ -141,6 +161,16 @@ for (const screen of SCREENS) {
         withBoard({ route: mode.route, options: screen.options }, (page) =>
           expectNoViolations(page, { rules: ['target-size'] }),
         ));
+    }
+
+    if (screen.fillsWindow) {
+      test('gives the board at least three quarters of the window each way', () =>
+        withBoard({ route: PLAY.route, options: screen.options }, async (page, board) => {
+          const viewport = screen.options.viewport;
+          const { width, height } = await board.boundingBox();
+          assert.ok(width >= viewport.width * 0.75, `The board is only ${width} px wide`);
+          assert.ok(height >= viewport.height * 0.75, `The board is only ${height} px tall`);
+        }));
     }
 
     test('opens the draw color picker inside the board', () =>

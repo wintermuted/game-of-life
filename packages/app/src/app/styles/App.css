@@ -174,14 +174,27 @@
 /*
  * The board and the pages built on `.profile-layout` lay out their own scrolling areas. On wider
  * screens they fill the window between the header and footer, and `main` scrolls if they can't fit.
+ * The board does so from 1024 px. Below that it stacks with its side panels, and the page scrolls.
  */
 @media (min-width: 768px) {
-  .app-layout:has(> .app-main > :is(.App, .profile-layout)) {
+  .app-layout:has(> .app-main > .profile-layout) {
     height: 100dvh;
     overflow: hidden;
   }
 
-  .app-layout:has(> .app-main > :is(.App, .profile-layout)) > .app-main {
+  .app-layout:has(> .app-main > .profile-layout) > .app-main {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-layout:has(> .app-main > .App) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-layout:has(> .app-main > .App) > .app-main {
     overflow-x: hidden;
     overflow-y: auto;
   }
@@ -561,6 +574,8 @@ body.gol-board-maximized .left-column.board-maximized {
 }
 
 body.gol-board-maximized .Grid {
+  aspect-ratio: auto;
+  max-height: none;
   border-radius: 0;
   border-inline-start: none;
   border-inline-end: none;
@@ -632,7 +647,6 @@ body.gol-board-maximized .wm-toast {
   }
 
   .App {
-    overflow: visible;
     padding: 0.75rem;
   }
 
@@ -3530,9 +3544,24 @@ body.gol-board-maximized .wm-toast {
   white-space: nowrap;
 }
 
-@media (max-width: 767px) {
+/*
+ * Below 1024 px there's no room for the board between its side panels, so Play stacks them in
+ * reading order: the info panel, the board across the page's full width, then the diagnostics. The
+ * page scrolls instead of the panels.
+ */
+@media (max-width: 1023px) {
+  .App {
+    overflow: visible;
+  }
+
+  .playground-content-row {
+    flex-direction: column;
+  }
+
   .left-info-column {
+    flex: none;
     width: 100%;
+    max-width: none;
     height: auto;
     overflow: visible;
     border-bottom: none;
@@ -3548,7 +3577,9 @@ body.gol-board-maximized .wm-toast {
   }
 
   .right-column {
+    flex: none;
     width: 100%;
+    max-width: none;
     height: auto;
     overflow: visible;
     border-bottom: none;
@@ -3561,7 +3592,9 @@ body.gol-board-maximized .wm-toast {
     flex: 0 0 auto;
     min-height: 0;
   }
+}
 
+@media (max-width: 767px) {
   .diagnostics-stats-grid {
     grid-template-columns: 1fr;
   }
