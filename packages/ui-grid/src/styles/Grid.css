@@ -116,7 +116,7 @@
   border-radius: 999px;
   background: var(--grid-overlay-bg);
   color: var(--grid-overlay-button-color);
-  font-family: var(--wm-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.76rem;
   line-height: 1;
   white-space: nowrap;
@@ -135,7 +135,7 @@
   border-radius: 6px;
   background: var(--grid-overlay-bg);
   color: var(--grid-overlay-button-color);
-  font-family: var(--wm-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.76rem;
   line-height: 1;
 }
@@ -222,7 +222,7 @@
   min-width: 1.65rem;
   text-align: center;
   color: var(--grid-overlay-text);
-  font-family: var(--wm-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.68rem;
   line-height: 1;
 }

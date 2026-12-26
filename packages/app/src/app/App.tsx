@@ -11,6 +11,7 @@ import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
 import Account from './components/Account';
 import { useScrollToTopOnNavigate } from './components/useScrollToTopOnNavigate';
+import { useTooltipDismissal } from './components/useTooltipDismissal';
 import MyBoards from './components/MyBoards';
 import AccountMenu from './components/AccountMenu';
 import { ModalDialog } from './components/ModalDialog';
@@ -66,6 +67,7 @@ function App(): React.JSX.Element {
     getPlayModeFromSearch(window.location.search),
   );
   useScrollToTopOnNavigate();
+  useTooltipDismissal();
 
   useEffect(() => {
     setIsMobileNavOpen(false);

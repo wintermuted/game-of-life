@@ -92,7 +92,7 @@ function CustomPatternInput({ onLoadPattern, disabled = false }: Props) {
           style={{
             marginBottom: '0.75rem',
             padding: '0.75rem',
-            background: 'var(--wm-color-surface-raised)',
+            background: 'var(--wm-color-surface-solid)',
             borderRadius: 'var(--wm-radius-sm)',
             fontSize: '0.8rem',
           }}
