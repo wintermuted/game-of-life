@@ -13,6 +13,14 @@ import {
 } from '@game-of-life/api';
 import { Message, messageText } from '../../i18n/message';
 
+/** A storage action's result, numbered so that repeating an action announces it again. */
+interface StorageStatus {
+  /** The text that says what happened. */
+  message: Message;
+  /** The number of storage actions so far, which starts at 1. */
+  id: number;
+}
+
 /** Returns everything the app keeps in browser storage, for display. */
 function buildStorageSnapshot(mode: BrowserStorageMode) {
   return {
@@ -32,19 +40,23 @@ function buildStorageSnapshot(mode: BrowserStorageMode) {
 function Settings() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<BrowserStorageMode>(() => getBrowserStorageMode());
-  const [status, setStatus] = useState<Message | null>(null);
+  const [status, setStatus] = useState<StorageStatus | null>(null);
   const [snapshot, setSnapshot] = useState(() => buildStorageSnapshot(getBrowserStorageMode()));
+
+  function announce(message: Message): void {
+    setStatus((previous) => ({ message, id: (previous?.id ?? 0) + 1 }));
+  }
 
   function handleModeChange(nextMode: BrowserStorageMode): void {
     setBrowserStorageMode(nextMode);
     setMode(nextMode);
-    setStatus({ key: 'settings.messages.storageSaved' });
+    announce({ key: 'settings.messages.storageSaved' });
     setSnapshot(buildStorageSnapshot(nextMode));
   }
 
   function handleClearData(): void {
     clearActiveBrowserStorageData();
-    setStatus({ key: 'settings.messages.activeDataCleared' });
+    announce({ key: 'settings.messages.activeDataCleared' });
     setSnapshot(buildStorageSnapshot(mode));
   }
 
@@ -104,7 +116,11 @@ function Settings() {
           </button>
         </div>
 
-        {status ? <p className="settings-status-line">{messageText(t, status)}</p> : null}
+        {/* Always rendered, so screen readers announce its text when it changes. A new span for
+            each action announces a repeated message again. */}
+        <p className="settings-status-line" role="status">
+          {status ? <span key={status.id}>{messageText(t, status.message)}</span> : null}
+        </p>
 
         <div className="settings-storage-summary">
           <h3 className="settings-summary-title">{t('settings.storage.summaryTitle')}</h3>
