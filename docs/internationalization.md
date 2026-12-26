@@ -242,7 +242,9 @@ Checks that run in CI:
   button or a toast's close button isn't at the inline end of its row, bar or
   toast, or the Copy button's border isn't on its inline-start side.
   `packages/app/src/index.css` mirrors these until a `@wintermuted/ui-theme`
-  release includes wintermuted/wintermuted-ui#169.
+  release includes wintermuted/wintermuted-ui#169. It also fails when the Cell
+  Data JSON doesn't read left to right from the code block's left edge, or the
+  code sample around it doesn't follow the page's direction.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.

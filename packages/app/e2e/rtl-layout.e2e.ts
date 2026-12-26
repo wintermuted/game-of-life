@@ -1,7 +1,8 @@
 // Checks that Play's parts that @wintermuted/ui-theme 2.4.0 places with physical properties mirror
 // in right-to-left languages (#253): each count in the live cells leaderboard, the Cell Data
 // section's Copy button and its border, and the toast's close button sit at the inline end of
-// their boxes, on the right in English and on the left in en-Arab. Runs with
+// their boxes, on the right in English and on the left in en-Arab. It also checks that the Cell
+// Data JSON reads left to right in both, inside its mirrored code sample (#315). Runs with
 // `npx nx run @game-of-life/app:pseudo-locale`.
 import { expect, test, type Locator } from '@playwright/test';
 
@@ -70,6 +71,38 @@ for (const [lng, dir] of [
     const { gap } = await measureInlineEnd(dismiss, '.wm-toast');
     expect
       .soft(Math.abs(gap), `the close button is ${gap} px from the toast's end`)
+      .toBeLessThan(1);
+  });
+
+  test(`Play shows the Cell Data JSON left to right in ${lng}`, async ({ page }) => {
+    await page.goto(`play?lng=${lng}`);
+    await expect(page.locator('html')).toHaveAttribute('dir', dir);
+
+    const code = page.locator('.code-sample > pre');
+    await code.locator('.code-block-line').first().waitFor();
+    const layout = await code.evaluate((pre) => {
+      const style = getComputedStyle(pre);
+      const start =
+        pre.getBoundingClientRect().left +
+        Number.parseFloat(style.borderLeftWidth) +
+        Number.parseFloat(style.paddingLeft);
+      return {
+        direction: style.direction,
+        sampleDirection: getComputedStyle(pre.parentElement ?? pre).direction,
+        offsets: [...pre.querySelectorAll('.code-block-line')].map(
+          (line) =>
+            Math.min(...[...line.children].map((part) => part.getBoundingClientRect().left)) -
+            start,
+        ),
+      };
+    });
+    expect.soft(layout.direction, "the JSON's direction").toBe('ltr');
+    expect.soft(layout.sampleDirection, "the code sample's direction").toBe(dir);
+    expect
+      .soft(
+        Math.max(...layout.offsets.map(Math.abs)),
+        `the JSON lines start ${layout.offsets.join(', ')} px from the block's left edge`,
+      )
       .toBeLessThan(1);
   });
 }

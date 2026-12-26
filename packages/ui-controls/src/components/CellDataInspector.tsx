@@ -44,7 +44,7 @@ export function CellDataInspector({
       <button className="code-copy-btn" type="button" onClick={onCopy}>
         {copied ? (copiedLabel ?? t('controls.copied')) : (copyLabel ?? t('controls.copy'))}
       </button>
-      <pre className="code-block">
+      <pre className="code-block" dir="ltr">
         <code className="language-json" translate="no">
           {entries.length === 0 ? (
             EMPTY_OBJECT
