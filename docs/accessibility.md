@@ -23,6 +23,7 @@ still apply before a public release.
 | Board     | At 320 × 740 in English and Spanish and on a 412 × 915 phone, no control on the play board reaches past its edges or sits under another in play or edit mode, and the draw color picker opens inside it. axe's `target-size` rule runs there and on a saved board's editor on desktop.           | `@game-of-life/app:a11y`; the same CI job.                        |
 | Scrolling | About and the play page scroll to their last text with the mouse wheel at 320 × 256, which is a 1280 × 1024 window at 400%, and with touch swipes on a 412 × 915 phone. Home's showcase links and Next are fully in view when focused at 320 × 256.                                              | `@game-of-life/app:a11y`; the same CI job.                        |
 | Contrast  | Home's showcase name, links and pattern counter reach 4.5:1 over every color its board draws, which are empty and live cells and the axes over them, in light and dark themes. The test paints the board each color and measures the pixels behind the text.                                     | `@game-of-life/app:a11y`; the same CI job.                        |
+| Header    | On a 360 × 740 and a 320 × 640 phone, in English and Spanish, the play page's board header shows the whole board title, for a new board in edit mode and for a pattern in play mode.                                                                                                             | `@game-of-life/app:a11y`; the same CI job.                        |
 
 The page checks cover these views:
 
