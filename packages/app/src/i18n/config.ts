@@ -3,7 +3,6 @@ import {
   installPseudoFormats,
   setupI18n,
   syncDocumentLanguage,
-  syncDocumentTitle,
 } from '@game-of-life/i18n';
 import en from './locales/en';
 import es from './locales/es';
@@ -43,6 +42,5 @@ const i18n = setupI18n({
 });
 
 syncDocumentLanguage(i18n);
-syncDocumentTitle(i18n, 'app.documentTitle');
 
 export default i18n;

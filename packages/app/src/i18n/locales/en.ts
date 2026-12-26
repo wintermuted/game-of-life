@@ -1,17 +1,11 @@
 import about from './enAbout';
+import app from './enApp';
 import data from './enData';
 import play from './enPlay';
 
 /** The English translations for the app, in the default namespace. */
 export default {
-  app: {
-    title: 'Game of Life',
-    documentTitle: 'Game of Life | Draw, change the rules and share',
-    description:
-      'Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser.',
-    noscript: 'You need to enable JavaScript to run this app.',
-    alphaBadge: 'Alpha',
-  },
+  app,
   account: {
     title: 'Account',
     session: 'Browser session',

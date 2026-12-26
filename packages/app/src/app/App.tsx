@@ -13,6 +13,7 @@ import Account from './components/Account';
 import MyBoards from './components/MyBoards';
 import AccountMenu from './components/AccountMenu';
 import { ModalDialog } from './components/ModalDialog';
+import { routeTitle, usePageTitle } from './components/usePageTitle';
 import { IdentityProvider } from './identity/IdentityContext';
 import { useIdentity } from './identity/useIdentity';
 import { SessionNotice } from './identity/SessionNotice';
@@ -56,6 +57,7 @@ function App(): React.JSX.Element {
   const { mode, toggleTheme } = useThemeMode();
   const { t } = useTranslation();
   const location = useLocation();
+  usePageTitle(routeTitle(location.pathname, t));
   const identity = useIdentity();
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
