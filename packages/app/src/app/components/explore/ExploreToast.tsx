@@ -22,7 +22,7 @@ export function ExploreToast({
       open={toastOpen}
       message={toastMessage ? messageText(t, toastMessage) : ''}
       onDismiss={closeToast}
-      dismissLabel="Dismiss"
+      dismissLabel={t('dialogs.dismiss')}
       action={
         showFavoritesToastLink ? (
           <Link className="explore-toast-link" to="/profile#favorites" onClick={closeToast}>

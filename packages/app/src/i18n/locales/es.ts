@@ -459,6 +459,7 @@ const es: Translation<typeof en> = {
     resetMessage:
       '¿Estás seguro de que quieres reiniciar el juego? Esto borrará el estado actual y comenzará de nuevo.',
     close: 'Cerrar',
+    dismiss: 'Descartar',
     cancel: 'Cancelar',
     yesReset: 'Sí, Reiniciar',
   },

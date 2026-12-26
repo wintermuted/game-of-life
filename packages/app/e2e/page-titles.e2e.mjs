@@ -9,13 +9,14 @@ import { PAGES } from './routes.mjs';
 
 const configFile = path.resolve(import.meta.dirname, '../vite.config.mts');
 
-// The English title of each page in PAGES, by route. The default board is a system pattern,
-// which can't be edited, so `play?mode=edit` stays in play mode.
+// The English title of each page in PAGES, by route, or a function that reads it from the
+// page. The board editor names a new board after its creator and today's date.
 const TITLES = {
   '': 'Game of Life | Draw, change the rules and share',
   'play/select': 'Start a New Game | Game of Life',
   play: 'R-Pentomino | Play | Game of Life',
-  'play?mode=edit': 'R-Pentomino | Play | Game of Life',
+  'play?pattern=e30%3D&mode=edit': async (page) =>
+    `${await page.locator('.playground-header-title-text').textContent()} | Edit | Game of Life`,
   explore: 'Explore Patterns | Game of Life',
   about: "About Conway's Game of Life | Game of Life",
   profile: 'Profile | Game of Life',
@@ -69,8 +70,9 @@ describe('page titles', () => {
   for (const { name, route } of PAGES) {
     test(`${name} has its own title`, () =>
       withPage(route, async (page) => {
-        assert.ok(TITLES[route], `Add the ${name} page's title to TITLES`);
-        await expectTitle(page, TITLES[route]);
+        const title = TITLES[route];
+        assert.ok(title, `Add the ${name} page's title to TITLES`);
+        await expectTitle(page, typeof title === 'function' ? await title(page) : title);
       }));
   }
 

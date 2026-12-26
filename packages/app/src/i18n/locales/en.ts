@@ -444,6 +444,7 @@ export default {
     resetMessage:
       'Are you sure you want to reset the game? This will clear the current state and start over.',
     close: 'Close',
+    dismiss: 'Dismiss',
     cancel: 'Cancel',
     yesReset: 'Yes, Reset',
   },

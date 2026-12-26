@@ -1,3 +1,7 @@
+// An empty board in the editor. The default board is a system pattern, which can't be
+// edited, so `play?mode=edit` stays in play mode.
+const EDITOR = 'play?pattern=e30%3D&mode=edit';
+
 // Every page of the app that is reachable without signing in, relative to the Vite base
 // path. The static build has no sign-in, so the account routes show their signed-out state.
 // The accessibility check (a11y.e2e.mjs) and the pseudo-locale check (pseudo-locale.e2e.ts)
@@ -6,7 +10,7 @@ export const PAGES = [
   { name: 'landing', route: '' },
   { name: 'play start', route: 'play/select' },
   { name: 'play board', route: 'play' },
-  { name: 'play board in edit mode', route: 'play?mode=edit' },
+  { name: 'play board in edit mode', route: EDITOR },
   { name: 'explore', route: 'explore' },
   { name: 'about', route: 'about' },
   { name: 'profile', route: 'profile' },
@@ -14,4 +18,105 @@ export const PAGES = [
   { name: 'account', route: 'account' },
   { name: 'my boards', route: 'account/boards' },
   { name: 'sign out', route: 'sign-out' },
+];
+
+// The screens that both checks open each of STATES on: a desktop window and a phone.
+export const SCREENS = [
+  { name: 'desktop', options: { viewport: { width: 1280, height: 720 } } },
+  {
+    name: 'phone',
+    options: {
+      viewport: { width: 412, height: 915 },
+      deviceScaleFactor: 2.625,
+      isMobile: true,
+      hasTouch: true,
+    },
+  },
+];
+
+// Opens the first `<details>` menu with the class by clicking its summary.
+async function openMenu(page, className) {
+  await page.locator(`details.${className} > summary`).first().click();
+  await page.locator(`details.${className}[open]`).first().waitFor();
+}
+
+// Waits until a modal dialog shows.
+function dialogShows(page) {
+  return page.getByRole('dialog').waitFor();
+}
+
+// What people open on the pages after they load: a tab, menus, dialogs and a toast. Both
+// checks open each one on every screen in SCREENS, so add a new menu, dialog or panel here.
+// `open` finds controls by class, role and keyboard shortcut, never by their names, so it
+// works in the pseudo-locales too, and returns once the state shows.
+export const STATES = [
+  {
+    name: 'patterns tab',
+    route: 'play',
+    open: async (page) => {
+      await page.locator('.playground-tabs [role="tab"][id$="-tab-patterns"]').click();
+      await page.locator('.playground-tabs [role="tabpanel"][id$="-panel-patterns"]').waitFor();
+    },
+  },
+  {
+    name: 'stamp menu',
+    route: EDITOR,
+    open: (page) => openMenu(page, 'grid-controls-stamp-menu'),
+  },
+  {
+    name: 'stamp category filter',
+    route: EDITOR,
+    open: async (page) => {
+      await openMenu(page, 'grid-controls-stamp-menu');
+      await openMenu(page, 'grid-controls-stamp-category-filter');
+    },
+  },
+  {
+    name: 'draw color picker',
+    route: EDITOR,
+    open: (page) => openMenu(page, 'wm-color-picker'),
+  },
+  {
+    name: 'keyboard shortcuts dialog',
+    route: 'play',
+    open: async (page) => {
+      await page.locator('.site-footer-shortcuts-btn').click();
+      await dialogShows(page);
+    },
+  },
+  {
+    name: 'insert pattern dialog',
+    route: EDITOR,
+    // Shift+F10 on the board opens the dialog for the cell under its cursor.
+    open: async (page) => {
+      await page.getByRole('application').first().focus();
+      await page.keyboard.press('Shift+F10');
+      await dialogShows(page);
+    },
+  },
+  {
+    name: 'save board dialog',
+    route: EDITOR,
+    open: async (page) => {
+      await page.locator('.playground-header-actions .btn-primary').click();
+      await dialogShows(page);
+    },
+  },
+  {
+    name: 'toast',
+    route: 'play',
+    // M asks to edit the default board, which is a system pattern, so a toast says it can't
+    // be. The toast hides itself after three seconds, sooner than a check may finish, so the
+    // page first drops timers of three seconds or more. Playwright's clock can't pause instead,
+    // because axe waits for timers of its own.
+    open: async (page) => {
+      await page.evaluate(() => {
+        const setTimeout = window.setTimeout;
+        window.setTimeout = (handler, delay, ...args) =>
+          delay >= 3000 ? 0 : setTimeout(handler, delay, ...args);
+      });
+      await page.keyboard.press('m');
+      await page.locator('.wm-toast-visible').waitFor();
+    },
+  },
 ];

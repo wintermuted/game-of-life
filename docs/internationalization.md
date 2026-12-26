@@ -217,6 +217,9 @@ Checks that run in CI:
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.
+Its `STATES` list holds what people open on those pages after they load, such as
+the Patterns tab, menus, dialogs and a toast. Both checks open each one on a
+desktop and on a phone, so add a new menu, dialog or panel there too.
 
 When the pass reports text, fix it in this order:
 
@@ -234,8 +237,9 @@ If the pass reports a number or date formatted for `en-US`, format it with
 
 The pass allows these on purpose: pattern names, categories and tags (catalog
 content, see above), the demo patterns and their demo authors, rule notation
-such as `B3/S23`, hex color codes, and keyboard key names. Seeded profile fields
-are marked `translate="no"` because they are stored sample data.
+such as `B3/S23` or the rules panel's `S0-1`, hex color codes, and keyboard key
+names such as `Space` or `Shift+F10` in text that holds nothing else. Seeded
+profile fields are marked `translate="no"` because they are stored sample data.
 
 ## Not covered yet
 

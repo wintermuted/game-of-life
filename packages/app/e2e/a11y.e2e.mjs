@@ -1,7 +1,8 @@
 // Checks every page reachable without signing in against WCAG 2.2 AA with axe, in
-// light and dark themes, checks that the play page's board and the keyboard
-// shortcuts dialog work from the keyboard, and checks that About and the play page
-// scroll to their end in a small window and on a phone.
+// light and dark themes, with the menus, dialogs and other states people open on them
+// on a desktop and a phone. Also checks that the play page's board and the keyboard
+// shortcuts dialog work from the keyboard, and that About and the play page scroll to
+// their end in a small window and on a phone.
 // Runs against the production build: `npx nx run @game-of-life/app:a11y`.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -12,7 +13,7 @@ import {
   launchBrowser,
   startPreview,
 } from '../../../tools/a11y/pages.mjs';
-import { PAGES } from './routes.mjs';
+import { PAGES, SCREENS, STATES } from './routes.mjs';
 
 const configFile = path.resolve(import.meta.dirname, '../vite.config.mts');
 
@@ -29,8 +30,14 @@ after(async () => {
   await server?.close();
 });
 
-async function openPage(route, theme = 'light') {
-  const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
+// Opens a route in a new browser context. `options` adds context options, such as a phone's
+// viewport.
+async function openPage(route, theme = 'light', options = {}) {
+  const context = await browser.newContext({
+    ...options,
+    colorScheme: theme,
+    reducedMotion: 'reduce',
+  });
   await context.addInitScript((mode) => localStorage.setItem('themeMode', mode), theme);
   const page = await context.newPage();
   await page.goto(new URL(route, server.url).href, { waitUntil: 'networkidle' });
@@ -38,8 +45,8 @@ async function openPage(route, theme = 'light') {
   return page;
 }
 
-async function withPage(route, theme, check) {
-  const page = await openPage(route, theme);
+async function withPage(route, theme, check, options) {
+  const page = await openPage(route, theme, options);
   try {
     await check(page);
   } finally {
@@ -67,6 +74,21 @@ for (const theme of THEMES) {
         await page.getByRole('table').waitFor();
         await expectNoViolations(page);
       }));
+
+    for (const screen of SCREENS) {
+      for (const { name, route, open } of STATES) {
+        test(`${name} on a ${screen.name} has no WCAG 2.2 AA violations`, () =>
+          withPage(
+            route,
+            theme,
+            async (page) => {
+              await open(page);
+              await expectNoViolations(page);
+            },
+            screen.options,
+          ));
+      }
+    }
   });
 }
 

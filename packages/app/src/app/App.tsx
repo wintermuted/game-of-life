@@ -242,7 +242,7 @@ function App(): React.JSX.Element {
           </nav>
           <div className="docs-topbar-actions">
             <button
-              className="docs-topbar-mobile-nav-toggle"
+              className="wm-docs-topbar-toggle docs-topbar-mobile-nav-toggle"
               type="button"
               aria-controls="primary-navigation"
               aria-expanded={isMobileNavOpen}
