@@ -65,6 +65,21 @@ describe('About', () => {
     );
   });
 
+  test('links the English accessibility statement', () => {
+    render(
+      <MemoryRouter>
+        <About />
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Accessibility' });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://github.com/wintermuted/game-of-life/blob/master/docs/accessibility.md',
+    );
+    expect(link).toHaveAttribute('hreflang', 'en');
+  });
+
   test('renders game rules', () => {
     render(
       <MemoryRouter>

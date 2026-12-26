@@ -19,6 +19,7 @@ import { routeTitle, usePageTitle } from './components/usePageTitle';
 import { IdentityProvider } from './identity/IdentityContext';
 import { useIdentity } from './identity/useIdentity';
 import { SessionNotice } from './identity/SessionNotice';
+import { ACCESSIBILITY_STATEMENT_URL } from './accessibilityStatement';
 import { LanguageSwitcher, useThemeMode } from '@game-of-life/ui';
 import { useTranslation } from 'react-i18next';
 import './styles/App.css';
@@ -314,6 +315,14 @@ function App(): React.JSX.Element {
                   rel="noopener noreferrer"
                 >
                   {t('footer.releaseLink')}
+                </a>
+                <a
+                  href={ACCESSIBILITY_STATEMENT_URL}
+                  hrefLang="en"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('footer.accessibilityLink')}
                 </a>
               </span>
               <button

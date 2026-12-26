@@ -32,7 +32,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "a11y": "node --test e2e/a11y.e2e.mjs e2e/page-titles.e2e.mjs e2e/board-overlays.e2e.mjs e2e/board-tooltips.e2e.mjs e2e/board-minimap.e2e.mjs e2e/landing-contrast.e2e.mjs e2e/board-header.e2e.mjs",
+    "a11y": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../.github/scripts/a11y-report.cjs --test-reporter-destination=a11y-report.json e2e/a11y.e2e.mjs e2e/page-titles.e2e.mjs e2e/board-overlays.e2e.mjs e2e/board-tooltips.e2e.mjs e2e/board-minimap.e2e.mjs e2e/landing-contrast.e2e.mjs e2e/board-header.e2e.mjs",
     "pseudo-locale": "playwright test"
   },
   "devDependencies": {

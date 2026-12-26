@@ -145,7 +145,8 @@ without any error.
 The apps and component library target WCAG 2.2 Level AA. Oxlint's `jsx-a11y`
 rules come from the shared `.oxlintrc.a11y.json`, and browser checks run with
 `npm run test:a11y` after `npx playwright install chromium`. See
-[Accessibility](accessibility.md) for what's checked, CI, and known gaps.
+[Accessibility](accessibility.md) for what's checked, CI, the checks badge and
+known limitations.
 
 ## Internationalization
 

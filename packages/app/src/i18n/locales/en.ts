@@ -151,6 +151,7 @@ export default {
     blurb: "Conway's Game of Life playground",
     sourceLink: 'Open source on GitHub',
     releaseLink: 'Current release',
+    accessibilityLink: 'Accessibility',
     shortcuts: {
       menuLabel: 'Keyboard shortcuts',
       title: 'Keyboard shortcuts',

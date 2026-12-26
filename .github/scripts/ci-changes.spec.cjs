@@ -238,8 +238,19 @@ describe('CI job selection', () => {
   });
 
   test('runs Pages for badge and staging scripts but not unrelated CI scripts', () => {
-    assert.equal(selectJobs(['.github/scripts/stage-pages.cjs'], []).pages, true);
+    for (const file of ['stage-pages.cjs', 'a11y-badge.cjs', 'a11y-report.cjs']) {
+      assert.equal(selectJobs([`.github/scripts/${file}`], []).pages, true, file);
+    }
     assert.equal(selectJobs(['.github/scripts/setup.cjs'], []).pages, false);
+  });
+
+  test('deploys Pages on every push to master, even for documentation alone', () => {
+    const result = selectJobs(['README.md'], [], false, true);
+    assert.equal(result.pages, true);
+    assert.equal(result.projects, '');
+    for (const [job, enabled] of Object.entries(result)) {
+      if (job !== 'projects' && job !== 'pages') assert.equal(enabled, false, job);
+    }
   });
 });
 
@@ -323,7 +334,10 @@ describe('CI detector command', () => {
       assert.deepEqual(
         readOutputs(),
         Object.fromEntries(
-          Object.entries(selectJobs(['README.md'], [])).map(([key, value]) => [key, String(value)]),
+          Object.entries(selectJobs(['README.md'], [], false, true)).map(([key, value]) => [
+            key,
+            String(value),
+          ]),
         ),
       );
 

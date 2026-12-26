@@ -22,4 +22,5 @@ export default {
   linksTitle: 'Links',
   viewSource: 'View Source Code on GitHub',
   wikiLink: "Conway's Game of Life on Wikipedia",
+  accessibilityLink: 'Accessibility',
 };

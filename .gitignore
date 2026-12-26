@@ -8,6 +8,7 @@
 # testing
 /coverage
 packages/*/test-results
+packages/app/a11y-report.json
 
 # production
 /build
