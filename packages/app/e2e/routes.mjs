@@ -45,7 +45,18 @@ function dialogShows(page) {
   return page.getByRole('dialog').waitFor();
 }
 
-// What people open on the pages after they load: a tab, menus, dialogs and a toast. Both
+// A toast hides itself after about three seconds, sooner than a check may finish, so the page
+// drops timers of three seconds or more. Playwright's clock can't pause instead, because axe
+// waits for timers of its own.
+function keepToastsOpen(page) {
+  return page.evaluate(() => {
+    const setTimeout = window.setTimeout;
+    window.setTimeout = (handler, delay, ...args) =>
+      delay >= 3000 ? 0 : setTimeout(handler, delay, ...args);
+  });
+}
+
+// What people open on the pages after they load: a tab, menus, dialogs and toasts. Both
 // checks open each one on every screen in SCREENS, so add a new menu, dialog or panel here.
 // `open` finds controls by class, role and keyboard shortcut, never by their names, so it
 // works in the pseudo-locales too, and returns once the state shows.
@@ -103,19 +114,22 @@ export const STATES = [
     },
   },
   {
-    name: 'toast',
+    name: 'play toast',
     route: 'play',
-    // M asks to edit the default board, which is a system pattern, so a toast says it can't
-    // be. The toast hides itself after three seconds, sooner than a check may finish, so the
-    // page first drops timers of three seconds or more. Playwright's clock can't pause instead,
-    // because axe waits for timers of its own.
+    // M asks to edit the default board, which is a system pattern, so a toast says it can't be.
     open: async (page) => {
-      await page.evaluate(() => {
-        const setTimeout = window.setTimeout;
-        window.setTimeout = (handler, delay, ...args) =>
-          delay >= 3000 ? 0 : setTimeout(handler, delay, ...args);
-      });
+      await keepToastsOpen(page);
       await page.keyboard.press('m');
+      await page.locator('.wm-toast-visible').waitFor();
+    },
+  },
+  {
+    name: 'explore toast',
+    route: 'explore',
+    // Favoriting a pattern shows Explore's own toast, with a link to the profile's favorites.
+    open: async (page) => {
+      await keepToastsOpen(page);
+      await page.locator('.explore-favorite-btn').first().click();
       await page.locator('.wm-toast-visible').waitFor();
     },
   },
