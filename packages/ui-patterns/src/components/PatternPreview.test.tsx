@@ -63,4 +63,40 @@ describe('PatternPreview', () => {
     );
     expect(container.querySelector('canvas')).toHaveStyle({ backgroundColor: '#161b22' });
   });
+
+  test("draws on the palette's dead cell color for the theme", () => {
+    const ocean = getPaletteById('ocean');
+    const fills: string[] = [];
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      fillStyle: '',
+      clearRect: vi.fn(),
+      fillRect(this: { fillStyle: string }) {
+        fills.push(this.fillStyle);
+      },
+    })) as unknown as typeof getContext;
+    // A cell whose value isn't a color is drawn in the palette's live cell color.
+    const grid = { '0,0': 'not-a-color', '1,0': '#ef4444' };
+
+    try {
+      const { container, rerender } = render(
+        <ThemeModeProvider mode="light" toggleTheme={vi.fn()}>
+          <PatternPreview grid={grid} palette={ocean} />
+        </ThemeModeProvider>,
+      );
+      expect(fills).toStrictEqual(['#dbeafe', '#3b82f6', '#ef4444']);
+      expect(container.querySelector('canvas')).toHaveStyle({ backgroundColor: '#dbeafe' });
+
+      fills.length = 0;
+      rerender(
+        <ThemeModeProvider mode="dark" toggleTheme={vi.fn()}>
+          <PatternPreview grid={grid} palette={ocean} />
+        </ThemeModeProvider>,
+      );
+      expect(fills).toStrictEqual(['#0a1628', '#3b82f6', '#ef4444']);
+      expect(container.querySelector('canvas')).toHaveStyle({ backgroundColor: '#0a1628' });
+    } finally {
+      HTMLCanvasElement.prototype.getContext = getContext;
+    }
+  });
 });

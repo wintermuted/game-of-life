@@ -46,7 +46,10 @@ interface Props {
   offsetX?: number;
   /** The vertical pan, in cells; positive moves down. Defaults to `0`. */
   offsetY?: number;
-  /** The cell palette. Currently ignored; built-in colors are always used. */
+  /**
+   * The palette that colors dead cells and the four center cells. When omitted, dead cells get
+   * the built-in colors.
+   */
   palette?: ColorPalette;
   /** Whether the user can paint, select and stamp. Defaults to `false`. */
   isEditMode?: boolean;

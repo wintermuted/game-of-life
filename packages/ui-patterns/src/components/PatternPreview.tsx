@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { getCellColor, isLiveCell, LifeGrid } from '@game-of-life/core';
+import { getCellColor, LifeGrid } from '@game-of-life/core';
 import { useThemeMode, ColorPalette } from '@game-of-life/ui';
 
 /** Props for {@link PatternPreview}. */
@@ -9,15 +9,15 @@ interface Props {
   /** The width and height of the preview, in pixels. Defaults to `60`. */
   size?: number;
   /**
-   * The color palette. Changing it redraws the preview, but cell colors come
-   * from `grid`.
+   * The color palette. Its dead cell color, for the theme, fills the background, and its live
+   * cell color draws a cell whose value isn't a color. Other cells keep their own colors.
    */
   palette: ColorPalette;
 }
 
 /**
- * Shows a pattern as a small square canvas, scaled and centered to fit, with
- * a light or dark background that follows the theme.
+ * Shows a pattern as a small square canvas, scaled and centered to fit, on the
+ * palette's dead cell color for the light or dark theme.
  *
  * Cells are drawn at least 2 pixels wide, so large patterns may overflow.
  */
@@ -25,6 +25,7 @@ function PatternPreview({ grid, size = 60, palette }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { mode } = useThemeMode();
   const isDark = mode === 'dark';
+  const backgroundColor = isDark ? palette.deadCellDark : palette.deadCell;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -36,7 +37,7 @@ function PatternPreview({ grid, size = 60, palette }: Props) {
     // Clear canvas
     ctx.clearRect(0, 0, size, size);
 
-    ctx.fillStyle = isDark ? '#161b22' : '#ebedf0';
+    ctx.fillStyle = backgroundColor;
     ctx.fillRect(0, 0, size, size);
 
     // Find the bounds of the pattern
@@ -74,12 +75,12 @@ function PatternPreview({ grid, size = 60, palette }: Props) {
       const drawY = offsetY + (y - minY) * cellSize;
 
       const cellColor = grid[`${x},${y}`];
-      ctx.fillStyle = isLiveCell(cellColor) ? getCellColor(cellColor) : '#22c55e';
+      ctx.fillStyle = getCellColor(cellColor, palette.liveCell);
       // Ensure at least 1px cell size is drawn
       const renderSize = Math.max(1, cellSize - 1);
       ctx.fillRect(drawX, drawY, renderSize, renderSize);
     });
-  }, [grid, size, isDark, palette]);
+  }, [grid, size, backgroundColor, palette.liveCell]);
 
   return (
     <canvas
@@ -89,7 +90,7 @@ function PatternPreview({ grid, size = 60, palette }: Props) {
       style={{
         border: `1px solid ${isDark ? '#30363d' : '#d0d7de'}`,
         borderRadius: '4px',
-        backgroundColor: isDark ? '#161b22' : '#ebedf0',
+        backgroundColor,
       }}
     />
   );
