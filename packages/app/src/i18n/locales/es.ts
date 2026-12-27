@@ -75,7 +75,7 @@ const es: Translation<typeof en> = {
     list: 'Listar tableros de cuenta',
     empty: 'No hay tableros guardados en esta cuenta.',
     revision: 'Revisión {{revision}}',
-    recordSummary: '{{title}} — Revisión {{revision}}',
+    recordSummary: '<value>{{title}}</value> — Revisión {{revision}}',
     load: 'Cargar',
     loadNamed: 'Cargar {{title}}',
     confirmLoad: 'Reemplazar el editor con el tablero de cuenta',
@@ -92,7 +92,7 @@ const es: Translation<typeof en> = {
     deleteNamed: 'Eliminar {{title}}',
     confirmDelete: 'Confirmar eliminación del tablero de cuenta',
     deleteWarning:
-      '¿Eliminar "{{title}}" (revisión {{revision}}) de la cuenta {{destination}}? No se puede deshacer. Se conservarán el editor y los originales del navegador. No se eliminará una revisión más reciente.',
+      '¿Eliminar "<value>{{title}}</value>" (revisión {{revision}}) de la cuenta <value>{{destination}}</value>? No se puede deshacer. Se conservarán el editor y los originales del navegador. No se eliminará una revisión más reciente.',
     deleted:
       'Tablero de cuenta eliminado. Se conservaron el editor y los originales del navegador.',
     delete_unconfirmed:
@@ -106,11 +106,11 @@ const es: Translation<typeof en> = {
     reviewImport: 'Revisar copias seleccionadas / reintentar',
     confirmImport: 'Confirmar copia a esta cuenta',
     importDestination_one:
-      '¿Copiar {{count, number}} tablero seleccionado a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+      '¿Copiar {{count, number}} tablero seleccionado a la cuenta <value>{{destination}}</value>? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
     importDestination_other:
-      '¿Copiar {{count, number}} tableros seleccionados a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+      '¿Copiar {{count, number}} tableros seleccionados a la cuenta <value>{{destination}}</value>? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
     importDestination_many:
-      '¿Copiar {{count, number}} de tableros seleccionados a la cuenta {{destination}}? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
+      '¿Copiar {{count, number}} de tableros seleccionados a la cuenta <value>{{destination}}</value>? Los originales quedan intactos. Reintentar la misma instantánea no crea duplicados ni sobrescribe cambios más recientes de la cuenta.',
     notImported: 'Sin copiar.',
     imported:
       'Copia confirmada (o ya copiada). Se conservaron los cambios más recientes de la cuenta.',
@@ -436,9 +436,9 @@ const es: Translation<typeof en> = {
     templateSaved: 'Plantilla guardada',
     rulesetApplied: 'Se aplicó {{name}} ({{classification}})',
     customColorUpdated: 'Color personalizado actualizado: {{color}}',
-    patternForked: 'Se clonó {{name}} a tus patrones guardados',
-    patternFavorited: 'Se agregó {{name}} a favoritos',
-    patternUnfavorited: 'Se quitó {{name}} de favoritos',
+    patternForked: 'Se clonó <value>{{name}}</value> a tus patrones guardados',
+    patternFavorited: 'Se agregó <value>{{name}}</value> a favoritos',
+    patternUnfavorited: 'Se quitó <value>{{name}}</value> de favoritos',
     stabilityDetectedTitle: 'Población estable detectada',
     stabilityDetectedDescription:
       'El conteo de células vivas no cambió durante 20 generaciones. Simulación en pausa.',

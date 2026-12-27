@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isolate } from '@game-of-life/i18n';
 import { ExploreFacetFilter } from './ExploreFacetFilter';
+import { isAuthorKeyName } from './exploreCatalog';
 import type { ExploreFacets } from './exploreFacets';
 import type { ExploreLabels } from './useExploreLabels';
 import type { ExploreQueryState } from './useExploreQueryState';
@@ -100,7 +102,11 @@ export function ExploreFilters({
             facet={facets.author}
             selected={query.selectedAuthors}
             setSelected={query.setSelectedAuthors}
-            getLabel={labels.getAuthorLabel}
+            getLabel={(key) =>
+              isAuthorKeyName(key)
+                ? isolate(labels.getAuthorLabel(key))
+                : labels.getAuthorLabel(key)
+            }
           />
         </div>
       </section>

@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Toast } from '@wintermuted/ui-react';
 import type * as React from 'react';
-import { messageText } from '../../../i18n/message';
+import { MessageText } from '../../../i18n/MessageText';
 import type { BoardNotifications } from './useBoardNotifications';
 import type { BoardPresentation } from './useBoardPresentation';
 
@@ -24,7 +24,7 @@ export function PlaygroundToast(props: {
     <>
       <Toast
         open={snackbarOpen}
-        message={snackbarMessage ? messageText(t, snackbarMessage) : ''}
+        message={snackbarMessage ? <MessageText message={snackbarMessage} /> : ''}
         onDismiss={handleSnackbarClose}
         dismissLabel={t('dialogs.dismiss')}
       />

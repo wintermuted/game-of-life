@@ -1,7 +1,8 @@
 // Checks that the names people give themselves and their boards keep their own order in
-// right-to-left text (#327). In en-Arab, a name or title that starts or ends with a symbol, such as
-// `#1 fan` or `5 MB!`, reads as typed in Play's header and about panel, in Profile's cards and
-// table and in the Settings storage preview, and the document title isolates the board's name.
+// right-to-left text (#327, #329). In en-Arab, a name or title that starts or ends with a symbol,
+// such as `#1 fan` or `5 MB!`, reads as typed in Play's header, about panel, dialogs and toasts, in
+// Profile's cards and table, in Explore's cards, table, author filter and toasts, in the stamp menu
+// and in the Settings storage preview, and the document title isolates the board's name.
 // Runs with `npx nx run @game-of-life/app:pseudo-locale`.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
@@ -9,6 +10,9 @@ const USER = '#1 fan';
 const FORK = '5 MB!';
 const PARENT = '#C084FC';
 const MINE = '#2 glider!';
+const PAL = '#3 pal';
+const COPY = '#4 copy!';
+const CREATED = 1_798_000_000_000;
 
 /** Returns the Base64 hash of a board with live cells at `cells`, as the app encodes grids. */
 function boardHash(cells: string[]): string {
@@ -98,6 +102,59 @@ async function open(page: Page, route: string, ready: string): Promise<void> {
   await page.locator(ready).first().waitFor();
 }
 
+/** Sets more keys in the browser storage pages start from, replacing those in STORAGE. */
+async function seed(page: Page, entries: Record<string, unknown>): Promise<void> {
+  await page.addInitScript((added) => {
+    for (const [key, value] of Object.entries(added)) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  }, entries);
+}
+
+/**
+ * Keeps toasts open. A toast hides itself after three seconds, sooner than a check may finish, so
+ * the page drops timers of three seconds or more, as the toast state in routes.mjs does.
+ */
+async function keepToasts(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const setTimeout = window.setTimeout;
+    window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+      (delay ?? 0) >= 3000 ? 0 : setTimeout(handler, delay, ...args)) as typeof window.setTimeout;
+  });
+}
+
+/**
+ * Replaces `from` with `to` in the text of `element`, keeping any marks the app put around it. The
+ * stamp menu and the author filter list only the library's names, none of which start or end with
+ * a symbol, so their checks give one of those names such a name.
+ */
+async function rename(element: Locator, from: string, to: string): Promise<void> {
+  await expect(element).toBeVisible();
+  await element.evaluate(
+    (node, [name, user]) => {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (
+        let text = walker.nextNode() as Text | null;
+        text;
+        text = walker.nextNode() as Text | null
+      ) {
+        text.data = text.data.replace(name, user);
+      }
+    },
+    [from, to],
+  );
+}
+
+/** Clicks `button` and returns the toast once it shows a message other than the one before. */
+async function toastAfter(page: Page, button: Locator): Promise<Locator> {
+  const toast = page.locator('.wm-toast-visible');
+  const before = (await toast.count()) > 0 ? await toast.textContent() : null;
+  await button.click();
+  await expect(toast).toBeVisible();
+  if (before !== null) await expect(toast).not.toHaveText(before);
+  return toast;
+}
+
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test.beforeEach(async ({ page }) => {
@@ -158,4 +215,99 @@ test('Settings shows the stored names in order in en-Arab', async ({ page }) => 
   await expect.soft(json).toHaveCSS('direction', 'ltr');
   await expectInOrder(json, FORK, 'the storage preview');
   await expectInOrder(json, USER, 'the storage preview');
+});
+
+test('Play keeps names in order in its fork list, dialogs and toasts in en-Arab', async ({
+  page,
+}) => {
+  await seed(page, {
+    'gol.storage.favoriteBoards': [
+      { hash: 'fork-1', title: FORK, favoritedAt: CREATED, actorName: USER },
+    ],
+    'gol.storage.forkOrigins': [
+      ...(STORAGE['gol.storage.forkOrigins'] as object[]),
+      {
+        hash: 'fork-2',
+        parentHash: 'fork-1',
+        parentTitle: FORK,
+        parentSource: 'user',
+        forkerName: PAL,
+        forkedPatternTitle: COPY,
+        createdAt: CREATED,
+      },
+    ],
+  });
+  await open(
+    page,
+    `play?pattern=${encodeURIComponent(FORK_HASH)}&board=fork-1`,
+    '.play-about-fork-link',
+  );
+
+  const forkLink = page.locator('.play-about-fork-link');
+  await expectInOrder(forkLink, COPY, "the about panel's forks");
+  await expectInOrder(forkLink, PAL, "the about panel's forks");
+
+  await page.locator('.play-about-forks-count').click();
+  const dialog = page.getByRole('dialog');
+  await expectInOrder(dialog.locator('.wm-modal-title'), FORK, 'the forks dialog title');
+  await expectInOrder(dialog.locator('.play-forks-list-pattern-name'), COPY, 'the forks dialog');
+  await expectInOrder(dialog.locator('.play-forks-list-pattern-meta'), PAL, 'the forks dialog');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await keepToasts(page);
+  const star = page.locator('.playground-header-actions button[aria-pressed]');
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await star.click();
+  await expectInOrder(dialog.locator('.wm-modal-body'), FORK, 'the remove-star dialog');
+  const unfavorited = await toastAfter(page, dialog.locator('.btn-danger'));
+  await expectInOrder(unfavorited, FORK, 'the unfavorited toast');
+  await expectInOrder(await toastAfter(page, star), FORK, 'the favorited toast');
+});
+
+test('Explore keeps board and user names in order in en-Arab', async ({ page }) => {
+  const system = '.explore-card-title-link[href*="catalog="]';
+  await open(page, 'explore', system);
+  const authors = page.locator('.wm-checkbox-filter-name');
+  await rename(authors.filter({ hasText: 'Anika Shah' }), 'Anika Shah', USER);
+  await expectInOrder(authors.filter({ hasText: USER }), USER, 'the author filter');
+  const href = await page.locator(system).first().getAttribute('href');
+  await seed(page, {
+    'gol.storage.forkOrigins': [
+      {
+        hash: 'fork-3',
+        parentHash: new URL(href ?? '', page.url()).searchParams.get('pattern'),
+        parentTitle: PARENT,
+        parentSource: 'system',
+        forkerName: USER,
+        forkedPatternTitle: FORK,
+        createdAt: CREATED,
+      },
+    ],
+  });
+
+  await open(page, 'explore?forked=1', '.explore-pattern-card');
+  const card = page.locator('.explore-pattern-card').filter({ hasText: FORK });
+  await expectInOrder(card.locator('h3'), FORK, "a card's title");
+  await expectInOrder(card.locator('.pattern-source-badge-content'), USER, "a card's author");
+
+  await keepToasts(page);
+  const favorited = await toastAfter(page, card.locator('.explore-favorite-btn'));
+  await expectInOrder(favorited, FORK, 'the favorited toast');
+  const fork = card.locator('.explore-action-btn').first();
+  await expectInOrder(await toastAfter(page, fork), FORK, 'the forked toast');
+
+  await open(page, 'explore?forked=1&groupBy=author&view=table', '.explore-patterns-table');
+  const heading = page.locator('.profile-section-heading-row h2').filter({ hasText: USER });
+  await expectInOrder(heading, USER, "an author's group heading");
+  const cell = page.locator('.explore-table-pattern-cell').filter({ hasText: FORK });
+  await expectInOrder(cell, FORK, 'a table row');
+});
+
+test('the stamp menu keeps pattern names in order in en-Arab', async ({ page }) => {
+  await open(page, 'play?pattern=e30%3D&mode=edit', '.grid-controls-stamp-menu-trigger');
+  await page.locator('.grid-controls-stamp-menu-trigger').click();
+  const name = page.locator('.grid-controls-stamp-menu-item-meta > span:first-child').first();
+  await rename(name, (await name.textContent()) ?? '', USER);
+  await expectInOrder(name, USER, 'a stamp menu item');
 });

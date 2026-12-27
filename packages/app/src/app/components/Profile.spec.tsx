@@ -67,10 +67,12 @@ describe('Profile gallery integration', () => {
     expect(
       within(favorites).getByText('No stars yet. Star boards in Explore to see them here.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Removed Starred seed from favorites')).toBeInTheDocument();
+    const notice = (): HTMLElement | null =>
+      screen.getByText('Starred seed', { selector: 'bdi[translate="no"]' }).parentElement;
+    expect(notice()).toHaveTextContent('Removed Starred seed from favorites');
 
     await act(() => i18n.changeLanguage('es'));
-    expect(screen.getByText('Se quitó Starred seed de favoritos')).toBeInTheDocument();
+    expect(notice()).toHaveTextContent('Se quitó Starred seed de favoritos');
   });
 
   test('keeps empty-board creation and favorite removal exclusive to the profile owner', () => {

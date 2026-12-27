@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import type * as React from 'react';
 import { ModalDialog } from '../ModalDialog';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
@@ -70,7 +70,13 @@ export function PlaygroundConfirmDialogs(props: {
             </h3>
           </div>
           <div className="wm-modal-body">
-            <p>{t('playground.removeStarConfirmMessage', { name: headerTitle })}</p>
+            <p>
+              <Trans
+                i18nKey="playground.removeStarConfirmMessage"
+                values={{ name: headerTitle }}
+                components={{ value: <bdi translate="no" /> }}
+              />
+            </p>
           </div>
           <div className="wm-modal-footer">
             <button

@@ -70,7 +70,10 @@ export function StampPickerView({
   const rotateStampLabel = t('controls.rotateStamp');
   const stampRotationLabel = t('controls.stampRotation', { degrees: stampRotation });
   const rotateStampHotkeyLabel = t('controls.rotateStampHotkey');
-  const stampTooltipName = stampPatternName || t('patterns.custom');
+  const customStampLabel = t('patterns.custom');
+  const stampTooltipName = stampPatternName || customStampLabel;
+  // A built-in pattern's name isn't translated, but the label for a custom stamp is.
+  const stampNameTranslate = stampTooltipName === customStampLabel ? undefined : 'no';
   const selectedPalette = getPaletteById(selectedPaletteId);
   const {
     stampSearchQuery,
@@ -126,7 +129,7 @@ export function StampPickerView({
               <PatternPreview grid={stampPreviewPattern} size={72} palette={selectedPalette} />
               <span className="grid-controls-stamp-preview-popover-meta">
                 <span className="grid-controls-stamp-preview-popover-title">
-                  {stampTooltipName}
+                  <bdi translate={stampNameTranslate}>{stampTooltipName}</bdi>
                 </span>
                 <span className="grid-controls-stamp-preview-popover-rotation">
                   {stampRotationLabel}
@@ -203,7 +206,11 @@ export function StampPickerView({
                     >
                       <PatternPreview grid={pattern.grid} size={34} palette={selectedPalette} />
                       <span className="grid-controls-stamp-menu-item-meta">
-                        <span>{highlightSearchMatch(pattern.name, stampSearchQuery)}</span>
+                        <span>
+                          <bdi translate="no">
+                            {highlightSearchMatch(pattern.name, stampSearchQuery)}
+                          </bdi>
+                        </span>
                         <span className="grid-controls-stamp-menu-category">
                           {highlightSearchMatch(pattern.category, stampSearchQuery)}
                         </span>
@@ -229,7 +236,9 @@ export function StampPickerView({
                       palette={selectedPalette}
                     />
                     <span className="grid-controls-stamp-menu-item-meta">
-                      <span>{stampTooltipName}</span>
+                      <span>
+                        <bdi translate={stampNameTranslate}>{stampTooltipName}</bdi>
+                      </span>
                       <span className="grid-controls-stamp-menu-category">
                         {selectedPattern.category}
                       </span>

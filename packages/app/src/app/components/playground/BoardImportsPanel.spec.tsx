@@ -1,4 +1,12 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { AccountBoardError, getSavedBoards, setSavedBoards } from '@game-of-life/api';
 import { DEFAULT_RULES, DEFAULT_LIVE_CELL_COLOR } from '@game-of-life/core';
@@ -83,7 +91,12 @@ describe('Selected browser-board copies', () => {
     expect(screen.getByRole('button', { name: 'Review selected copies / retry' })).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Local one' }));
     fireEvent.click(screen.getByRole('button', { name: 'Review selected copies / retry' }));
-    expect(screen.getByText(/Copy 1 selected board.*destination-one/)).toBeVisible();
+    const confirm = screen.getByRole('group', { name: 'Confirm copy to this account' });
+    expect(confirm).toHaveTextContent(/Copy 1 selected board to account destination-one\?/);
+    expect(
+      within(confirm).getByText('destination-one', { selector: 'bdi[translate="no"]' }),
+    ).toBeVisible();
+    expect(screen.getByText('Local one', { selector: 'bdi[translate="no"]' })).toBeVisible();
     expect(importer).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm copy to this account' }));
     await screen.findByText(/Copy confirmed/);

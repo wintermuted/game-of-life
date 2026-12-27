@@ -4,7 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ParseKeys } from 'i18next';
 import { identityEnabled } from '../identity/session';
-import { Message, messageText } from '../../i18n/message';
+import { Message } from '../../i18n/message';
+import { MessageText } from '../../i18n/MessageText';
 import { Clock3, GitFork, LayoutGrid, Rows3, Star } from 'lucide-react';
 import { LifeGrid, glider, blinker, pulsar, patterns } from '@game-of-life/core';
 import ProfileBoardSection, { BoardGalleryItem } from './ProfileBoardSection';
@@ -313,7 +314,9 @@ function Profile(): React.JSX.Element {
 
         <div className="profile-main-column">
           {profileFeedbackMessage ? (
-            <p className="profile-status-message">{messageText(t, profileFeedbackMessage)}</p>
+            <p className="profile-status-message">
+              <MessageText message={profileFeedbackMessage} />
+            </p>
           ) : null}
           <div className="profile-view-toggle-row">
             <span className="profile-view-toggle-label">{t('explore.viewModeLabel')}</span>

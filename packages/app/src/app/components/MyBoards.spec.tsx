@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import type { AccountBoardSummary } from '@game-of-life/api';
@@ -55,7 +55,9 @@ describe('My boards', () => {
   test('lists account boards automatically and opens one in Play without putting its ID in the URL', async () => {
     const list = vi.spyOn(api, 'listAccountBoards').mockResolvedValue([board]);
     renderPage('authenticated');
-    expect(await screen.findByText('Private colors')).toBeVisible();
+    expect(
+      await screen.findByText('Private colors', { selector: 'td bdi[translate="no"]' }),
+    ).toBeVisible();
     expect(list).toHaveBeenCalledTimes(1);
     expect(list.mock.calls[0][0]).toBe('one');
     expect(screen.getByText('Revision 2')).toBeVisible();
@@ -72,6 +74,12 @@ describe('My boards', () => {
     const remove = vi.spyOn(api, 'deleteAccountBoard').mockResolvedValue(undefined);
     renderPage('authenticated');
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Private colors' }));
+    const warning = screen.getByRole('group', { name: 'Confirm account board deletion' });
+    expect(warning).toHaveTextContent(/Delete "Private colors" \(revision 2\) from account one\?/);
+    expect(
+      within(warning).getByText('Private colors', { selector: 'bdi[translate="no"]' }),
+    ).toBeVisible();
+    expect(within(warning).getByText('one', { selector: 'bdi[translate="no"]' })).toBeVisible();
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm account board deletion' }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));

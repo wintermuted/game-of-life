@@ -1,7 +1,7 @@
 import { useId, type JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { BoardPopularityList } from '@game-of-life/ui-patterns';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { trackRecentBoard } from '@game-of-life/api';
 import { ModalDialog } from '../ModalDialog';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
@@ -33,12 +33,15 @@ export function BoardPopularityDialog(props: {
     <ModalDialog labelledBy={titleId} onClose={() => setActivePopularityModal(null)}>
       <div className="wm-modal-header">
         <h3 id={titleId} className="wm-modal-title">
-          {t(
-            activePopularityModal === 'stars'
-              ? 'playground.starsModalTitle'
-              : 'playground.forksModalTitle',
-            { pattern: headerTitle },
-          )}
+          <Trans
+            i18nKey={
+              activePopularityModal === 'stars'
+                ? 'playground.starsModalTitle'
+                : 'playground.forksModalTitle'
+            }
+            values={{ pattern: headerTitle }}
+            components={{ value: <bdi translate="no" /> }}
+          />
         </h3>
       </div>
       <div className="wm-modal-body">

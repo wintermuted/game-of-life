@@ -117,6 +117,14 @@ export function getPatternAuthorKey(pattern: ExplorePattern): string {
 }
 
 /**
+ * Returns whether an author key from {@link getPatternAuthorKey} is a person's name, rather than
+ * the key for built-in patterns or for user patterns with no creator name.
+ */
+export function isAuthorKeyName(authorKey: string): boolean {
+  return authorKey !== SYSTEM_AUTHOR_KEY && authorKey !== UNKNOWN_USER_AUTHOR_KEY;
+}
+
+/**
  * Returns a pattern's ruleset id, falling back to `'standard'` for built-in
  * patterns and `CUSTOM_RULESET_ID` for user patterns.
  */

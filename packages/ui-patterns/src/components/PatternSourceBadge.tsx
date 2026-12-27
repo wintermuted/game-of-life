@@ -33,7 +33,9 @@ export function PatternSourceBadge({
   const content = (
     <span className="pattern-source-badge-content">
       <Icon size={11} aria-hidden="true" />
-      <span>{label}</span>
+      <span>
+        <bdi translate={label === sourceLabel ? undefined : 'no'}>{label}</bdi>
+      </span>
     </span>
   );
   return onSelect ? (

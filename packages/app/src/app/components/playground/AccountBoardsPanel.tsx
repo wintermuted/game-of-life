@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import type { AccountBoardSnapshot, AccountBoardSummary } from '@game-of-life/api';
 import type { useAccountBoards } from './useAccountBoards';
 import { useBoardImports } from './useBoardImports';
@@ -97,10 +97,11 @@ export function AccountBoardsPanel({
             <ul>
               {storage.records.map((record) => (
                 <li key={record.id}>
-                  {t('accountBoards.recordSummary', {
-                    title: record.title,
-                    revision: record.revision,
-                  })}{' '}
+                  <Trans
+                    i18nKey="accountBoards.recordSummary"
+                    values={{ title: record.title, revision: record.revision }}
+                    components={{ value: <bdi translate="no" /> }}
+                  />{' '}
                   <button
                     className="btn btn-sm btn-secondary-neutral"
                     type="button"
@@ -155,11 +156,15 @@ export function AccountBoardsPanel({
           {deletion && (
             <div role="group" aria-label={t('accountBoards.confirmDelete')}>
               <p>
-                {t('accountBoards.deleteWarning', {
-                  title: deletion.title,
-                  revision: deletion.revision,
-                  destination: storage.owner,
-                })}
+                <Trans
+                  i18nKey="accountBoards.deleteWarning"
+                  values={{
+                    title: deletion.title,
+                    revision: deletion.revision,
+                    destination: storage.owner,
+                  }}
+                  components={{ value: <bdi translate="no" /> }}
+                />
               </p>
               <button
                 className="btn btn-sm btn-danger"
