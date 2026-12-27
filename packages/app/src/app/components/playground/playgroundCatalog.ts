@@ -42,3 +42,18 @@ export const knownPatternMetadataByHash: Record<string, PlayPatternMetadata> = (
 
   return map;
 })();
+
+/**
+ * Returns whether the author Play shows for a board is a person's name, which isn't translated,
+ * rather than a label such as "System" or "User".
+ * @param pattern - The board's catalog details, if it matches a known pattern or fork.
+ * @param isUnsavedDraftBoard - Whether the board is a draft, which the profile's owner made.
+ */
+export function isAuthorName(
+  pattern: PlayPatternMetadata | undefined,
+  isUnsavedDraftBoard: boolean,
+): boolean {
+  return pattern
+    ? pattern.source !== 'system' && Boolean(pattern.creatorName)
+    : isUnsavedDraftBoard;
+}

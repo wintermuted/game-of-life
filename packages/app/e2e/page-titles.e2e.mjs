@@ -10,13 +10,15 @@ import { PAGES } from './routes.mjs';
 const configFile = path.resolve(import.meta.dirname, '../vite.config.mts');
 
 // The English title of each page in PAGES, by route, or a function that reads it from the
-// page. The board editor names a new board after its creator and today's date.
+// page. The board editor names a new board after its creator and today's date. A board's name is
+// isolated (U+2068 and U+2069), so it keeps its own order in right-to-left titles.
+const isolate = (name) => `\u2068${name}\u2069`;
 const TITLES = {
   '': 'Game of Life | Draw, change the rules and share',
   'play/select': 'Start a New Game | Game of Life',
-  play: 'R-Pentomino | Play | Game of Life',
+  play: `${isolate('R-Pentomino')} | Play | Game of Life`,
   'play?pattern=e30%3D&mode=edit': async (page) =>
-    `${await page.locator('.playground-header-title-text').textContent()} | Edit | Game of Life`,
+    `${isolate(await page.locator('.playground-header-title-text').textContent())} | Edit | Game of Life`,
   explore: 'Explore Patterns | Game of Life',
   about: "About Conway's Game of Life | Game of Life",
   profile: 'Profile | Game of Life',
@@ -82,9 +84,9 @@ describe('page titles', () => {
   test("the board editor's title names its board, in the chosen language", () =>
     withPage('play?pattern=e30%3D&mode=edit', async (page) => {
       const board = page.locator('.playground-header-title-text');
-      await expectTitle(page, `${await board.textContent()} | Edit | Game of Life`);
+      await expectTitle(page, `${isolate(await board.textContent())} | Edit | Game of Life`);
       await switchToSpanish(page);
-      await expectTitle(page, `${await board.textContent()} | Editar | Juego de la Vida`);
+      await expectTitle(page, `${isolate(await board.textContent())} | Editar | Juego de la Vida`);
     }));
 
   test('the title follows client-side navigation and a language change', () =>

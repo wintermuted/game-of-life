@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LifeGrid, RULESETS, patterns } from '@game-of-life/core';
 import { encodeGridToBase64 } from '@game-of-life/util';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ import {
   toCreatorSlug,
 } from './playgroundRoute';
 import { knownPatternMetadataByHash } from './playgroundCatalog';
+import { PatternDescription } from './PatternDescription';
 import { getDescriptiveTags } from '../../util/patternMetadata';
 import type { Dispatch, SetStateAction } from 'react';
 import type { PlaygroundBoardState } from './usePlaygroundBoard';
@@ -109,8 +110,8 @@ export interface PlaygroundMetadata {
   forkParentHref: string | null;
   /** The category shown in the info panel. */
   infoCategoryValue: string;
-  /** The description shown in the info panel. */
-  infoDescriptionValue: string;
+  /** The description shown in the info panel, with the names it mentions isolated. */
+  infoDescriptionValue: ReactNode;
   /** The tags shown in the info panel. */
   infoTags: string[];
   /** Returns the explore page link for an info panel tag. */
@@ -341,35 +342,20 @@ export function usePlaygroundMetadata(input: {
       })()
     : null;
 
-  const infoDescriptionBase =
-    currentPatternMetadata?.source === 'system' && patternCategoryLabel
-      ? t('playground.infoDescriptionSystem', { category: patternCategoryLabel })
-      : currentPatternMetadata?.creatorName && patternCategoryLabel && patternCreatorLabel
-        ? t('playground.infoDescriptionUser', {
-            category: patternCategoryLabel,
-            creator: patternCreatorLabel,
-          })
-        : '';
-
-  const infoDescription =
-    !isUnsavedDraftBoard && infoDescriptionBase
-      ? forkOrigin
-        ? `${infoDescriptionBase} ${t('playground.infoDescriptionForked', { name: forkOrigin.parentTitle })}`
-        : infoDescriptionBase
-      : '';
-
-  const effectiveDescription =
-    savedBoardDescription ||
-    currentPatternMetadata?.description ||
-    (!isUnsavedDraftBoard ? infoDescription : '');
-
   const infoAuthorValue = patternCreatorLabel ?? storedProfileName;
 
   const infoCategoryValue = patternCategoryLabel ?? uncategorizedCategory;
 
-  const infoDescriptionValue =
-    effectiveDescription ||
-    t('playground.infoDescriptionUser', { category: infoCategoryValue, creator: infoAuthorValue });
+  const infoDescriptionValue = (
+    <PatternDescription
+      pattern={currentPatternMetadata}
+      savedDescription={savedBoardDescription}
+      isUnsavedDraftBoard={isUnsavedDraftBoard}
+      category={infoCategoryValue}
+      author={infoAuthorValue}
+      forkOrigin={forkOrigin}
+    />
+  );
 
   const infoSourceTag =
     currentPatternMetadata?.source === 'system'

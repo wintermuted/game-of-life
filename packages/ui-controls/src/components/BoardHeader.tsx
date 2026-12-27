@@ -1,5 +1,5 @@
 import { ChevronDown, GitFork, Pencil, Save, SaveAll, Star } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useDetailsMenu } from '@game-of-life/ui';
 import type * as React from 'react';
 /** Props for {@link BoardHeader}. */
@@ -73,7 +73,9 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
         <div className="playground-header-title-block">
           <div className="playground-header-title-wrap">
             <h3 className="playground-header-title">
-              <span className="playground-header-title-text">{headerTitle}</span>
+              <span className="playground-header-title-text">
+                <bdi translate="no">{headerTitle}</bdi>
+              </span>
             </h3>
             {!isSystemPattern ? (
               <button
@@ -92,7 +94,11 @@ export function BoardHeader(props: BoardHeaderProps): React.JSX.Element {
                 aria-label={t('playground.patternMetadata')}
               >
                 <span className="wm-badge wm-badge-neutral playground-header-meta-badge">
-                  {t('playground.forkedFrom', { name: forkOriginTitle })}
+                  <Trans
+                    i18nKey="playground.forkedFrom"
+                    values={{ name: forkOriginTitle }}
+                    components={{ value: <bdi translate="no" /> }}
+                  />
                 </span>
               </div>
             ) : null}

@@ -266,7 +266,7 @@ function Profile(): React.JSX.Element {
               </div>
               <div>
                 <h2 className="profile-identity-name" translate="no">
-                  {viewedUser.name}
+                  <bdi>{viewedUser.name}</bdi>
                 </h2>
                 <p className="profile-identity-handle" translate="no">
                   {viewedUser.email}

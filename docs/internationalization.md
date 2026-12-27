@@ -182,6 +182,23 @@ Open a page with `?lng=en-Arab` to check the result.
   `@game-of-life/i18n`, which adds U+2068 and U+2069. An `aria-label` and a value
   formatted with `Intl` for the active locale need nothing. A value that moves
   with `?lng=en-Arab`, such as `C084FC#`, isn't isolated.
+- A name inside a message gets `<value>` tags in the catalog, as in
+  `Forked from <value>{{name}}</value>`, and renders with `<Trans>` and
+  `components={{ value: <bdi translate="no" /> }}`, as the Play page's about panel
+  and fork badge and the Profile page's owner lines do. A name on its own still
+  needs a `<bdi>` inside its block: alone in a right-to-left heading or link,
+  `#1 fan` draws as `fan #1`. Keep the block's own direction, so it stays aligned
+  with the page, rather than giving it `dir="auto"`. The document title wraps the
+  board name with `isolate()`.
+- Ruleset names and rule codes aren't user data. Ruleset names are catalog text,
+  translated with the message around them, and rule codes such as `B3/S23` start
+  with a Latin letter, so the ruleset badges, filters and Rules heading need no
+  isolation.
+- JSON is code, so it reads left to right in every language: Cell Data and the
+  Settings page's storage preview put it in a `<pre dir="ltr">`. The storage
+  preview shows exactly what is stored, so it isn't translated, and text saved
+  while testing a pseudo-locale, such as an `en-Arab` board name, shows as saved.
+  That is intended: the preview is for checking what's in storage.
 
 ## Catalog data: content or UI text
 
@@ -317,9 +334,11 @@ profile fields are marked `translate="no"` because they are stored sample data.
   there.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
-- Names and other user data that messages interpolate, such as an owner in
-  `By {{name}}`, a board in a toast or the document title, aren't isolated yet.
-  They read in order with the sample data, but a name that starts or ends with a
-  symbol, such as `#1 fan` or `5 MB!`, moves in `en-Arab`.
+- Names are isolated on the Play and Profile pages and in the document title,
+  but not yet in toasts (a board forked or favorited), the confirm and popularity
+  dialogs, the about panel's list of forks, the Account page's board summary, or
+  the names on Explore and in the stamp menu. They read in order with the sample
+  data, but a name that starts or ends with a symbol, such as `#1 fan` or
+  `5 MB!`, moves in `en-Arab` there.
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.
