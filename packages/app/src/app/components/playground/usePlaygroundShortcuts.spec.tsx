@@ -52,3 +52,20 @@ describe.each([
     expect(transitions.enterPlayMode).toHaveBeenCalledOnce();
   });
 });
+
+describe('stamp rotation shortcuts on a Russian layout', () => {
+  test('the keys a US layout labels ] and [ rotate the stamp both ways', () => {
+    const { stamp, notifications } = mountShortcuts(true);
+
+    // Russian types ъ and х on those keys.
+    fireEvent.keyDown(window, { key: 'ъ', code: 'BracketRight' });
+    expect(stamp.rotateStampPattern).toHaveBeenCalledOnce();
+    fireEvent.keyDown(window, { key: 'х', code: 'BracketLeft' });
+    expect(stamp.rotateStampPatternCounterClockwise).toHaveBeenCalledOnce();
+    expect(vi.mocked(stamp.setRotateStampKeyPressToken)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(notifications.notify).mock.calls).toStrictEqual([
+      [{ key: 'messages.stampRotationUpdated', values: { degrees: 90 } }],
+      [{ key: 'messages.stampRotationUpdated', values: { degrees: 270 } }],
+    ]);
+  });
+});
