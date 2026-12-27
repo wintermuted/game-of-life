@@ -2,6 +2,7 @@ import type * as React from 'react';
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isolate } from '@game-of-life/i18n';
 import { AccountBoardError, type AccountBoardSnapshot } from '@game-of-life/api';
 import { useAccountBoards } from './playground/useAccountBoards';
 import { AccountBoardsPanel } from './playground/AccountBoardsPanel';
@@ -68,7 +69,9 @@ function Home(): React.JSX.Element {
   const diagnostics = useBoardDiagnostics({ board, metadata });
   const { t } = useTranslation();
   usePageTitle(
-    t(board.isEditMode ? 'app.editTitle' : 'app.playTitle', { board: metadata.headerTitle }),
+    t(board.isEditMode ? 'app.editTitle' : 'app.playTitle', {
+      board: isolate(metadata.headerTitle),
+    }),
   );
   const liveBoard = useRef(board);
   liveBoard.current = board;

@@ -349,10 +349,10 @@ const es: Translation<typeof en> = {
     tableDetails: 'Procedencia',
     tableUpdated: 'Actualizado',
     tableLiveCells: 'Células',
-    tableOriginFork: 'Clon de {{name}}',
+    tableOriginFork: 'Clon de <value>{{name}}</value>',
     tableOriginMine: 'Mío',
     tableOriginLibrary: 'Biblioteca',
-    forkedFrom: 'Clonado de {{name}}',
+    forkedFrom: 'Clonado de <value>{{name}}</value>',
     removeStar: 'Quitar estrella',
     openBoard: 'Abrir tablero',
     liveCells_one: '{{count, number}} célula viva',
@@ -453,7 +453,7 @@ const es: Translation<typeof en> = {
   patternSource: {
     system: 'Sistema',
     user: 'Usuario',
-    byUser: 'Por {{name}}',
+    byUser: 'Por <value>{{name}}</value>',
   },
   dialogs: {
     confirmReset: 'Confirmar reinicio',

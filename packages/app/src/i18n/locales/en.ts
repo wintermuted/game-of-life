@@ -335,10 +335,10 @@ export default {
     tableDetails: 'Origin',
     tableUpdated: 'Updated',
     tableLiveCells: 'Cells',
-    tableOriginFork: 'Fork of {{name}}',
+    tableOriginFork: 'Fork of <value>{{name}}</value>',
     tableOriginMine: 'Mine',
     tableOriginLibrary: 'Library',
-    forkedFrom: 'Forked from {{name}}',
+    forkedFrom: 'Forked from <value>{{name}}</value>',
     removeStar: 'Remove star',
     openBoard: 'Open Board',
     liveCells_one: '{{count, number}} live cell',
@@ -438,7 +438,7 @@ export default {
   patternSource: {
     system: 'System',
     user: 'User',
-    byUser: 'By {{name}}',
+    byUser: 'By <value>{{name}}</value>',
   },
   dialogs: {
     confirmReset: 'Confirm Reset',

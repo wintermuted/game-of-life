@@ -27,8 +27,8 @@ export interface PatternInfoTag {
 
 /** Props for {@link PatternInfoPanel}. */
 export interface PatternInfoPanelProps {
-  /** The pattern description. */
-  description: string;
+  /** The pattern description, which can isolate the names it mentions in markup. */
+  description: ReactNode;
   /** The pattern tags. No tag row when empty. */
   tags: readonly PatternInfoTag[];
   /** The URL of the pattern's Wikipedia article. No link when omitted. */

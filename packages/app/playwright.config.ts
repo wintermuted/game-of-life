@@ -12,6 +12,7 @@ export default defineConfig({
     'pseudo-locale.e2e.ts',
     'spanish-layout.e2e.ts',
     'rtl-layout.e2e.ts',
+    'rtl-names.e2e.ts',
     'language-shell.e2e.ts',
   ],
   fullyParallel: true,

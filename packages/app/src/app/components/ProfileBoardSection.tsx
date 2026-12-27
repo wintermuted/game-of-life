@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 import { Cpu, Star, User } from 'lucide-react';
 import { LifeGrid } from '@game-of-life/core';
 import { DEFAULT_PALETTE_ID, getPaletteById } from '@game-of-life/ui';
@@ -93,9 +93,15 @@ export default function ProfileBoardSection({
   const previewPalette = getPaletteById(DEFAULT_PALETTE_ID);
   const emptyBoardHash = encodeGridToBase64({});
 
-  function getBoardDetailLabel(board: BoardGalleryItem): string {
+  function getBoardDetailLabel(board: BoardGalleryItem): ReactNode {
     if (board.forkOriginTitle) {
-      return t('profile.tableOriginFork', { name: board.forkOriginTitle });
+      return (
+        <Trans
+          i18nKey="profile.tableOriginFork"
+          values={{ name: board.forkOriginTitle }}
+          components={{ value: <bdi translate="no" /> }}
+        />
+      );
     }
 
     if (board.source === 'user') {
@@ -132,7 +138,7 @@ export default function ProfileBoardSection({
                         to={getBoardHref(board.hash, board.boardId)}
                         onClick={() => handleOpenBoard(board.hash, board.boardId, board.title)}
                       >
-                        {board.title}
+                        <bdi translate="no">{board.title}</bdi>
                       </Link>
                     </h3>
                     <span className="wm-badge wm-badge-neutral">
@@ -153,12 +159,20 @@ export default function ProfileBoardSection({
                   <p>{board.updatedLabel}</p>
                   {board.forkOriginTitle ? (
                     <p className="profile-board-owner-line">
-                      {t('profile.forkedFrom', { name: board.forkOriginTitle })}
+                      <Trans
+                        i18nKey="profile.forkedFrom"
+                        values={{ name: board.forkOriginTitle }}
+                        components={{ value: <bdi translate="no" /> }}
+                      />
                     </p>
                   ) : null}
                   {board.source === 'user' && !board.forkOriginTitle ? (
                     <p className="profile-board-owner-line">
-                      {t('patternSource.byUser', { name: viewedUserName })}
+                      <Trans
+                        i18nKey="patternSource.byUser"
+                        values={{ name: viewedUserName }}
+                        components={{ value: <bdi translate="no" /> }}
+                      />
                     </p>
                   ) : null}
                 </div>
@@ -204,7 +218,9 @@ export default function ProfileBoardSection({
                       >
                         <div className="profile-table-board-cell">
                           <PatternPreview grid={board.grid} size={48} palette={previewPalette} />
-                          <span>{board.title}</span>
+                          <span>
+                            <bdi translate="no">{board.title}</bdi>
+                          </span>
                         </div>
                       </Link>
                     </td>

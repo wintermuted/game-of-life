@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { trackRecentBoard } from '@game-of-life/api';
 import { PatternInfoPanel, type PatternInfoItem } from '@game-of-life/ui-patterns';
 import type { PlaygroundMetadata } from './usePlaygroundMetadata';
+import { isAuthorName } from './playgroundCatalog';
 
 /** Props for {@link PlaygroundPatternInfo}. */
 interface Props {
@@ -66,6 +67,9 @@ export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props):
     infoTags,
     getInfoTagExploreHref,
   } = metadata;
+  const authorTranslate = isAuthorName(currentPatternMetadata, isUnsavedDraftBoard)
+    ? 'no'
+    : undefined;
   const items: PatternInfoItem[] = [
     {
       id: 'author',
@@ -74,10 +78,12 @@ export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props):
       value:
         authorProfileHref && patternCreatorLabel ? (
           <Link className="play-about-meta-value-link" to={authorProfileHref}>
-            {patternCreatorLabel}
+            <bdi translate={authorTranslate}>{patternCreatorLabel}</bdi>
           </Link>
         ) : (
-          <span className="play-about-meta-value">{infoAuthorValue}</span>
+          <span className="play-about-meta-value">
+            <bdi translate={authorTranslate}>{infoAuthorValue}</bdi>
+          </span>
         ),
     },
     {
@@ -147,7 +153,7 @@ export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props):
       label: t('playground.infoForkedFromLabel'),
       value: (
         <Link className="play-about-meta-value-link" to={forkParentHref}>
-          {forkOrigin.parentTitle}
+          <bdi translate="no">{forkOrigin.parentTitle}</bdi>
         </Link>
       ),
     });

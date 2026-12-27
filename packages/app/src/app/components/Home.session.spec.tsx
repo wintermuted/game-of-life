@@ -11,6 +11,7 @@ const captures = vi.hoisted(() => ({
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string): string => key }),
+  Trans: ({ i18nKey }: { i18nKey: string }): string => i18nKey,
 }));
 vi.mock('@game-of-life/ui-grid', () => ({
   Grid: (props: NonNullable<typeof captures.grid>) => {
