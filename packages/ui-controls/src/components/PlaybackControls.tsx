@@ -107,8 +107,10 @@ export function PlaybackControls({
                 </button>
               </span>
               <span className="control-tooltip-trigger" data-tooltip={selectionLabel}>
+                {/* The selection tool only works in edit mode, so this button switches to edit
+                    mode with it rather than showing as the active tool. */}
                 <button
-                  className={`btn btn-sm ${isEditMode && activeEditTool === 'selection' ? 'btn-primary' : 'btn-secondary-neutral'}`}
+                  className="btn btn-sm btn-secondary-neutral"
                   type="button"
                   onClick={() => {
                     onEnterEditMode?.();

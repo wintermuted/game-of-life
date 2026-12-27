@@ -152,7 +152,6 @@ function GridControls({
                   customColors={colors.customColorSlots}
                   onSelect={colors.selectColor}
                   onChange={colors.changeColor}
-                  selectedPaletteId={selectedPaletteId}
                   selectedDrawColor={selectedDrawColor}
                   isGameRunning={isGameRunning}
                   onCustomColorCommitted={onCustomColorCommitted}

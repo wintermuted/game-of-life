@@ -8,9 +8,9 @@ import { CELL_GAP, fillCell, getCellOrigin } from '../canvas';
 /** The cell under the pointer, in both canvas and board coordinates. */
 export interface HoveredCell {
   /** The 0-based canvas column, counted from the left. */
-  canvasRowIndex: number;
-  /** The 0-based canvas row, counted from the top. */
   canvasColumnIndex: number;
+  /** The 0-based canvas row, counted from the top. */
+  canvasRowIndex: number;
   /** The board coordinate key, as `"x,y"`. */
   coordinate: string;
 }
@@ -18,9 +18,9 @@ export interface HoveredCell {
 /** A cell's place on the canvas. May be outside the visible area. */
 interface CanvasPosition {
   /** The 0-based canvas column, counted from the left. */
-  canvasRowIndex: number;
-  /** The 0-based canvas row, counted from the top. */
   canvasColumnIndex: number;
+  /** The 0-based canvas row, counted from the top. */
+  canvasRowIndex: number;
 }
 
 /** Inputs for {@link useCanvasDrawing}. */
@@ -268,8 +268,8 @@ export default function useCanvasDrawing({
     }
 
     if (isEditMode && hoveredCell) {
-      const hoverX = getCoordinate(hoveredCell.canvasRowIndex, cellSize);
-      const hoverY = getCoordinate(hoveredCell.canvasColumnIndex, cellSize);
+      const hoverX = getCoordinate(hoveredCell.canvasColumnIndex, cellSize);
+      const hoverY = getCoordinate(hoveredCell.canvasRowIndex, cellSize);
       ctx.fillStyle = hoverFillColor;
       ctx.fillRect(hoverX, hoverY, cellSize, cellSize);
       ctx.strokeStyle = hoverStrokeColor;
@@ -287,8 +287,6 @@ export default function useCanvasDrawing({
       const endPosition = getCanvasPositionFromCoordinate(selectionEndCoordinate);
 
       if (startPosition && endPosition) {
-        const minRowIndex = Math.min(startPosition.canvasRowIndex, endPosition.canvasRowIndex);
-        const maxRowIndex = Math.max(startPosition.canvasRowIndex, endPosition.canvasRowIndex);
         const minColumnIndex = Math.min(
           startPosition.canvasColumnIndex,
           endPosition.canvasColumnIndex,
@@ -297,10 +295,12 @@ export default function useCanvasDrawing({
           startPosition.canvasColumnIndex,
           endPosition.canvasColumnIndex,
         );
-        const rectX = getCoordinate(minRowIndex, cellSize);
-        const rectY = getCoordinate(minColumnIndex, cellSize);
-        const rectWidth = getCoordinate(maxRowIndex, cellSize) + cellSize - rectX;
-        const rectHeight = getCoordinate(maxColumnIndex, cellSize) + cellSize - rectY;
+        const minRowIndex = Math.min(startPosition.canvasRowIndex, endPosition.canvasRowIndex);
+        const maxRowIndex = Math.max(startPosition.canvasRowIndex, endPosition.canvasRowIndex);
+        const rectX = getCoordinate(minColumnIndex, cellSize);
+        const rectY = getCoordinate(minRowIndex, cellSize);
+        const rectWidth = getCoordinate(maxColumnIndex, cellSize) + cellSize - rectX;
+        const rectHeight = getCoordinate(maxRowIndex, cellSize) + cellSize - rectY;
 
         ctx.fillStyle = selectionRectFillColor;
         ctx.fillRect(rectX, rectY, rectWidth, rectHeight);
@@ -367,8 +367,8 @@ export default function useCanvasDrawing({
 
     // Outline the keyboard cursor twice, so one ring contrasts with any cell color.
     if (cursorCell) {
-      const cursorX = getCoordinate(cursorCell.canvasRowIndex, cellSize);
-      const cursorY = getCoordinate(cursorCell.canvasColumnIndex, cellSize);
+      const cursorX = getCoordinate(cursorCell.canvasColumnIndex, cellSize);
+      const cursorY = getCoordinate(cursorCell.canvasRowIndex, cellSize);
       ctx.lineWidth = 2;
       ctx.strokeStyle = isDark ? '#000000' : '#ffffff';
       ctx.strokeRect(cursorX - 3, cursorY - 3, cellSize + 6, cellSize + 6);

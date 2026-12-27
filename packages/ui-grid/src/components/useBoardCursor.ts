@@ -185,8 +185,8 @@ export default function useBoardCursor(options: Options): BoardCursor {
     const cell = toCanvasCell(coordinate, viewport);
     if (!cell) return;
 
-    const deltaX = getPanDelta(cell.canvasRowIndex, viewport.columns - 1);
-    const deltaY = getPanDelta(cell.canvasColumnIndex, viewport.rows - 1);
+    const deltaX = getPanDelta(cell.canvasColumnIndex, viewport.columns - 1);
+    const deltaY = getPanDelta(cell.canvasRowIndex, viewport.rows - 1);
 
     if (deltaX !== 0 || deltaY !== 0) {
       options.onPanByDrag?.(deltaX, deltaY);

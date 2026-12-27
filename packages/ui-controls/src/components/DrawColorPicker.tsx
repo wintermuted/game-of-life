@@ -8,7 +8,7 @@ import type { GridControlsProps } from './GridControls.types';
 /** Props for {@link DrawColorPicker}. */
 export interface DrawColorPickerProps extends Pick<
   GridControlsProps,
-  'selectedPaletteId' | 'selectedDrawColor' | 'isGameRunning' | 'onCustomColorCommitted'
+  'selectedDrawColor' | 'isGameRunning' | 'onCustomColorCommitted'
 > {
   /**
    * Where the picker is shown.
