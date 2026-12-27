@@ -10,7 +10,7 @@ class Game {
   grid: LifeGrid;
   /** The number of generations advanced since the game was created. */
   generations: number;
-  /** The number of live cells after the latest {@link Game.next} call, or in the initial grid. */
+  /** The number of live cells in the current grid. */
   totalLiveCells: number;
   /** The total number of births across all generations advanced so far. */
   totalBirths: number;
@@ -22,29 +22,32 @@ class Game {
   /**
    * Creates a game at generation `0`.
    *
-   * @param grid - The initial live cells. The game keeps this object, so {@link Game.add} writes
-   * to it until the first {@link Game.next} call.
+   * @param grid - The initial live cells. The game keeps its own copy, so later changes on either
+   * side don't affect the other.
    * @param rules - The rules to play by. Defaults to {@link DEFAULT_RULES}.
    */
   constructor(grid: LifeGrid, rules: GameRules = DEFAULT_RULES) {
-    this.grid = grid;
+    this.grid = { ...grid };
     this.generations = 0;
-    this.totalLiveCells = Object.keys(grid).length;
+    this.totalLiveCells = Object.keys(this.grid).length;
     this.totalBirths = 0;
     this.totalDeaths = 0;
     this.rules = rules;
   }
 
   /**
-   * Adds a live cell to the current grid in place, replacing any cell already there.
+   * Adds a live cell to the current grid, replacing any cell already there, and updates
+   * {@link Game.totalLiveCells}.
    *
-   * Does not update {@link Game.totalLiveCells}.
+   * Replaces the grid with a new object, so a grid returned by {@link Game.getStatus} earlier is
+   * left unchanged.
    *
    * @param coordinate - The cell's position as an `"x,y"` string.
    * @param color - The cell's hex color. Defaults to {@link DEFAULT_LIVE_CELL_COLOR}.
    */
   add(coordinate: string, color?: string) {
-    this.grid[coordinate] = createLiveCell(color);
+    this.grid = { ...this.grid, [coordinate]: createLiveCell(color) };
+    this.totalLiveCells = Object.keys(this.grid).length;
   }
 
   /** Returns the number of generations advanced since the game was created. */

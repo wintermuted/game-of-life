@@ -70,6 +70,26 @@ describe('urlState utilities', () => {
       expect(result).toBeNull();
     });
 
+    test('should return null for an array', () => {
+      expect(decodeBase64ToGrid(btoa(JSON.stringify([true])))).toBeNull();
+    });
+
+    test.each(['foo', '0', '1,2,3', '1.0,2', '1e2,0'])(
+      'should return null for the key %s',
+      (key) => {
+        const encoded = btoa(JSON.stringify({ [key]: DEFAULT_LIVE_CELL_COLOR }));
+        expect(decodeBase64ToGrid(encoded)).toBeNull();
+      },
+    );
+
+    test('should write integer keys the way grids store them', () => {
+      const encoded = btoa(JSON.stringify({ ' 1, 02': '#ff0000', '-0,+3': true }));
+      expect(decodeBase64ToGrid(encoded)).toStrictEqual({
+        '1,2': '#ff0000',
+        '0,3': DEFAULT_LIVE_CELL_COLOR,
+      });
+    });
+
     test('should return null for grid with non-string keys', () => {
       const validLegacyGrid = {
         '0,0': true,

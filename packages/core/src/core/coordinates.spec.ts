@@ -2,8 +2,27 @@ import {
   getDeadNeighborCoordinates,
   getLiveNeighborCount,
   getNeighborCoordinates,
+  normalizeCoordinateKey,
 } from './coordinates';
 import { createLifeGrid } from './cells';
+describe('normalizeCoordinateKey', () => {
+  test.each([
+    ['0,0', '0,0'],
+    ['-3,12', '-3,12'],
+    [' +01 , -0 ', '1,0'],
+    ['-007,3', '-7,3'],
+    ['9007199254740991,0', '9007199254740991,0'],
+  ])('writes %s as %s', (key, expected) => {
+    expect(normalizeCoordinateKey(key)).toBe(expected);
+  });
+
+  test.each(['', '0', '1,', '0,0,0', '1.0,2', '1e2,0', '0x1,0', 'a,b', '9007199254740992,0'])(
+    'rejects %s',
+    (key) => {
+      expect(normalizeCoordinateKey(key)).toBeNull();
+    },
+  );
+});
 describe('getNeighborCoordinates', () => {
   test('calculate neighbors from 0,0', () => {
     const next = getNeighborCoordinates('0,0');

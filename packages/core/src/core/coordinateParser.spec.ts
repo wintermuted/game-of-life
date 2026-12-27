@@ -40,6 +40,15 @@ describe('parseCoordinates', () => {
       const input = '{}';
       expect(() => parseCoordinates(input)).toThrow('No valid coordinates found in JSON');
     });
+
+    test('rejects JSON keys like 1.0 or 1e2 and writes the rest as grid keys', () => {
+      expect(() => parseCoordinates('{ "1.0,2": true }')).toThrow('Invalid coordinate format');
+      expect(() => parseCoordinates('{ "1e2,0": true }')).toThrow('Invalid coordinate format');
+      expect(toBooleanGrid(parseCoordinates('{ " 1, 2": true, "-0,03": true }'))).toStrictEqual({
+        '1,2': true,
+        '0,3': true,
+      });
+    });
   });
 
   describe('coordinate list format', () => {
@@ -105,6 +114,20 @@ describe('parseCoordinates', () => {
     test('throws error for non-numeric coordinates', () => {
       const input = 'a b';
       expect(() => parseCoordinates(input)).toThrow('coordinates must be integers');
+    });
+
+    test.each(['1.0 2', '1e2 0', '0x1 0', '1 2.0'])(
+      'rejects %s, which Number reads as an integer but is not written as one',
+      (input) => {
+        expect(() => parseCoordinates(input)).toThrow('coordinates must be integers');
+      },
+    );
+
+    test('writes signs, leading zeros and -0 the way grid keys are stored', () => {
+      expect(toBooleanGrid(parseCoordinates('+01 -0 -007 3'))).toStrictEqual({
+        '1,0': true,
+        '-7,3': true,
+      });
     });
   });
 
