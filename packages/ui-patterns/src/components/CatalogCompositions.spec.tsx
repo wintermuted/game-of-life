@@ -67,6 +67,9 @@ describe('Catalog compositions', () => {
     expect(screen.getByText('playground.noForksYet')).toBeInTheDocument();
     rerender(<BoardPopularityList mode="stars" starredByUsers={[]} forks={[]} />);
     expect(screen.getByText('playground.noStarsYet')).toBeInTheDocument();
+    rerender(<BoardPopularityList mode="stars" starredByUsers={['#1 fan']} forks={forks} />);
+    expect(screen.getByText('#1 fan').tagName).toBe('BDI');
+    expect(screen.getByText('#1 fan')).toHaveAttribute('translate', 'no');
   });
 
   test('forwards toolbar values and closes the sort menu after selection', () => {

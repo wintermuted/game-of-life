@@ -17,6 +17,7 @@ import { getPatternHash } from './explore/exploreCatalog';
 import Explore from './Explore';
 
 vi.mock('react-i18next', () => ({
+  Trans: ({ i18nKey }: { i18nKey: string }): string => i18nKey,
   useTranslation: () => ({ t: translate, i18n: { resolvedLanguage: 'en', language: 'en' } }),
 }));
 vi.mock('@game-of-life/ui-patterns', async (importOriginal) => ({

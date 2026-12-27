@@ -123,7 +123,9 @@ export function ExplorePatternTable({
                   >
                     <div className="explore-table-pattern-cell">
                       <PatternPreview grid={pattern.grid} size={48} palette={previewPalette} />
-                      <span>{pattern.name}</span>
+                      <span>
+                        <bdi translate="no">{pattern.name}</bdi>
+                      </span>
                     </div>
                   </Link>
                 </td>

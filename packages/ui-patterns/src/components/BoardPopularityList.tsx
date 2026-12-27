@@ -66,7 +66,9 @@ export function BoardPopularityList({
     ) : (
       <ul className="play-popularity-list">
         {starredByUsers.map((name, index) => (
-          <li key={`${name}-${index}`}>{name}</li>
+          <li key={`${name}-${index}`}>
+            <bdi translate="no">{name}</bdi>
+          </li>
         ))}
       </ul>
     );
@@ -92,8 +94,12 @@ export function BoardPopularityList({
                   <div className="play-forks-list-pattern-cell">
                     <PatternPreview grid={entry.grid} size={52} palette={palette} />
                     <div className="play-forks-list-pattern-copy">
-                      <span className="play-forks-list-pattern-name">{entry.name}</span>
-                      <span className="play-forks-list-pattern-meta">{entry.author}</span>
+                      <span className="play-forks-list-pattern-name">
+                        <bdi translate="no">{entry.name}</bdi>
+                      </span>
+                      <span className="play-forks-list-pattern-meta">
+                        <bdi translate="no">{entry.author}</bdi>
+                      </span>
                     </div>
                   </div>
                   <span>{entry.forkedAt}</span>

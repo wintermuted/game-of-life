@@ -43,15 +43,26 @@ function valueText(t: TFunction, value: MessageValue): string | number {
 }
 
 /**
- * Returns a message as text in the active language.
+ * Returns a message's values as they are filled in, with nested messages and data labels
+ * translated.
+ *
+ * @param t - The translate function for the active language.
+ * @param message - The message whose values to fill in.
+ */
+export function messageValues(t: TFunction, message: Message): Record<string, string | number> {
+  return Object.fromEntries(
+    Object.entries(message.values ?? {}).map(([name, value]) => [name, valueText(t, value)]),
+  );
+}
+
+/**
+ * Returns a message as text in the active language. Use `MessageText` instead to show a message
+ * whose catalog text tags a name with `<value>`.
  *
  * @param t - The translate function for the active language.
  * @param message - The message to show.
  * @returns The text to show the reader.
  */
 export function messageText(t: TFunction, message: Message): string {
-  const values = Object.fromEntries(
-    Object.entries(message.values ?? {}).map(([name, value]) => [name, valueText(t, value)]),
-  );
-  return t(message.key, values as TOptions);
+  return t(message.key, messageValues(t, message) as TOptions);
 }

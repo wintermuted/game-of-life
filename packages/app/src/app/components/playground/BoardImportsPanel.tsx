@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import type { useBoardImports } from './useBoardImports';
 
 /**
@@ -57,7 +57,9 @@ export function BoardImportsPanel({
                       imports.toggle(index);
                     }}
                   />{' '}
-                  <span className="wm-checkbox-filter-name">{item.source.title}</span>
+                  <span className="wm-checkbox-filter-name">
+                    <bdi translate="no">{item.source.title}</bdi>
+                  </span>
                 </label>{' '}
                 <span
                   role={['notImported', 'imported'].includes(item.outcome) ? 'status' : 'alert'}
@@ -78,7 +80,14 @@ export function BoardImportsPanel({
             </button>
           ) : (
             <div role="group" aria-label={t('accountBoards.confirmImport')}>
-              <p>{t('accountBoards.importDestination', { destination, count: selected })}</p>
+              <p>
+                <Trans
+                  i18nKey="accountBoards.importDestination"
+                  count={selected}
+                  values={{ destination }}
+                  components={{ value: <bdi translate="no" /> }}
+                />
+              </p>
               <button
                 className="btn btn-sm btn-primary"
                 type="button"

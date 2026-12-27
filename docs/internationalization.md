@@ -184,12 +184,18 @@ Open a page with `?lng=en-Arab` to check the result.
   with `?lng=en-Arab`, such as `C084FC#`, isn't isolated.
 - A name inside a message gets `<value>` tags in the catalog, as in
   `Forked from <value>{{name}}</value>`, and renders with `<Trans>` and
-  `components={{ value: <bdi translate="no" /> }}`, as the Play page's about panel
-  and fork badge and the Profile page's owner lines do. A name on its own still
-  needs a `<bdi>` inside its block: alone in a right-to-left heading or link,
-  `#1 fan` draws as `fan #1`. Keep the block's own direction, so it stays aligned
-  with the page, rather than giving it `dir="auto"`. The document title wraps the
-  board name with `isolate()`.
+  `components={{ value: <bdi translate="no" /> }}`, as the Play page's about panel,
+  fork badge and confirm and popularity dialogs, the Profile page's owner lines and
+  the Account pages' board summaries and confirmations do. A toast or notice that
+  holds a `Message` renders it with `MessageText` (`packages/app/src/i18n/`), which
+  does the same; `messageText` returns plain text, for places that can't hold markup.
+  A name on its own still needs a `<bdi>` inside its block: alone in a right-to-left
+  heading or link, `#1 fan` draws as `fan #1`. Keep the block's own direction, so it
+  stays aligned with the page, rather than giving it `dir="auto"`. Explore's cards,
+  table, source badges and author headings, the about panel's list of forks and the
+  stamp menu put names in `<bdi translate="no">` this way. The document title wraps the
+  board name with `isolate()`, and so does Explore's author filter, because the
+  shared filter takes its option labels as strings.
 - Ruleset names and rule codes aren't user data. Ruleset names are catalog text,
   translated with the message around them, and rule codes such as `B3/S23` start
   with a Latin letter, so the ruleset badges, filters and Rules heading need no
@@ -334,11 +340,5 @@ profile fields are marked `translate="no"` because they are stored sample data.
   there.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
-- Names are isolated on the Play and Profile pages and in the document title,
-  but not yet in toasts (a board forked or favorited), the confirm and popularity
-  dialogs, the about panel's list of forks, the Account page's board summary, or
-  the names on Explore and in the stamp menu. They read in order with the sample
-  data, but a name that starts or ends with a symbol, such as `#1 fan` or
-  `5 MB!`, moves in `en-Arab` there.
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.

@@ -2,8 +2,8 @@ import type { ReactElement, ReactNode } from 'react';
 
 /** Props for {@link PatternGallerySection}. */
 export interface PatternGallerySectionProps {
-  /** The section heading. */
-  title: string;
+  /** The section heading. Put a name in it, such as an author's, in a `<bdi translate="no">`. */
+  title: ReactNode;
   /** The number of patterns, shown as a badge next to the heading. */
   count: number;
   /** An icon shown before the heading. No icon when omitted. */

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useFormatters } from '@game-of-life/i18n';
 import type { AccountBoardSummary } from '@game-of-life/api';
 import { useAccountBoards } from './playground/useAccountBoards';
@@ -91,7 +91,7 @@ export default function MyBoards(): React.JSX.Element {
                     {storage.records.map((record) => (
                       <tr key={record.id}>
                         <td>
-                          {record.title}{' '}
+                          <bdi translate="no">{record.title}</bdi>{' '}
                           <small>
                             {t('accountBoards.revision', { revision: record.revision })}
                           </small>
@@ -135,11 +135,15 @@ export default function MyBoards(): React.JSX.Element {
             {deletion && (
               <div role="group" aria-label={t('accountBoards.confirmDelete')}>
                 <p>
-                  {t('accountBoards.deleteWarning', {
-                    title: deletion.title,
-                    revision: deletion.revision,
-                    destination: owner,
-                  })}
+                  <Trans
+                    i18nKey="accountBoards.deleteWarning"
+                    values={{
+                      title: deletion.title,
+                      revision: deletion.revision,
+                      destination: owner,
+                    }}
+                    components={{ value: <bdi translate="no" /> }}
+                  />
                 </p>
                 <button
                   className="btn btn-sm btn-danger"

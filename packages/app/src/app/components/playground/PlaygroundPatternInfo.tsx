@@ -137,8 +137,12 @@ export function PlaygroundPatternInfo({ metadata, onEdit, onViewForks }: Props):
                   to={getBoardHref(entry.boardHash, entry.boardId)}
                   onClick={() => trackRecentBoard(entry.boardHash, entry.pattern, entry.boardId)}
                 >
-                  <span>{entry.pattern}</span>
-                  <span>{entry.forker}</span>
+                  <span>
+                    <bdi translate="no">{entry.pattern}</bdi>
+                  </span>
+                  <span>
+                    <bdi translate="no">{entry.forker}</bdi>
+                  </span>
                 </Link>
               </li>
             ))}

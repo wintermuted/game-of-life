@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { act, render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { DEFAULT_RULES } from '@game-of-life/core';
@@ -179,8 +187,14 @@ describe('Explicit separate account destinations', () => {
     await listAndLoad();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Private colors' }));
     expect(
-      screen.getByText(/Delete "Private colors" \(revision 1\) from account one/),
+      screen.getByText('Private colors', { selector: 'li > bdi[translate="no"]' }),
     ).toBeVisible();
+    const warning = screen.getByRole('group', { name: 'Confirm account board deletion' });
+    expect(warning).toHaveTextContent(/Delete "Private colors" \(revision 1\) from account one/);
+    expect(
+      within(warning).getByText('Private colors', { selector: 'bdi[translate="no"]' }),
+    ).toBeVisible();
+    expect(within(warning).getByText('one', { selector: 'bdi[translate="no"]' })).toBeVisible();
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('button', { name: 'Confirm account board deletion' })).toBeNull();

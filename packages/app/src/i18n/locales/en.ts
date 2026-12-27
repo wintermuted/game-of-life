@@ -71,7 +71,7 @@ export default {
     list: 'List account boards',
     empty: 'No boards saved to this account.',
     revision: 'Revision {{revision}}',
-    recordSummary: '{{title}} — Revision {{revision}}',
+    recordSummary: '<value>{{title}}</value> — Revision {{revision}}',
     load: 'Load',
     loadNamed: 'Load {{title}}',
     confirmLoad: 'Replace editor with account board',
@@ -88,7 +88,7 @@ export default {
     deleteNamed: 'Delete {{title}}',
     confirmDelete: 'Confirm account board deletion',
     deleteWarning:
-      'Delete "{{title}}" (revision {{revision}}) from account {{destination}}? This cannot be undone. Your editor and browser originals will be kept. A newer revision will not be deleted.',
+      'Delete "<value>{{title}}</value>" (revision {{revision}}) from account <value>{{destination}}</value>? This cannot be undone. Your editor and browser originals will be kept. A newer revision will not be deleted.',
     deleted: 'Account board deleted. Your editor and browser originals were kept.',
     delete_unconfirmed:
       'Deletion could not be confirmed. Your editor and browser originals were kept. Check your session and list account boards to see whether it completed. If the board is still listed, confirm deletion again; retries cannot delete a newer revision.',
@@ -101,9 +101,9 @@ export default {
     reviewImport: 'Review selected copies / retry',
     confirmImport: 'Confirm copy to this account',
     importDestination_one:
-      'Copy {{count, number}} selected board to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
+      'Copy {{count, number}} selected board to account <value>{{destination}}</value>? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
     importDestination_other:
-      'Copy {{count, number}} selected boards to account {{destination}}? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
+      'Copy {{count, number}} selected boards to account <value>{{destination}}</value>? Browser originals stay intact. Retrying the same snapshot will not create duplicates or overwrite newer account changes.',
     notImported: 'Not copied.',
     imported: 'Copy confirmed (or already copied). Newer account changes were kept.',
     importPending: 'Copying selected boards. Results appear beside each original.',
@@ -421,9 +421,9 @@ export default {
     templateSaved: 'Template saved',
     rulesetApplied: 'Applied {{name}} ({{classification}})',
     customColorUpdated: 'Custom color updated: {{color}}',
-    patternForked: 'Forked {{name}} to your saved patterns',
-    patternFavorited: 'Added {{name}} to favorites',
-    patternUnfavorited: 'Removed {{name}} from favorites',
+    patternForked: 'Forked <value>{{name}}</value> to your saved patterns',
+    patternFavorited: 'Added <value>{{name}}</value> to favorites',
+    patternUnfavorited: 'Removed <value>{{name}}</value> from favorites',
     stabilityDetectedTitle: 'Stable Population Detected',
     stabilityDetectedDescription:
       'Live cell count remained unchanged for 20 generations. Simulation paused.',

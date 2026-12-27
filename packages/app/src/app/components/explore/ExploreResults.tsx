@@ -2,9 +2,15 @@ import { CatalogEmptyState, PatternGallerySection } from '@game-of-life/ui-patte
 import { useTranslation } from 'react-i18next';
 import { ExplorePatternCard } from './ExplorePatternCard';
 import { ExplorePatternTable, type TableSortProps } from './ExplorePatternTable';
+import { getPatternAuthorKey, isAuthorKeyName } from './exploreCatalog';
 import type { PatternGroup } from './exploreFiltering';
-import type { GroupMode, ViewMode } from './exploreTypes';
+import type { ExplorePattern, GroupMode, ViewMode } from './exploreTypes';
 import type { PatternViewProps } from './exploreViewTypes';
+
+/** Returns whether a pattern's author group is named after a person rather than "System". */
+function isAuthorName(pattern: ExplorePattern | undefined): boolean {
+  return pattern !== undefined && isAuthorKeyName(getPatternAuthorKey(pattern));
+}
 
 /** Props for {@link ExploreResults}. */
 interface ExploreResultsProps extends PatternViewProps, TableSortProps {
@@ -43,7 +49,13 @@ export function ExploreResults({
       {groupedPatterns.map(([category, categoryPatterns]) => (
         <PatternGallerySection
           key={category}
-          title={category}
+          title={
+            groupMode === 'author' && isAuthorName(categoryPatterns[0]) ? (
+              <bdi translate="no">{category}</bdi>
+            ) : (
+              category
+            )
+          }
           count={categoryPatterns.length}
           viewMode={viewMode}
         >

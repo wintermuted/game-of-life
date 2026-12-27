@@ -77,7 +77,11 @@ export function PatternCard({
             href,
             className: 'explore-card-title-link',
             onClick: onOpen,
-            children: <h3>{name}</h3>,
+            children: (
+              <h3>
+                <bdi translate="no">{name}</bdi>
+              </h3>
+            ),
           })}
           {sourceBadge}
         </div>
