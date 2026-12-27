@@ -1,5 +1,6 @@
-// Loads every page reachable without signing in in both pseudo-locales and fails on text
-// that did not come from a catalog, a wrong <html lang> or dir, and sideways scrolling.
+// Loads every page reachable without signing in in both pseudo-locales, and Home again in the
+// dark theme, and fails on text that did not come from a catalog, a wrong <html lang> or dir,
+// and sideways scrolling.
 // It also fails when Explore cuts off a ruleset badge, and when a tooltip on Play's board leaves the
 // board or wraps to more than two lines, or one on its minimap covers another of its buttons.
 // Run with `npx nx run @game-of-life/app:pseudo-locale`.
@@ -66,20 +67,40 @@ async function findCutRulesetBadges(page: Page): Promise<string[]> {
   );
 }
 
+/** Waits until a page has loaded. */
+async function pageLoads(page: Page): Promise<void> {
+  await page.locator('main').waitFor();
+  await page.waitForLoadState('networkidle');
+}
+
 for (const { name, route } of PAGES) {
   for (const locale of LOCALES) {
     test(`${name} works in ${locale}`, async ({ page }) => {
       await expectPseudoLocalized(page, route || './', {
         locale,
         allow: CATALOG_CONTENT,
-        ready: async (readyPage) => {
-          await readyPage.locator('main').waitFor();
-          await readyPage.waitForLoadState('networkidle');
-        },
+        ready: pageLoads,
       });
     });
   }
 }
+
+// The footer's theme switch names the theme it turns on, so its "Light" shows only in the dark
+// theme.
+test.describe('in the dark theme', () => {
+  test.use({ colorScheme: 'dark' });
+  for (const locale of LOCALES) {
+    test(`landing works in ${locale}`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('themeMode', 'dark'));
+      await expectPseudoLocalized(page, './', {
+        locale,
+        allow: CATALOG_CONTENT,
+        ready: pageLoads,
+      });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    });
+  }
+});
 
 // A ruleset's name and notation can be wider than a card or a table column, and the badge has
 // to wrap rather than lose the end of the notation.

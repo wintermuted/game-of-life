@@ -83,7 +83,7 @@ the [Terraform setup and operational guide](../infra/terraform/hosted-developmen
 
 The README's WCAG checks badge reads `badges/accessibility.json` from the live
 site, a [Shields.io endpoint](https://shields.io/badges/endpoint-badge) file
-that the page scans write, such as `passing · 197 tests`. The site deploys with
+that the page scans write, such as `passing · 201 tests`. The site deploys with
 it even when the scans fail, so the badge then turns red, and it says
 `failing · no scans ran` if they didn't run. PR previews publish their own copy
 under `previews/pr-<number>/badges/` without changing production's. See

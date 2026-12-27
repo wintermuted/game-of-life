@@ -301,7 +301,9 @@ Checks that run in CI:
   value that a message
   interpolates into an attribute or the title, such as the board title in My
   boards' `Open {{title}} in Play` labels, unless all of it is an `en-US` number
-  or date. The suite also loads Explore's cards and table 1280 and 360 px wide
+  or date. The suite loads Home again in the dark theme, since the footer's theme
+  switch names the theme it turns on and reads "Light" only there. It loads
+  Explore's cards and table 1280 and 360 px wide
   and fails when a ruleset badge's text runs past the edge of its card or column,
   which corpo's check can't see because the page doesn't scroll sideways. It also
   loads Play at 1280 × 800, 1024 × 700 and 320 × 740 in play and edit mode and
@@ -339,7 +341,7 @@ Checks that run in CI:
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.
 Its `STATES` list holds what people open on those pages after they load, such as
-the Patterns tab, menus, dialogs and a toast. Both checks open each one on a
+the Patterns tab, menus, dialogs and the toasts on Play and Explore. Both checks open each one on a
 desktop and on a phone, so add a new menu, dialog or panel there too.
 
 When the pass reports text, fix it in this order:
