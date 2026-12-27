@@ -4,6 +4,7 @@ export { syncDocumentLanguage } from './documentLanguage';
 export { createFormatters, type Formatters } from './formatters';
 export { useFormatters } from './useFormatters';
 export { translateOrDefault } from './translateOrDefault';
+export { isolate } from './isolate';
 export { LANGUAGE_OPTIONS, type LanguageOption } from './languages';
 export type { Translation } from './translation';
 export {

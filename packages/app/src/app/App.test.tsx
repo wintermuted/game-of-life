@@ -96,4 +96,19 @@ describe('App Dark Mode Toggle', () => {
     );
     expect(link).toHaveAttribute('hreflang', 'en');
   });
+
+  it('lists shortcut keys left to right, as typed, in every language', () => {
+    render(
+      <MemoryRouter>
+        <ThemeProviderWrapper>
+          <App />
+        </ThemeProviderWrapper>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    const keys = [...screen.getByRole('dialog').querySelectorAll('kbd')];
+    expect(keys.length).toBeGreaterThan(0);
+    expect(new Set(keys.map((key) => key.dir))).toStrictEqual(new Set(['ltr']));
+  });
 });

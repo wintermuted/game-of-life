@@ -118,7 +118,7 @@ export function SimulationMetrics({
           empty={t('diagnostics.noLiveCellsByColor')}
           items={liveColorLeaderboard.map(({ color, count }) => ({
             id: color,
-            label: color,
+            label: <bdi translate="no">{color}</bdi>,
             color,
             value: count,
             valueLabel: t('diagnostics.liveCellsCount', { count }),
@@ -138,7 +138,7 @@ export function SimulationMetrics({
           empty={t('diagnostics.noOvercrowdingDeathsByOtherColor')}
           items={overcrowdingPressureLeaderboard.map(({ color, count }) => ({
             id: color,
-            label: color,
+            label: <bdi translate="no">{color}</bdi>,
             color,
             value: count,
             valueLabel: t('diagnostics.overcrowdingDeathsCount', { count }),
@@ -158,7 +158,7 @@ export function SimulationMetrics({
             hasExperimentalRulesEnabled
               ? experimentalBirthLeaderboard.map(({ color, count, tieBreakCount }) => ({
                   id: color,
-                  label: color,
+                  label: <bdi translate="no">{color}</bdi>,
                   color,
                   value: count,
                   valueLabel:

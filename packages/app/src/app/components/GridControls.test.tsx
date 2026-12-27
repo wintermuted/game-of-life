@@ -44,6 +44,13 @@ describe('GridControls', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
+  it('isolates the mode toggle tooltip key, so it keeps its order in right-to-left text', () => {
+    render(<GridControls {...defaultProps} />);
+    expect(
+      screen.getByRole('button', { name: 'Edit' }).closest('.control-tooltip-trigger'),
+    ).toHaveAttribute('data-tooltip', 'Edit (\u2068M\u2069)');
+  });
+
   it('shows Pause button when game is running', () => {
     render(<GridControls {...defaultProps} isGameRunning={true} />);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
