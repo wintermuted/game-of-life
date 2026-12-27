@@ -67,17 +67,25 @@ describe('shell', () => {
   test('the plugin serves English and writes a shell for each language', () => {
     const { handler, generateBundle } = hooks(localizedShell());
     const emitted: unknown[] = [];
+    const languages = SHELL_TEXT.map((text) => text.language);
 
     expect(() => generateBundle.call({ emitFile: () => undefined })).toThrow('no index.html');
-    expect(handler(indexHtml)).toBe(renderShell(indexHtml, SHELL_TEXT[0]));
+    expect(handler(indexHtml)).toBe(renderShell(indexHtml, SHELL_TEXT[0], languages));
     generateBundle.call({ emitFile: (file) => emitted.push(file) });
     expect(emitted).toStrictEqual(
       SHELL_TEXT.map((text) => ({
         type: 'asset',
         fileName: `index.${text.language}.html`,
-        source: renderShell(indexHtml, text),
+        source: renderShell(indexHtml, text, languages),
       })),
     );
+  });
+
+  test('the development server lists no other shell, so its page never moves', () => {
+    const { handler } = hooks(localizedShell());
+
+    expect(handler('<i>%SHELL_LANGUAGES%</i>', { server: {} })).toBe('<i>en</i>');
+    expect(handler('<i>%SHELL_LANGUAGES%</i>')).toBe('<i>en es</i>');
   });
 
   test('the plugin fails the build when index.html links a file Vite bundles', () => {
@@ -90,7 +98,7 @@ describe('shell', () => {
 
 function hooks(plugin: Plugin) {
   const { handler } = plugin.transformIndexHtml as unknown as {
-    handler: (html: string) => string;
+    handler: (html: string, context?: { server?: unknown }) => string;
   };
   const generateBundle = plugin.generateBundle as unknown as (this: {
     emitFile: (file: unknown) => void;

@@ -61,6 +61,19 @@ copies the page before Vite resolves the URLs of files it bundles, so
 `vite.config.mts` loads the plugin with Vite's `runnerImport`, because Node
 can't import the TypeScript catalogs itself.
 
+GitHub Pages and `vite preview` can't choose a shell for each request, so the
+English shell's first script moves to `index.<language>.html` when the language
+the app will start in has one. It picks that language the way the app's
+detector does: `?lng=`, then the saved choice, then the browser's languages, an
+exact match before a language part. It moves with the route in the `?/route`
+form that `404.html` uses, which the next script turns back into the route, so
+the address bar keeps the route. It never moves from a language shell, or from
+an address that already names one, so it can't loop. The build lists the
+languages with a shell in `%SHELL_LANGUAGES%`. The development server lists
+only English, so it never moves. The hosted server's Content-Security-Policy
+blocks inline scripts, so there `Accept-Language` alone chooses.
+`src/i18n/shellScript.spec.ts` and `e2e/language-shell.e2e.ts` test it.
+
 The identity server's diagnostic page (`/diagnostic`) can't import the app's
 catalogs, so `packages/server/src/diagnostic.ts` holds its English and Spanish
 text. It picks the language from `Accept-Language` too, falls back to English,
@@ -277,9 +290,9 @@ profile fields are marked `translate="no"` because they are stored sample data.
 - Pattern names, categories, tags and descriptions are English in every language.
 - Seeded sample profiles and boards (`creatorProfileMap`, `StoredProfileUser`,
   and `socialPatternCatalog.ts`) contain English display text.
-- GitHub Pages and `vite preview` can't pick a shell for each request, so they
-  serve the English `index.html` to everyone. A reader with JavaScript off sees
-  English there.
+- With JavaScript off, GitHub Pages and `vite preview` serve the English
+  `index.html`, so a reader without scripts, and a link preview, sees English
+  there.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
 - Real translations beyond Spanish, and review of the Spanish text by a native
