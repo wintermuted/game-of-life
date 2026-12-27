@@ -209,7 +209,11 @@ describe('Explicit separate account destinations', () => {
     );
     expect(screen.queryByRole('button', { name: /Save again/ })).toBeNull();
     expect(screen.getByLabelText('Edited grid')).toHaveTextContent('abcdef');
-    expect(screen.getByRole('heading', { name: record.title })).toBeVisible();
+    expect(
+      within(screen.getByRole('heading', { name: record.title })).getByText(record.title, {
+        selector: 'bdi[translate="no"]',
+      }),
+    ).toBeVisible();
   });
   test('leaves a newer remote revision and editor intact when deletion conflicts', async () => {
     vi.spyOn(api, 'listAccountBoards').mockResolvedValue([record]);

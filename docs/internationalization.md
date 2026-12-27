@@ -303,6 +303,13 @@ Checks that run in CI:
   release includes wintermuted/wintermuted-ui#169. It also fails when the Cell
   Data JSON doesn't read left to right from the code block's left edge, or the
   code sample around it doesn't follow the page's direction.
+- **Names in right-to-left text.** `packages/app/e2e/rtl-names.e2e.ts` runs with the
+  pseudo-locale pass. It gives people and boards names such as `#1 fan` and `5 MB!`,
+  and fails when one draws out of order in `en-Arab`. The `e2e` build has hosted
+  sign-in off, so `playwright.config.ts` also starts a development server with
+  `VITE_LOCAL_IDENTITY=1`, and `e2e/signedIn.ts` answers its session and board
+  requests in the browser. The checks of Play's account panel, My boards and the
+  stars dialog run there.
 
 The app's pages are listed in `packages/app/e2e/routes.mjs`, which the
 accessibility check shares, so a new route is covered by both. The `routes.mjs` list covers every route reachable without signing in.
