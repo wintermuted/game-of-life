@@ -265,8 +265,8 @@ function Profile(): React.JSX.Element {
                 {viewedUser.avatarInitials}
               </div>
               <div>
-                <h2 className="profile-identity-name" translate="no">
-                  <bdi>{viewedUser.name}</bdi>
+                <h2 className="profile-identity-name">
+                  <bdi translate="no">{viewedUser.name}</bdi>
                 </h2>
                 <p className="profile-identity-handle" translate="no">
                   {viewedUser.email}
