@@ -26,15 +26,20 @@ test("every Playwright image is the lockfile's version", () => {
 
 test('browser jobs run Chromium from the Playwright image', () => {
   const { jobs } = parse(read('run-tests.yml'));
-  for (const job of ['accessibility', 'pseudo-locales']) {
+  const browserJobs = [
+    ['accessibility', jobs.accessibility],
+    ['pseudo-locales', jobs['pseudo-locales']],
+    ['hosted acceptance', parse(read('hosted-acceptance.yml')).jobs.browser],
+  ];
+  for (const [name, job] of browserJobs) {
     assert.deepEqual(
-      jobs[job].container,
+      job.container,
       { image: playwrightImage(), options: '--user 1001 --ipc=host' },
-      job,
+      name,
     );
     assert.ok(
-      jobs[job].steps.some((step) => step.run === 'node .github/scripts/playwright-image.cjs'),
-      `${job} checks the image's Chromium`,
+      job.steps.some((step) => step.run === 'node .github/scripts/playwright-image.cjs'),
+      `${name} checks the image's Chromium`,
     );
   }
   const identity = parse(read('identity-e2e.yml')).jobs.browser.steps.map((step) => step.run ?? '');
@@ -45,10 +50,9 @@ test('browser jobs run Chromium from the Playwright image', () => {
   assert.match(identity[serve], /PLAYWRIGHT_WS_ENDPOINT=/);
 });
 
-test('only hosted acceptance installs browsers or system libraries', () => {
+test('no workflow installs browsers or system libraries', () => {
   const installing = workflows
     .filter(({ text }) => /playwright install|install-deps|apt-get|apt install/.test(text))
     .map(({ name }) => name);
-  // Hosted acceptance can only run against the hosted environment; see its comment.
-  assert.deepEqual(installing, ['hosted-acceptance.yml']);
+  assert.deepEqual(installing, []);
 });
