@@ -12,7 +12,8 @@ name: Deploy to GitHub Pages
 #   site    - Builds and stages the site, puts the badge in it, and keeps it as an artifact. It
 #             runs on pull requests too, so the failing badge can be checked there.
 #   preview - Pull requests only: pushes the site to previews/pr-<number>/ and posts the
-#             preview comment. It never changes the root.
+#             preview comment. It never changes the root, and skips itself when its PR has
+#             closed or moved to a newer commit, so a late run can't bring back a removed preview.
 #   deploy  - Pushes to master only: replaces the gh-pages root, keeping the previews, inside the
 #             pages-production lock, so an older run can never push after a newer one. It skips
 #             itself when its commit is no longer master's head or its run has a later attempt.
@@ -101,7 +102,8 @@ jobs:
       pull-requests: write
       deployments: write
     # One group per PR, shared with its cleanup, so a new PR never cancels another PR's pending
-    # preview. Pushes to gh-pages retry on a fresh tip instead.
+    # preview, and a cleanup never runs between this job's check and its push. Pushes to gh-pages
+    # retry on a fresh tip instead.
     concurrency:
       group: pages-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -109,8 +111,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # A run can reach this job after its PR has closed and the cleanup has removed the preview,
+      # or after a newer commit's run has started. Pushing then would bring back a stale preview,
+      # so every later step runs only for an open PR at this run's head.
+      - name: Check the PR is still open at this run's head
+        id: current
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { previewIsCurrent } = require('./.github/scripts/pr-previews.cjs');
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+            });
+            const { current, reason } = previewIsCurrent(pr, context.payload.pull_request.head.sha);
+            if (current) core.info(reason);
+            else core.notice(`Not deploying the preview: ${reason}`);
+            core.setOutput('current', String(current));
+
       - name: Create PR deployment record
         id: create_deployment
+        if: steps.current.outputs.current == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -127,17 +149,20 @@ jobs:
             core.setOutput('deployment_id', String(deployment.data.id));
 
       - name: Download the site
+        if: steps.current.outputs.current == 'true'
         uses: actions/download-artifact@v4
         with:
           name: site
           path: _site
 
       - name: Configure git identity
+        if: steps.current.outputs.current == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Deploy the preview to gh-pages
+        if: steps.current.outputs.current == 'true'
         run: |
           # Other PRs deploy in parallel, so stage onto the latest gh-pages tip and
           # retry with a fast-forward push rather than force-pushing over them.
@@ -171,6 +196,7 @@ jobs:
           exit 1
 
       - name: Post PR preview comment
+        if: steps.current.outputs.current == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -189,7 +215,7 @@ jobs:
             });
 
       - name: Mark PR deployment success
-        if: success()
+        if: success() && steps.current.outputs.current == 'true'
         uses: actions/github-script@v7
         with:
           script: |

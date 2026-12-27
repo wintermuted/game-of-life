@@ -62,7 +62,7 @@ function selectJobs(files, affectedProjects, forceAll = false, deploy = false) {
       projects.includes('@game-of-life/app') ||
       projects.includes('@game-of-life/storybook') ||
       matches(
-        /^\.github\/(?:workflows\/deploy-pages\.yml|scripts\/(?:a11y-badge|a11y-report|badge|bundle-size|coverage-badge|stage-pages)(?:\.spec)?\.cjs)$/,
+        /^\.github\/(?:workflows\/(?:deploy-pages|cleanup-pr-preview)\.yml|scripts\/(?:a11y-badge|a11y-report|badge|bundle-size|coverage-badge|pr-previews|stage-pages)(?:\.spec)?\.cjs)$/,
       ),
     codeql:
       runtime ||
