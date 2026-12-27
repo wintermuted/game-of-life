@@ -1,5 +1,0 @@
-import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{A as t,d as n,j as r,t as i}from"./src-B5u5Poek.js";import{t as a}from"./jsx-runtime-MKhVqBIO.js";import{n as o,t as s}from"./withLiveArgs-kX_w5kA8.js";var c,l,u,d,f,p;function m(){return(m=e((()=>{i(),s(),c=a(),{fn:l}=__STORYBOOK_MODULE_TEST__,u={title:`Product/Primitives/ColorPaletteSelector`,component:n,args:{selectedPaletteId:r,disabled:!1,onPaletteChange:l()},argTypes:{selectedPaletteId:{control:`select`,options:t.map(e=>e.id)}},render:o(function(e,t){return(0,c.jsx)(n,{...e,onPaletteChange:n=>{e.onPaletteChange(n),t({selectedPaletteId:n})}})})},d={},f={args:{disabled:!0}},p=[`Default`,`Disabled`],d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`{}`,...d.parameters?.docs?.source}}},f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`{
-  args: {
-    disabled: true
-  }
-}`,...f.parameters?.docs?.source}}}})))()}m();export{d as Default,f as Disabled,p as __namedExportsOrder,u as default};
