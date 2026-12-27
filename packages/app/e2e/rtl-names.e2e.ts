@@ -131,7 +131,9 @@ test('Play keeps board and user names in order in en-Arab', async ({ page }) => 
 test('Profile keeps board and user names in order in en-Arab', async ({ page }) => {
   await open(page, 'profile', '.profile-board-card');
 
-  await expectInOrder(page.locator('.profile-identity-name'), USER, 'the profile name');
+  const name = page.locator('.profile-identity-name');
+  await expectInOrder(name, USER, 'the profile name');
+  await expect.soft(name.locator('bdi')).toHaveAttribute('translate', 'no');
   const cards = page.locator('.profile-board-card');
   const mine = cards.filter({ hasText: MINE });
   await expectInOrder(mine.locator('.profile-card-board-title-link'), MINE, "a board's title");
