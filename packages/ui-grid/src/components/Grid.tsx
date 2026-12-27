@@ -8,7 +8,7 @@ import {
 } from '@game-of-life/core';
 import '../styles/Grid.css';
 import CanvasGrid from './CanvasGrid';
-import { ColorPalette, useThemeMode } from '@game-of-life/ui';
+import { ColorPalette, shortcutLetter, useThemeMode } from '@game-of-life/ui';
 import GridMinimap from './GridMinimap';
 import { parseCoordinateKey, ViewportMetrics } from './useMinimapGeometry';
 import { useTranslation } from 'react-i18next';
@@ -281,7 +281,7 @@ function Grid({
       if (isInteractiveKeyboardTarget(event.target)) return;
       if (event.defaultPrevented) return;
 
-      switch (event.key.toLowerCase()) {
+      switch (shortcutLetter(event)) {
         case 'q':
           event.preventDefault();
           handleZoomOut();

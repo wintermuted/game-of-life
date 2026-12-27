@@ -77,4 +77,41 @@ describe('Grid minimap integration', () => {
     );
     expect(readout).toHaveTextContent('Center: (20, -10)');
   });
+
+  // The keys a US layout labels Q, W, E, R, A, S and D type these on other layouts.
+  test.each([
+    ['Russian', { q: 'й', w: 'ц', e: 'у', r: 'к', a: 'ф', s: 'ы', d: 'в' }],
+    ['Greek', { q: ';', w: 'ς', e: 'ε', r: 'ρ', a: 'α', s: 'σ', d: 'δ' }],
+  ])('pans, centers and zooms from the letter keys of a %s layout', (_layout, keys) => {
+    const { container } = render(<Grid game={new Game({})} />);
+    const readout = container.querySelector('.grid-overlay-readout');
+    const zoom = container.querySelector('.grid-overlay-minimap-zoom-value');
+    const press = (letter: keyof typeof keys): void => {
+      fireEvent.keyDown(window, { key: keys[letter], code: `Key${letter.toUpperCase()}` });
+    };
+
+    press('d');
+    expect(readout).toHaveTextContent('Center: (10, -1)');
+    press('w');
+    expect(readout).toHaveTextContent('Center: (10, 9)');
+    press('a');
+    expect(readout).toHaveTextContent('Center: (0, 9)');
+    press('d');
+    press('s');
+    expect(readout).toHaveTextContent('Center: (10, -1)');
+    press('r');
+    expect(readout).toHaveTextContent('Center: (0, -1)');
+    press('e');
+    expect(zoom).toHaveTextContent('8');
+    press('q');
+    expect(zoom).toHaveTextContent('7');
+  });
+
+  test('follows the typed letter on a Latin layout, such as A on AZERTY’s Q key', () => {
+    const { container } = render(<Grid game={new Game({})} />);
+
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyQ' });
+    expect(container.querySelector('.grid-overlay-readout')).toHaveTextContent('Center: (-10, -1)');
+    expect(container.querySelector('.grid-overlay-minimap-zoom-value')).toHaveTextContent('7');
+  });
 });

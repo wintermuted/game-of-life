@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
+import { shortcutLetter } from '@game-of-life/ui';
 import {
   rotateStampRotationClockwise,
   rotateStampRotationCounterClockwise,
@@ -20,7 +21,8 @@ import type { BoardNotifications } from './useBoardNotifications';
  * - `]`, `R` / `[`: rotate the stamp clockwise or counterclockwise, with
  *   the stamp tool in edit mode.
  *
- * Repeated keys and keys typed in form controls are ignored.
+ * Repeated keys and keys typed in form controls are ignored. Letters match by key position on
+ * layouts that don't type Latin letters, such as Russian, through {@link shortcutLetter}.
  */
 export function usePlaygroundShortcuts(input: {
   board: Pick<PlaygroundBoardState, 'isEditMode'>;
@@ -64,7 +66,8 @@ export function usePlaygroundShortcuts(input: {
       return;
     }
 
-    if (event.key.toLowerCase() === 'm') {
+    const letter = shortcutLetter(event);
+    if (letter === 'm') {
       event.preventDefault();
       if (isEditMode) {
         enterPlayMode();
@@ -75,15 +78,11 @@ export function usePlaygroundShortcuts(input: {
     }
 
     const isIncreaseKey =
-      event.code === 'NumpadAdd' ||
-      (event.code === 'Equal' && event.shiftKey) ||
-      event.key.toLowerCase() === 'x';
+      event.code === 'NumpadAdd' || (event.code === 'Equal' && event.shiftKey) || letter === 'x';
     const isDecreaseKey =
-      event.code === 'Minus' || event.code === 'NumpadSubtract' || event.key.toLowerCase() === 'z';
+      event.code === 'Minus' || event.code === 'NumpadSubtract' || letter === 'z';
 
     if (isEditMode && activeEditTool === 'stamp' && stampPattern) {
-      const key = event.key.toLowerCase();
-
       if (event.key === ']') {
         event.preventDefault();
         rotateStampPattern();
@@ -106,7 +105,7 @@ export function usePlaygroundShortcuts(input: {
         return;
       }
 
-      if (key === 'r') {
+      if (letter === 'r') {
         event.preventDefault();
         rotateStampPattern();
         setRotateStampKeyPressToken((previous) => previous + 1);

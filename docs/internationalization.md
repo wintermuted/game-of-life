@@ -91,6 +91,10 @@ and sets `lang` and `dir` to match. A new language needs its text there as well.
   (`{{count, number}} de patrones`).
 - Put keyboard key names in `…Hotkey` keys. The pseudo-locale generator leaves
   them as typed.
+- Match a letter shortcut with `shortcutLetter(event)` from `@game-of-life/ui`,
+  not `event.key`. It keeps the typed letter on Latin layouts such as AZERTY, and
+  on layouts that type other letters there, such as Russian or Greek, it uses the
+  key's position, so the key a US layout labels with the letter works.
 - Glyphs and syntax, such as `ⓘ` or JSON brackets, belong in named constants, not
   JSX literals.
 - Labels looked up by a runtime id, such as palettes and rules, use
