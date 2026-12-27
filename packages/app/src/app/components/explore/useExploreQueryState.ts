@@ -52,7 +52,8 @@ export interface ExploreQueryState extends ExploreQueryValues {
  *   is already the sort field.
  * - `handleTableSortDirection`: the same, but a new field starts descending.
  * - `clearFilters`: clears every filter, and also resets sort and grouping
- *   when passed `true`.
+ *   when passed `true`. It keeps the view mode either way: cards or table is
+ *   a layout choice, not part of what the results show.
  */
 export function useExploreQueryState(options: QueryOptions): ExploreQueryState & {
   handleTableSort: (field: SortField) => void;

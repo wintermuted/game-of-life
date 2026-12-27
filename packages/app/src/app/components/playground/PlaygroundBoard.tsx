@@ -70,7 +70,6 @@ export function PlaygroundBoard(props: {
     | 'handlePaletteChange'
     | 'handleDrawColorChange'
     | 'handleCustomColorCommitted'
-    | 'handleBoardMouseMove'
     | 'copyCurrentURL'
     | 'toggleBoardMaximized'
   >;
@@ -130,7 +129,6 @@ export function PlaygroundBoard(props: {
     handlePaletteChange,
     handleDrawColorChange,
     handleCustomColorCommitted,
-    handleBoardMouseMove,
     copyCurrentURL,
     toggleBoardMaximized,
   } = props.presentation;
@@ -140,7 +138,6 @@ export function PlaygroundBoard(props: {
   return (
     <div
       className={`left-column wm-sidebar-layout-main${isBoardMaximized ? ' board-maximized' : ''}`}
-      onMouseMove={handleBoardMouseMove}
     >
       <Grid
         game={game}

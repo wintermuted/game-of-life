@@ -20,7 +20,10 @@ export interface PlaygroundBoardState {
   currentPattern: LifeGrid;
   /** The rules the simulation uses. */
   rules: GameRules;
-  /** Whether the game will be rebuilt from the pattern on the next render. */
+  /**
+   * Whether the game was just rebuilt from the pattern and its generation
+   * count, stats and metrics are about to reset.
+   */
   boardNeedsInitialization: boolean;
   /** The number of generations run since the board was last initialized. */
   generation: number;
@@ -29,8 +32,9 @@ export interface PlaygroundBoardState {
   /** Live cell, birth and death counts for the latest generation. */
   stats: GameStats;
   /**
-   * The game as of this render. Use {@link PlaygroundBoardState.getGame} for
-   * the latest instance after a rebuild.
+   * The game as of this render. A handler that rebuilds the board and then
+   * reads the game in the same event should use
+   * {@link PlaygroundBoardState.getGame}.
    */
   game: Game;
   /** Returns the latest game instance. */
@@ -97,24 +101,27 @@ export function usePlaygroundBoard(): PlaygroundBoardState {
   useEffect(() => {
     if (boardNeedsInitialization) {
       console.info('Board needs Initialization');
-      const nextGame = new Game(currentPattern, rules);
-      gameRef.current = nextGame;
       setBoardInitialization(false);
       setGeneration(0);
-      setStats(nextGame.getStats());
+      setStats(game.getStats());
       setLastGenerationInteractions(EMPTY_GENERATION_INTERACTION_METRICS);
       setOvercrowdingDeathLedgerByPressureColor({});
     }
-  }, [boardNeedsInitialization, currentPattern, rules]);
+  }, [boardNeedsInitialization, game]);
+  /** Swaps in a new game at once, so this render and its handlers already use it. */
+  function rebuildGame(grid: LifeGrid): void {
+    gameRef.current = new Game(grid, getGame().getRules());
+    setBoardInitialization(true);
+  }
   function replacePattern(grid: LifeGrid): void {
     setCurrentPattern(grid);
-    setBoardInitialization(true);
+    rebuildGame(grid);
   }
   function getGame(): Game {
     return gameRef.current ?? game;
   }
   function reinitializeBoard(): void {
-    setBoardInitialization(true);
+    rebuildGame(currentPattern);
   }
   function updateRules(nextRules: GameRules): void {
     setRules(nextRules);

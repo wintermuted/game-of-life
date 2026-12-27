@@ -28,8 +28,6 @@ export interface BoardPresentation {
   handleDrawColorChange: (color: string) => void;
   /** Called when the user commits a custom color; shows a notification. */
   handleCustomColorCommitted: (color: string) => void;
-  /** Called when the pointer moves over the board, to show hidden controls. */
-  handleBoardMouseMove: () => void;
   /** Copies the page URL to the clipboard and reports the result. */
   copyCurrentURL: () => void;
   /** Switches the board between maximized and normal size. */
@@ -66,8 +64,6 @@ export function useBoardPresentation(input: {
 
   const [isBoardMaximized, setIsBoardMaximized] = useState(false);
 
-  const [showMaximizedControls, setShowMaximizedControls] = useState(true);
-
   const [cellDataCopied, setCellDataCopied] = useState(false);
 
   const [isBirthDeathPreviewEnabled, setIsBirthDeathPreviewEnabled] = useState(true);
@@ -78,7 +74,6 @@ export function useBoardPresentation(input: {
     top: number;
   }>(null);
 
-  const maximizeControlsHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cellDataCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
 
@@ -124,7 +119,6 @@ export function useBoardPresentation(input: {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (maximizeControlsHideTimer.current) clearTimeout(maximizeControlsHideTimer.current);
       if (cellDataCopyTimer.current) clearTimeout(cellDataCopyTimer.current);
     };
   }, []);
@@ -136,21 +130,6 @@ export function useBoardPresentation(input: {
       if (cellDataCopyTimer.current) clearTimeout(cellDataCopyTimer.current);
       cellDataCopyTimer.current = setTimeout(() => setCellDataCopied(false), 1500);
     });
-  }
-
-  function scheduleMaximizedControlsHide(): void {
-    if (maximizeControlsHideTimer.current) clearTimeout(maximizeControlsHideTimer.current);
-    maximizeControlsHideTimer.current = setTimeout(() => {
-      setShowMaximizedControls(false);
-    }, 1600);
-  }
-
-  function handleBoardMouseMove(): void {
-    if (!isBoardMaximized) return;
-    if (!showMaximizedControls) {
-      setShowMaximizedControls(true);
-    }
-    scheduleMaximizedControlsHide();
   }
 
   function copyCurrentURL(): void {
@@ -167,18 +146,7 @@ export function useBoardPresentation(input: {
   }
 
   function toggleBoardMaximized(): void {
-    setIsBoardMaximized((previous) => {
-      const next = !previous;
-
-      if (next) {
-        setShowMaximizedControls(true);
-        scheduleMaximizedControlsHide();
-      } else if (maximizeControlsHideTimer.current) {
-        clearTimeout(maximizeControlsHideTimer.current);
-      }
-
-      return next;
-    });
+    setIsBoardMaximized((previous) => !previous);
   }
   return {
     activeDrawColor,
@@ -192,7 +160,6 @@ export function useBoardPresentation(input: {
     handlePaletteChange,
     handleDrawColorChange,
     handleCustomColorCommitted,
-    handleBoardMouseMove,
     copyCurrentURL,
     toggleBoardMaximized,
     activeSidebarTab,

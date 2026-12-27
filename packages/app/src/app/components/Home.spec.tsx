@@ -118,10 +118,13 @@ describe('Home board transitions', () => {
     fireEvent.click(screen.getByText('dialogs.yesReset'));
     expect(gridProps().game.getStatus()).toStrictEqual(oscillator);
   });
-  test('the two stability effects pause a stable board after ten generations', () => {
+  test('pauses a stable board after twenty generations, counting each generation once', () => {
     mount(block);
     fireEvent.click(screen.getByText('toggle'));
-    advance(9);
+    advance(10);
+    fireEvent.click(screen.getByText('toggle'));
+    fireEvent.click(screen.getByText('toggle'));
+    advance(8);
     expect(controls().isGameRunning).toBe(true);
     advance(1);
     expect(controls().isGameRunning).toBe(false);
@@ -464,7 +467,7 @@ describe('Home board transitions', () => {
     fireEvent.keyDown(window, { code: 'KeyX', key: 'x' });
     expect(controls().generationSpeed).toBe(10);
   });
-  test('maximized and cell-copy timers are cleaned up with the presentation owner', async () => {
+  test('the maximized class and cell-copy timer are cleaned up with the presentation owner', async () => {
     const schedule = vi.spyOn(globalThis, 'setTimeout');
     const cancel = vi.spyOn(globalThis, 'clearTimeout');
     Object.defineProperty(navigator, 'clipboard', {
@@ -481,9 +484,9 @@ describe('Home board transitions', () => {
     view.unmount();
     expect(document.body.classList.contains('gol-board-maximized')).toBe(false);
     const ownedTimers = schedule.mock.calls.flatMap((call, index) =>
-      call[1] === 1500 || call[1] === 1600 ? [schedule.mock.results[index].value] : [],
+      call[1] === 1500 ? [schedule.mock.results[index].value] : [],
     );
-    expect(ownedTimers).toHaveLength(2);
+    expect(ownedTimers).toHaveLength(1);
     for (const timer of ownedTimers) expect(cancel).toHaveBeenCalledWith(timer);
   });
 });
