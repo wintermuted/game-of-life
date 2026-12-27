@@ -185,6 +185,18 @@ test('API-issued signed HTTPS artifact download never receives the GitHub bearer
   }
 });
 
+test('an artifact redirect without a usable Location fails with an evidence error', async (): Promise<void> => {
+  const routes = apiFixture();
+  const downloadPath = `/repos/${consumerRepository}/actions/artifacts/501/zip`;
+  for (const headers of [{}, { location: '/relative/evidence.zip' }]) {
+    routes.set(downloadPath, new Response(null, { status: 302, headers }));
+    await assert.rejects(client(routes).report(database, 'master', 'hosted-database-evidence'), {
+      name: 'Error',
+      message: 'Artifact redirect must be an authenticated API-issued HTTPS URL.',
+    });
+  }
+});
+
 test('both scoped GitHub credentials are required without falling back across repository boundaries', (): void => {
   for (const tokens of [
     { consumer: 'test-consumer-token', provider: '' },

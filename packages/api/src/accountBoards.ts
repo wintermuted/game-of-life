@@ -135,8 +135,9 @@ export function isAccountBoardSnapshot(value: unknown): value is AccountBoardSna
  * @param mutation - The change to send. When omitted, sends a `GET` request.
  * @returns A promise of the response's parsed JSON body, which is not validated.
  * @throws `AccountBoardError` if the response status is not OK. Its code is `import_conflict`
- * for a `409` response whose body has that error, a code for the status such as
- * `session_ended` for `401`, or `unavailable` for other statuses.
+ * for a `409` response whose JSON body has that error, `revision_conflict` for any other `409`
+ * (including one whose body isn't JSON), a code for the status such as `session_ended` for `401`,
+ * or `unavailable` for other statuses.
  */
 export async function requestAccountBoards(
   path: string,
@@ -185,7 +186,7 @@ export async function requestAccountBoards(
       413: 'request_too_large',
     };
     if (response.status === 409) {
-      const error: unknown = await response.json();
+      const error: unknown = await response.json().catch((): undefined => undefined);
       if (object(error) && error.error === 'import_conflict')
         throw new AccountBoardError('import_conflict');
     }

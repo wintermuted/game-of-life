@@ -162,6 +162,8 @@ async function main(): Promise<void> {
   } finally {
     await client.end();
   }
+  // The error handler above sets the exit code for connection errors outside a query. The client
+  // is closed and the subprocesses below run synchronously, so this is the last place one can show.
   if (process.exitCode) throw new Error('Connection failed before the database subprocess.');
   const baseEnv = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: 'C.UTF-8' };
   if (operation === 'bootstrap') {
@@ -206,7 +208,6 @@ async function main(): Promise<void> {
       },
     );
   }
-  if (process.exitCode) throw new Error('Connection failed during the database operation.');
   if (operation !== 'inspect')
     console.log(
       `Hosted database ${operation} completed; no cross-project or application readiness claim.`,

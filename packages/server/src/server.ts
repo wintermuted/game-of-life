@@ -10,6 +10,7 @@ import { cleanupSecret, cleanupEndpoint } from './account-cleanup.js';
 import { hostedRuntime, trustedIngress } from './hosted.js';
 import { hostedUi } from './hosted-ui.js';
 import { sendDiagnosticPage, type DiagnosticNote } from './diagnostic.js';
+import { formBody, InvalidRequest } from './form-body.js';
 import {
   authorizeSession,
   sessionActivity,
@@ -89,26 +90,8 @@ function redirect(response: ServerResponse, url: string): void {
   response.writeHead(303, { Location: url });
   response.end();
 }
-/** An error for a malformed request, answered with `400` and its message. */
-class InvalidRequest extends Error {}
 /** An error for a request that fails an origin or CSRF check, answered with `403`. */
 class ForbiddenRequest extends Error {}
-/**
- * Reads a URL-encoded form body.
- *
- * @throws `InvalidRequest` if the body is not a form or is over 16 KB.
- */
-async function body(request: IncomingMessage): Promise<URLSearchParams> {
-  if (request.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
-    throw new InvalidRequest('Expected form body.');
-  }
-  let text = '';
-  for await (const chunk of request) {
-    text += chunk;
-    if (Buffer.byteLength(text) > 16384) throw new InvalidRequest('Body exceeds 16 KB.');
-  }
-  return new URLSearchParams(text);
-}
 /** Returns the request's session, checked and renewed with the provider, or `undefined`. */
 async function protectedSession(request: IncomingMessage): Promise<Session | undefined> {
   return store.admit(cookies(request).get(sessionCookie) ?? '', (session): Promise<boolean> =>
@@ -119,7 +102,7 @@ async function protectedSession(request: IncomingMessage): Promise<Session | und
 /** Handles an OIDC back-channel logout, signing out the provider session's app sessions. */
 async function backchannel(request: IncomingMessage, response: ServerResponse): Promise<void> {
   try {
-    const fields = await body(request);
+    const fields = await formBody(request);
     const tokens = fields.getAll('logout_token');
     if (tokens.length !== 1 || !tokens[0]) throw new InvalidRequest('Missing logout token.');
     let claims: Awaited<ReturnType<typeof logoutClaims>>;
@@ -177,7 +160,7 @@ const server = createServer(async (request, response): Promise<void> => {
       );
     }
     if (request.method === 'POST' && ['/login', '/logout'].includes(url.pathname)) {
-      const fields = await body(request);
+      const fields = await formBody(request);
       const jar = cookies(request);
       if (
         request.headers.origin !== config.origin ||
@@ -307,7 +290,7 @@ const server = createServer(async (request, response): Promise<void> => {
       let csrfField: string | null = null;
       const mutation = request.method === 'POST';
       if (mutation) {
-        const fields = await body(request);
+        const fields = await formBody(request);
         const value = fields.get('intent');
         if (
           request.headers.origin !== config.origin ||
