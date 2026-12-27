@@ -10,4 +10,5 @@ export { DisclosureSection } from './components/ui/DisclosureSection';
 export type { DisclosureSectionProps } from './components/ui/DisclosureSection';
 export { useDetailsMenu } from './hooks/useDetailsMenu';
 export type { DetailsMenuProps } from './hooks/useDetailsMenu';
+export { shortcutBracket } from './keyboard/shortcutBracket';
 export { shortcutLetter } from './keyboard/shortcutLetter';

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { shortcutLetter } from '@game-of-life/ui';
+import { shortcutBracket, shortcutLetter } from '@game-of-life/ui';
 import {
   rotateStampRotationClockwise,
   rotateStampRotationCounterClockwise,
@@ -21,8 +21,9 @@ import type { BoardNotifications } from './useBoardNotifications';
  * - `]`, `R` / `[`: rotate the stamp clockwise or counterclockwise, with
  *   the stamp tool in edit mode.
  *
- * Repeated keys and keys typed in form controls are ignored. Letters match by key position on
- * layouts that don't type Latin letters, such as Russian, through {@link shortcutLetter}.
+ * Repeated keys and keys typed in form controls are ignored. Letters and brackets match by key
+ * position on layouts that type other characters there, such as Russian, through
+ * {@link shortcutLetter} and {@link shortcutBracket}.
  */
 export function usePlaygroundShortcuts(input: {
   board: Pick<PlaygroundBoardState, 'isEditMode'>;
@@ -83,7 +84,8 @@ export function usePlaygroundShortcuts(input: {
       event.code === 'Minus' || event.code === 'NumpadSubtract' || letter === 'z';
 
     if (isEditMode && activeEditTool === 'stamp' && stampPattern) {
-      if (event.key === ']') {
+      const bracket = shortcutBracket(event);
+      if (bracket === ']') {
         event.preventDefault();
         rotateStampPattern();
         setRotateStampKeyPressToken((previous) => previous + 1);
@@ -94,7 +96,7 @@ export function usePlaygroundShortcuts(input: {
         return;
       }
 
-      if (event.key === '[') {
+      if (bracket === '[') {
         event.preventDefault();
         rotateStampPatternCounterClockwise();
         setRotateStampKeyPressToken((previous) => previous + 1);
