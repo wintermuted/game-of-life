@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="./gol-mark.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <!-- localizedShell in src/i18n/shell.ts fills each SHELL_ placeholder from the catalogs. -->
+    <meta name="description" content="Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Game of Life" />
+    <meta property="og:title" content="Game of Life | Draw, change the rules and share" />
+    <meta property="og:description" content="Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser." />
+    <meta property="og:url" content="https://wintermuted.github.io/game-of-life/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Game of Life | Draw, change the rules and share" />
+    <meta name="twitter:description" content="Try a starter pattern, switch rulesets and share the board by URL. Save experiments in your browser." />
+    <link rel="apple-touch-icon" href="/game-of-life/previews/pr-325/logo192.png" />
+    <link rel="manifest" href="/game-of-life/previews/pr-325/manifest.json" />
+    <title>Game of Life | Draw, change the rules and share</title>
+    <!-- Static hosts such as GitHub Pages can't pick a shell by Accept-Language, so the English
+         shell moves to the shell in the language the app will start in. It runs before the
+         script below, while a route from 404.html is still in the ?/ form that both shells read.
+         docs/internationalization.md explains it. -->
+    <script type="text/javascript">
+      (function (l, n, base, shell, languages) {
+        var route = l.pathname.indexOf(base) === 0 ? l.pathname.slice(base.length) : null;
+        // Only the source shell moves, and never from a shell's own URL, so it can't loop.
+        if (shell !== languages[0] || route === null || /^index\.[^/]*\.html$/.test(route)) return;
+        var encoded = l.search.charAt(1) === '/';
+        var query = l.search.slice(1);
+        if (encoded) query = query.indexOf('&') < 0 ? '' : query.slice(query.indexOf('&') + 1);
+        // Like the app's language detector: ?lng=, then the saved choice, then the browser.
+        var codes = [];
+        var lng = /(?:^|&|~and~)lng=([^&~]*)/.exec(query);
+        if (lng) codes.push(lng[1]);
+        try {
+          var saved = window.localStorage.getItem('i18nextLng');
+          if (saved) codes.push(saved);
+        } catch (e) {}
+        codes = codes.concat(n.languages || [n.language]);
+        // Like i18next: the first code that is a language, then the first code's language part.
+        var pick = '';
+        for (var i = 0; i < codes.length && !pick; i++) {
+          if (languages.indexOf(codes[i]) >= 0) pick = codes[i];
+        }
+        for (i = 0; i < codes.length && !pick; i++) {
+          var part = String(codes[i]).split('-')[0];
+          if (languages.indexOf(part) >= 0) pick = part;
+        }
+        if (!pick || pick === shell) return;
+        var path = encoded
+          ? l.search
+          : '?/' +
+            route.replace(/&/g, '~and~') +
+            (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '');
+        l.replace(base + 'index.' + pick + '.html' + path + l.hash);
+      })(window.location, navigator, '/game-of-life/previews/pr-325/', 'en', 'en es'.split(' '));
+    </script>
+    <!-- Start Single Page Apps for GitHub Pages -->
+    <script type="text/javascript">
+      // Single Page Apps for GitHub Pages
+      // MIT License
+      // https://github.com/rafgraph/spa-github-pages
+      // This script checks to see if a redirect is present in the query string,
+      // converts it back into the correct url and adds it to the
+      // browser's history using window.history.replaceState(...),
+      // which won't cause the browser to attempt to load the new url.
+      // When the single page app is loaded further down in this file,
+      // the correct url will be waiting in the browser's history for
+      // the single page app to route accordingly.
+      // The URL is relative to the page's folder, so it works from an index.<language>.html too.
+      (function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&');
+            })
+            .join('?');
+          window.history.replaceState(
+            null,
+            null,
+            l.pathname.slice(0, l.pathname.lastIndexOf('/')) + decoded + l.hash,
+          );
+        }
+      })(window.location);
+    </script>
+    <!-- End Single Page Apps for GitHub Pages -->
+    <script type="module" crossorigin src="/game-of-life/previews/pr-325/assets/index-QNSHPo4x.js"></script>
+    <link rel="stylesheet" crossorigin href="/game-of-life/previews/pr-325/assets/index-Dnj5Dmuy.css">
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
