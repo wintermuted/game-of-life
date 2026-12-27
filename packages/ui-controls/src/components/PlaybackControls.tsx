@@ -1,6 +1,7 @@
 import { NumberStepper } from '@wintermuted/ui-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isolate } from '@game-of-life/i18n';
 import {
   ArrowRightLeft,
   ChevronRight,
@@ -74,7 +75,7 @@ export function PlaybackControls({
             className="control-tooltip-trigger"
             data-tooltip={t('controls.withHotkey', {
               label: modeToggleLabel,
-              hotkey: modeToggleHotkeyLabel,
+              hotkey: isolate(modeToggleHotkeyLabel),
             })}
           >
             <button

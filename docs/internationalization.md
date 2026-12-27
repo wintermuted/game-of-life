@@ -134,9 +134,12 @@ storage key stays locale-independent on purpose.
 Development and test builds call `installPseudoFormats()` in
 `packages/app/src/i18n/config.ts`, before anything formats a value. It makes the
 pseudo-locales format dates and numbers like Swiss English with accented letters,
-such as `20.12.2026`, `20 Ḓḗƈ 2026` and `1’234.5`, and leaves every other language
-as it is. So `12/20/2026` or `1,234.5` in `en-XA` or `en-Arab` was formatted for
-`en-US`, and the pseudo-locale pass fails on it.
+such as `20.12.2026`, `20 Ḓḗƈ 2026` and, in `en-XA`, `1’234.5`, and leaves every
+other language as it is. `en-Arab` formats as Arabic with Latin digits does: it
+groups digits with a narrow no-break space (`1 234.5`), puts left-to-right marks
+around signs and `%`, and writes month names right to left. So `12/20/2026` or
+`1,234.5` in `en-XA` or `en-Arab` was formatted for `en-US`, and the
+pseudo-locale pass fails on it.
 
 Text for logs, URLs and storage isn't UI text, so it uses locale-independent
 formats such as `String(number)` and `toISOString()`.
@@ -169,6 +172,16 @@ Open a page with `?lng=en-Arab` to check the result.
 - A popover that a script places by pixel position uses `getPopoverAnchor` from
   `@game-of-life/ui-controls`, which anchors it past the icon's inline-end edge.
   `.rules-popover-floating` shifts it back by its own width in right-to-left text.
+- Isolate a value whose direction can differ from the text around it, such as a
+  name, a code or a key name, so it keeps its order in right-to-left text. In
+  markup, put it in `<bdi>`, with `translate="no"` for user data and codes, as the
+  color leaderboard does with `#C084FC`; key names, which read left to right in
+  every language, use `dir="ltr"`, as the shortcuts dialog's `<kbd>` does. In a
+  string the browser draws as plain text, such as a CSS tooltip's
+  `attr(data-tooltip)` or a native `title`, wrap the value with `isolate()` from
+  `@game-of-life/i18n`, which adds U+2068 and U+2069. An `aria-label` and a value
+  formatted with `Intl` for the active locale need nothing. A value that moves
+  with `?lng=en-Arab`, such as `C084FC#`, isn't isolated.
 
 ## Catalog data: content or UI text
 
@@ -188,13 +201,16 @@ display edge is possible later, because the identifiers are stable.
 ## Pseudo-locales and checks
 
 Development and test builds add two pseudo-locales generated from English:
-`en-XA` (accented, about 40% longer, left to right) and `en-Arab` (reversed text,
-right to left). Production builds drop them. Open any page with `?lng=en-XA` or
-`?lng=en-Arab` to look for text that did not come from a catalog, clipped text
-and layouts that do not mirror. Both wrap each interpolated value in invisible
-isolates (U+2068 and U+2069), which tell the pass a value, such as a pattern
-name, from catalog text, and both have their own date and number formats (see
-[Formatting](#formatting)).
+`en-XA` (accented, about 40% longer, left to right) and `en-Arab` (each word
+reversed between Arabic letter marks, right to left). Production builds drop them.
+Open any page with `?lng=en-XA` or `?lng=en-Arab` to look for text that did not
+come from a catalog, clipped text and layouts that do not mirror. Both mark each
+interpolated value with invisible tag characters (U+E007B before it and U+E007D
+after it), which tell the pass a value, such as a pattern name, from catalog text
+without changing layout, and both have their own date and number formats (see
+[Formatting](#formatting)). So `en-Arab` lays out a value as a real right-to-left
+catalog would, and a value the app doesn't isolate moves, such as `#C084FC`
+showing as `C084FC#` (see [Layout direction](#layout-direction)).
 
 Checks that run in CI:
 
@@ -301,5 +317,9 @@ profile fields are marked `translate="no"` because they are stored sample data.
   there.
 - Language names in the language selector are endonyms by design (`English`,
   `Español`) and are not translated. They are marked `translate="no"`.
+- Names and other user data that messages interpolate, such as an owner in
+  `By {{name}}`, a board in a toast or the document title, aren't isolated yet.
+  They read in order with the sample data, but a name that starts or ends with a
+  symbol, such as `#1 fan` or `5 MB!`, moves in `en-Arab`.
 - Real translations beyond Spanish, and review of the Spanish text by a native
   speaker. Strings translated by the agent are listed in each pull request.

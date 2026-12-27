@@ -39,6 +39,10 @@ describe('Published diagnostic components', () => {
     ).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('#123456');
     expect(rows[1]).toHaveTextContent('#abcdef');
+    // A code starting with a letter would read "abcdef#" in right-to-left text if not isolated.
+    const code = within(rows[1]).getByText('#abcdef');
+    expect(code.tagName).toBe('BDI');
+    expect(code).toHaveAttribute('translate', 'no');
     const bars = container.querySelectorAll<HTMLElement>('.wm-ranked-fill');
     expect([...bars].map((bar) => bar.style.width)).toStrictEqual(['100%', '25%']);
     expect(screen.getByText('diagnostics.totalBirths').closest('article')).toHaveClass(

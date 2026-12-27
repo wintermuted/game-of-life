@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Filter, RotateCw, Stamp } from 'lucide-react';
+import { isolate } from '@game-of-life/i18n';
 import { PatternPreview } from '@game-of-life/ui-patterns';
 import { getPaletteById, useDetailsMenu } from '@game-of-life/ui';
 import type { StampPatterns } from '../hooks/useStampPatterns';
@@ -244,7 +245,7 @@ export function StampPickerView({
         className="control-tooltip-trigger"
         data-tooltip={t('controls.withHotkey', {
           label: rotateStampLabel,
-          hotkey: rotateStampHotkeyLabel,
+          hotkey: isolate(rotateStampHotkeyLabel),
         })}
       >
         <button

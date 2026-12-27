@@ -36,7 +36,7 @@ type ShortcutContext = 'play-edit' | 'play-run';
 
 /** A keyboard shortcut listed in the shortcuts dialog. */
 interface ShortcutDefinition {
-  /** The keys to press, as shown to the user. */
+  /** The keys to press, as shown to the user, left to right in every language. */
   keyCombo: string;
   /** What the shortcut does. */
   description: string;
@@ -381,7 +381,7 @@ function App(): React.JSX.Element {
                       key={`available-${shortcut.keyCombo}-${shortcut.description}`}
                       className="shortcuts-list-item"
                     >
-                      <kbd>{shortcut.keyCombo}</kbd>
+                      <kbd dir="ltr">{shortcut.keyCombo}</kbd>
                       <span className="shortcuts-item-copy">
                         <span>{shortcut.description}</span>
                         {shortcut.controlLabel ? (
@@ -420,7 +420,7 @@ function App(): React.JSX.Element {
                         key={`edit-${shortcut.keyCombo}-${shortcut.description}`}
                         className="shortcuts-list-item"
                       >
-                        <kbd>{shortcut.keyCombo}</kbd>
+                        <kbd dir="ltr">{shortcut.keyCombo}</kbd>
                         <span className="shortcuts-item-copy">
                           <span>{shortcut.description}</span>
                           {shortcut.controlLabel ? (
@@ -453,7 +453,7 @@ function App(): React.JSX.Element {
                         key={`play-${shortcut.keyCombo}-${shortcut.description}`}
                         className="shortcuts-list-item"
                       >
-                        <kbd>{shortcut.keyCombo}</kbd>
+                        <kbd dir="ltr">{shortcut.keyCombo}</kbd>
                         <span className="shortcuts-item-copy">
                           <span>{shortcut.description}</span>
                           {shortcut.controlLabel ? (

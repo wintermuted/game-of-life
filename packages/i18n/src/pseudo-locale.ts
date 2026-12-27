@@ -9,9 +9,10 @@ export const PSEUDO_LOCALES = {
   /** Accented, about 40% longer and bracketed: `[Şȧṽḗ ŀǿ]`. Left to right. */
   accented: "en-XA",
   /**
-   * Right to left: each run of text is accented and wrapped in a right-to-left override, so it
-   * reads backwards. `i18next.dir("en-Arab")` and `Intl.Locale` both return `rtl` for the Arabic
-   * script subtag, while English stays the language for plurals.
+   * Right to left: each word is accented and written right to left, so it reads backwards, and acts
+   * like an Arabic word on the numbers, punctuation and values around it. `i18next.dir("en-Arab")`
+   * and `Intl.Locale` both return `rtl` for the Arabic script subtag, while English stays the
+   * language for plurals.
    */
   rtl: "en-Arab",
 } as const;
@@ -46,17 +47,29 @@ const FILLER = "ŀǿřḗḿ īƥşŭḿ ḓǿŀǿř şīŧ ȧḿḗŧ ƈǿƞş�
 const EXPANSION = 0.4;
 const RLO = "\u202E";
 const PDF = "\u202C";
-// Invisible isolates around each interpolated value. The page check uses them to tell a value, such as
-// a user's name, from catalog text, and they keep the value's own direction from reordering the message.
-const FSI = "\u2068";
-const PDI = "\u2069";
+// An Arabic letter mark on each side of a word makes it act as Arabic letters do: a number after it is an
+// Arabic number, and the override's embedding level stays inside the word, so a value next to it isn't
+// reordered with it.
+const ALM = "\u061C";
+const LRM = "\u200E";
+// Invisible marks around each interpolated value: TAG LEFT and RIGHT CURLY BRACKET. The page check uses them
+// to tell a value, such as a user's name, from catalog text. The bidirectional algorithm ignores them (bidi
+// class BN), and they add no line break (line break class CM), so a value lays out as it would in a real
+// catalog, which has no marks. A value the app doesn't isolate is reordered in en-Arab as it would be in Arabic.
+const VALUE_START = "\u{E007B}";
+const VALUE_END = "\u{E007D}";
 
 // The locale the pseudo-locales format with. Its dates (`20.12.2026`), grouping (`1’234`) and 24-hour
 // clock can't be mistaken for US English. Its decimal mark is a point, so `1,234` is always US grouping.
 const FORMAT_LOCALE = "en-CH";
 // Locale data groups Swiss euros as in US English, and browsers and Node disagree on the apostrophe, so
-// these separators replace the locale's own.
-const SEPARATORS: Record<string, string> = { group: "’", decimal: "." };
+// these separators replace the locale's own. In right-to-left text, `’` splits a number and a sign moves to
+// its other end, so en-Arab groups with a narrow no-break space, which keeps a number together, and puts
+// left-to-right marks around signs, as Arabic with Latin digits does.
+const SEPARATORS: Record<PseudoLocale, Record<string, string>> = {
+  "en-XA": { group: "’", decimal: "." },
+  "en-Arab": { group: "\u202F", decimal: ".", minusSign: `${LRM}-`, plusSign: `${LRM}+`, percentSign: `${LRM}%${LRM}` },
+};
 const FORMATTERS = ["DateTimeFormat", "NumberFormat", "RelativeTimeFormat", "ListFormat", "DurationFormat", "DisplayNames"];
 
 // Parts of a message that i18next or React reads, so their text must stay unchanged: interpolation
@@ -69,8 +82,18 @@ const PROTECTED = /\{\{[^{}]*\}\}|\$t\([^()]*(?:\([^()]*\)[^()]*)*\)|<\/?[A-Za-z
 /** Replaces every ASCII letter with an accented one. */
 const accent = (text: string): string => text.replace(/[A-Za-z]/g, (letter) => ACCENTED[letter] ?? letter);
 
-/** Wraps an interpolation in isolates, and returns any other protected part unchanged. */
-const isolate = (part: string): string => (part.startsWith("{{") ? `${FSI}${part}${PDI}` : part);
+/**
+ * Writes each word right to left, as an Arabic word: in a right-to-left override, so it reads backwards,
+ * with an Arabic letter mark on each side. Spaces, digits and punctuation stay outside, as in Arabic.
+ */
+const rightToLeft = (text: string): string => text.replace(/[\p{L}\p{M}]+/gu, (word) => `${ALM}${RLO}${word}${PDF}${ALM}`);
+
+/** Returns how a pseudo-locale writes text: accented, and in `en-Arab` right to left. */
+const localizeText = (locale: PseudoLocale) => (text: string): string =>
+  locale === PSEUDO_LOCALES.rtl ? rightToLeft(accent(text)) : accent(text);
+
+/** Marks an interpolation as a value, and returns any other protected part unchanged. */
+const mark = (part: string): string => (part.startsWith("{{") ? `${VALUE_START}${part}${VALUE_END}` : part);
 
 /** Returns `length` characters of filler that don't end in a space. */
 function fill(length: number): string {
@@ -94,32 +117,30 @@ function split(message: string): { text: string; isProtected: boolean }[] {
 
 /**
  * Pseudo-localizes one message, keeping its interpolation, nesting, tags and entities unchanged.
- * Each interpolation is wrapped in invisible isolates (U+2068 and U+2069), which mark where the
- * value starts and ends. An interpolation inside a tag or nesting isn't.
+ * Each interpolation is marked with invisible tag characters (U+E007B and U+E007D), which show the
+ * page check where the value starts and ends without changing how it lays out. An interpolation
+ * inside a tag or nesting isn't.
  *
  * - `en-XA`: replaces every ASCII letter with an accented one, adds filler worth 40% of the text's
  *   length (at least one character) and wraps the result in `[` and `]`. The filler follows a space
  *   from four characters on, and after an interpolation that ends the message, so the value stays a
  *   word of its own, as in `Page {{page}}`.
- * - `en-Arab`: replaces every ASCII letter with an accented one, wraps each run of text in a
- *   right-to-left override so it reads backwards, and wraps the result in `[` and `]`.
+ * - `en-Arab`: replaces every ASCII letter with an accented one, writes each word right to left,
+ *   in a right-to-left override so it reads backwards with an Arabic letter mark (U+061C) on each
+ *   side, and wraps the result in `[` and `]`. Spaces, digits and punctuation stay outside, as in
+ *   Arabic, so a value the app doesn't isolate is reordered as it would be in an Arabic message.
  *
  * An empty message stays empty.
  * @param message - The English message.
  * @param locale - The pseudo-locale to generate.
  * @returns The pseudo-localized message.
- * @example pseudoLocalize("Hello {{name}}", "en-XA") // "[Ħḗŀŀǿ {{name}} ŀ]", with isolates around {{name}}
+ * @example pseudoLocalize("Hello {{name}}", "en-XA") // "[Ħḗŀŀǿ {{name}} ŀ]", with marks around {{name}}
  */
 export function pseudoLocalize(message: string, locale: PseudoLocale): string {
   if (message === "") return message;
   const parts = split(message);
   if (locale === PSEUDO_LOCALES.rtl) {
-    const body = parts
-      .map(({ text, isProtected }) => {
-        if (isProtected) return isolate(text);
-        return text.trim() === "" ? text : `${RLO}${accent(text)}${PDF}`;
-      })
-      .join("");
+    const body = parts.map(({ text, isProtected }) => (isProtected ? mark(text) : rightToLeft(accent(text)))).join("");
     return `[${body}]`;
   }
   const textLength = parts.reduce((length, { text, isProtected }) => length + (isProtected ? 0 : text.length), 0);
@@ -127,7 +148,7 @@ export function pseudoLocalize(message: string, locale: PseudoLocale): string {
   const last = parts[parts.length - 1];
   const endsInValue = last?.isProtected === true && last.text.startsWith("{{");
   const filler = padding < 4 && !endsInValue ? fill(padding) : ` ${fill(Math.max(1, padding - 1))}`;
-  const body = parts.map(({ text, isProtected }) => (isProtected ? isolate(text) : accent(text))).join("");
+  const body = parts.map(({ text, isProtected }) => (isProtected ? mark(text) : accent(text))).join("");
   return `[${body}${filler}]`;
 }
 
@@ -195,16 +216,20 @@ interface FormatPart {
   value: string;
 }
 
-/** Returns the locale to format with if `locales` asks for a pseudo-locale first, and otherwise undefined. */
-function formatLocale(locales: unknown): string | undefined {
+/** Returns the pseudo-locale that `locales` asks for first and the locale to format it with, or undefined. */
+function formatLocale(locales: unknown): { pseudo: PseudoLocale; locale: string } | undefined {
   const tag = String((Array.isArray(locales) ? locales[0] : locales) ?? "");
-  const pseudo = /^en-(?:XA|Arab)(?=$|-u-)/i;
-  return pseudo.test(tag) ? tag.replace(pseudo, FORMAT_LOCALE) : undefined;
+  const match = /^en-(XA|Arab)(?=$|-u-)/i.exec(tag);
+  if (!match) return undefined;
+  const pseudo = match[1]?.toLowerCase() === "xa" ? PSEUDO_LOCALES.accented : PSEUDO_LOCALES.rtl;
+  return { pseudo, locale: `${FORMAT_LOCALE}${tag.slice(match[0].length)}` };
 }
 
-/** Makes one formatter accent the text it returns. A list's own items stay as they are. */
-function localizeFormatter<T extends object>(formatter: T): T {
+/** Makes one formatter write the text it returns as the pseudo-locale does. A list's own items stay as they are. */
+function localizeFormatter<T extends object>(formatter: T, locale: PseudoLocale): T {
   const methods = formatter as Record<string, unknown>;
+  const text = localizeText(locale);
+  const separators = SEPARATORS[locale];
   const define = (name: string, value: (...args: unknown[]) => unknown) =>
     Object.defineProperty(formatter, name, { value, configurable: true, writable: true });
   for (const [name, partsName] of [["format", "formatToParts"], ["formatRange", "formatRangeToParts"]] as const) {
@@ -212,7 +237,7 @@ function localizeFormatter<T extends object>(formatter: T): T {
     if (typeof original !== "function") continue;
     const toParts = (...args: unknown[]) =>
       (Reflect.apply(original, formatter, args) as FormatPart[]).map((part) =>
-        part.type === "element" ? part : { ...part, value: SEPARATORS[part.type] ?? accent(part.value) },
+        part.type === "element" ? part : { ...part, value: separators[part.type] ?? text(part.value) },
       );
     define(partsName, toParts);
     define(name, (...args) => toParts(...args).map((part) => part.value).join(""));
@@ -222,7 +247,7 @@ function localizeFormatter<T extends object>(formatter: T): T {
     define("of", (code) => {
       const name: unknown = Reflect.apply(of, formatter, [code]);
       // A code without a name comes back unchanged, and code may compare the two.
-      return typeof name === "string" && name !== code ? accent(name) : name;
+      return typeof name === "string" && name !== code ? text(name) : name;
     });
   }
   return formatter;
@@ -232,7 +257,10 @@ function localizeFormatter<T extends object>(formatter: T): T {
  * Makes `Intl` and `toLocaleString()` format dates, numbers, lists and names in `en-XA` and
  * `en-Arab` unlike US English, so the page check and a person can tell a value formatted for the
  * active locale from one hard-coded to `en-US`. They use Swiss English formats with accented letters:
- * `20 Ḓḗƈ 2026, 15:04`, `20.12.2026` and `1’234.5`.
+ * `20 Ḓḗƈ 2026, 15:04`, `20.12.2026` and `1’234.5`. `en-Arab` also writes its words right to left,
+ * groups digits with a narrow no-break space (U+202F), as in `1 234.5`, and puts left-to-right marks
+ * around signs, as Arabic with Latin digits does, so a value formatted for it stays together in a
+ * right-to-left message, as a real right-to-left locale's does.
  *
  * It replaces the global `Intl` formatters and the `toLocaleString()` methods of `Date`, `Number` and
  * `BigInt`, so it also covers i18next's formats and libraries. Every other locale formats as before,
@@ -251,8 +279,8 @@ export function installPseudoFormats(): void {
     const original = intl[name];
     if (typeof original !== "function") continue;
     const create = (locales: unknown, build: (locales: unknown) => object): object => {
-      const locale = formatLocale(locales);
-      return locale ? localizeFormatter(build(locale)) : build(locales);
+      const format = formatLocale(locales);
+      return format ? localizeFormatter(build(format.locale), format.pseudo) : build(locales);
     };
     const replacement: object = new Proxy(original, {
       construct: (target, [locales, ...rest], newTarget) =>
@@ -272,11 +300,11 @@ export function installPseudoFormats(): void {
       if (!original) continue;
       Object.defineProperty(prototype, name, {
         value(this: unknown, locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions): string {
-          const locale = formatLocale(locales);
-          if (!locale) return Reflect.apply(original, this, [locales, options]);
+          const format = formatLocale(locales);
+          if (!format) return Reflect.apply(original, this, [locales, options]);
           // Each Date method has its own default fields. Numbers format exactly as Intl.NumberFormat does.
           return this instanceof Date
-            ? accent(Reflect.apply(original, this, [locale, options]))
+            ? localizeText(format.pseudo)(Reflect.apply(original, this, [format.locale, options]))
             : new Intl.NumberFormat(locales, options).format(this as number);
         },
         configurable: true,
