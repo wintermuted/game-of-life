@@ -152,6 +152,10 @@ First attempts only; use a new reviewed dispatch/approval after reconciliation,
 not “Re-run jobs”. The contract job uses no hosted credentials; the browser job
 receives environment inputs only after that job and the environment gate.
 Execution is serialized and bounded by a 15-minute browser-job timeout.
+The browser job runs in the lockfile's `mcr.microsoft.com/playwright` image,
+which already has Chromium and its system libraries, so it installs nothing
+through apt; its first step after `npm ci` fails unless the image matches the
+lockfile.
 Do not cancel an in-progress run casually: interruption is not rollback.
 
 No automatic activity clicking, clock manipulation, timer suppression, rate

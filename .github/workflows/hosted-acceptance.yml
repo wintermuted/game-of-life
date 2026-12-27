@@ -64,6 +64,13 @@ jobs:
     environment: hosted-acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # The lockfile's Playwright image already has Chromium and its system libraries, so the job
+    # never installs them through apt, which has stalled until the job limit. The job needs only
+    # Node and the network, so all of it runs in the image, as the accessibility job does.
+    # Running as the runner's user keeps the checkout and npm cache owned by it.
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,11 +81,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Still installs Chromium's system libraries through apt, unlike the other browser jobs,
-      # which run Chromium from the lockfile's Playwright image. This job can only run against
-      # the hosted environment, which #149 is still setting up, so a change here can't be
-      # checked until then.
-      - run: npx --no-install playwright install --with-deps chromium
+      - name: Confirm the image has the lockfile's Chromium
+        run: node .github/scripts/playwright-image.cjs
       - name: Run only the explicitly approved fixture browser scope
         env:
           HOSTED_ACCEPTANCE_REVISION: ${{ github.sha }}
