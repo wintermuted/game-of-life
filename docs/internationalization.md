@@ -11,7 +11,7 @@ the decision for the shared package is
 
 | Location                                      | Contents                                                                                                                                                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `useFormatters`, `translateOrDefault` and the pseudo-locale generator. No catalogs.                                                               |
+| `packages/i18n/src/`                          | `@game-of-life/i18n`: `setupI18n`, `syncDocumentLanguage`, `useFormatters`, `translateOrDefault`, `isolate` and the pseudo-locale generator. No catalogs.                                                    |
 | `packages/<app>/src/i18n/config.ts`           | The app's resources and its one `setupI18n` call.                                                                                                                                                            |
 | `packages/<app>/src/i18n/i18next.d.ts`        | Types keys through `CustomTypeOptions`, so a key missing from English is a type error.                                                                                                                       |
 | `packages/<app>/src/i18n/locales/`            | `en.ts` is the source; `es.ts` is typed as `Translation<typeof en>`. Large sections live in sibling modules such as `enPlay.ts`.                                                                             |
@@ -22,9 +22,11 @@ the decision for the shared package is
 | `.stylelintrc.i18n.json`                      | The Stylelint rules that flag physical CSS, copied unchanged from corpo. `.stylelintrc.json` extends it and skips build output.                                                                              |
 | `packages/<app>/e2e/`                         | The Playwright pseudo-locale pass (`pseudo-locale.e2e.ts`) and its `playwright.config.ts` one level up.                                                                                                      |
 
-Copy `packages/i18n/src/pseudo-locale.ts`, `.oxlintrc.i18n.json`,
-`.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs` and `tools/i18n/*.ts` byte for
-byte. They are excluded from the formatter, and changes belong in corpo.
+Copy `packages/i18n/src/pseudo-locale.ts`, `packages/i18n/src/isolate.ts`,
+`.oxlintrc.i18n.json`, `.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs` and
+`tools/i18n/*.ts` byte for byte. They are excluded from the formatter, and
+changes belong in corpo. Copy `pseudo-locale.ts` and `pseudo-locale-page.ts`
+together, because the page check reads the marks and formats the generator writes.
 
 ## Choosing the language
 
@@ -137,7 +139,9 @@ pseudo-locales format dates and numbers like Swiss English with accented letters
 such as `20.12.2026`, `20 Ḓḗƈ 2026` and, in `en-XA`, `1’234.5`, and leaves every
 other language as it is. `en-Arab` formats as Arabic with Latin digits does: it
 groups digits with a narrow no-break space (`1 234.5`), puts left-to-right marks
-around signs and `%`, and writes month names right to left. So `12/20/2026` or
+around signs and `%`, starts a price with a right-to-left mark (U+200F), as
+Arabic and Hebrew do, so a currency symbol stays at its end of the number, and
+writes month names right to left. The app formats no prices yet. So `12/20/2026` or
 `1,234.5` in `en-XA` or `en-Arab` was formatted for `en-US`, and the
 pseudo-locale pass fails on it.
 
@@ -179,9 +183,19 @@ Open a page with `?lng=en-Arab` to check the result.
   every language, use `dir="ltr"`, as the shortcuts dialog's `<kbd>` does. In a
   string the browser draws as plain text, such as a CSS tooltip's
   `attr(data-tooltip)` or a native `title`, wrap the value with `isolate()` from
-  `@game-of-life/i18n`, which adds U+2068 and U+2069. An `aria-label` and a value
+  `@game-of-life/i18n`, which adds U+2068 and U+2069. `packages/i18n/src/isolate.ts`
+  is a copy of corpo's `isolate()`. An `aria-label` and a value
   formatted with `Intl` for the active locale need nothing. A value that moves
-  with `?lng=en-Arab`, such as `C084FC#`, isn't isolated.
+  with `?lng=en-Arab`, such as `C084FC#`, isn't isolated, and the pseudo-locale
+  pass fails it.
+- Components isolate the values they render. Don't isolate values with an i18next
+  hook, as corpo's standard decided: a hook would put U+2068 and U+2069 into every
+  English value, where they stay in accessible names and copied text, and it can't
+  reach a value `<Trans>` renders as an element or a value shown outside a message.
+- `@wintermuted/ui-react`'s `ColorPicker` gives each swatch its bare hex code as a
+  native `title`, so the draw color picker's swatches showed `#f97316` as
+  `f97316#` in `en-Arab`. `DrawColorPicker` wraps those titles with `isolate()`
+  after each render, until the library isolates them itself.
 - A name inside a message gets `<value>` tags in the catalog, as in
   `Forked from <value>{{name}}</value>`, and renders with `<Trans>` and
   `components={{ value: <bdi translate="no" /> }}`, as the Play page's about panel,
@@ -233,7 +247,9 @@ after it), which tell the pass a value, such as a pattern name, from catalog tex
 without changing layout, and both have their own date and number formats (see
 [Formatting](#formatting)). So `en-Arab` lays out a value as a real right-to-left
 catalog would, and a value the app doesn't isolate moves, such as `#C084FC`
-showing as `C084FC#` (see [Layout direction](#layout-direction)).
+showing as `C084FC#` (see [Layout direction](#layout-direction)). `en-XA` puts
+its filler after a space when a message ends in a value, even a tagged one such
+as `Forked from <value>{{name}}</value>`, so the value stays a word of its own.
 
 Checks that run in CI:
 
@@ -275,7 +291,14 @@ Checks that run in CI:
   `aria-label`, `title`, `alt` and `placeholder` values that are still ASCII
   English, on numbers and dates formatted for `en-US`, such as `1,234` or
   `12/20/2026`, on a wrong `<html lang>` or `dir`, on sideways scrolling, and on a
-  page that answers with an error status. It skips a value that a message
+  page that answers with an error status. It also fails a container that holds the
+  main content when it scrolls sideways or cuts content off, and in `en-Arab` a value
+  drawn in a different order from how it reads isolated, which corpo's
+  `findReorderedValues` finds. It names the element, as in
+  `title "#f97316" on button.wm-color-swatch moves "#f97316" to "f97316#"`. It logs
+  for review, without failing, a strip such as a tab list that scrolls, a container
+  that scrolls code or a table, and text cut short with an ellipsis. It skips a
+  value that a message
   interpolates into an attribute or the title, such as the board title in My
   boards' `Open {{title}} in Play` labels, unless all of it is an `en-US` number
   or date. The suite also loads Explore's cards and table 1280 and 360 px wide
@@ -304,8 +327,10 @@ Checks that run in CI:
   Data JSON doesn't read left to right from the code block's left edge, or the
   code sample around it doesn't follow the page's direction.
 - **Names in right-to-left text.** `packages/app/e2e/rtl-names.e2e.ts` runs with the
-  pseudo-locale pass. It gives people and boards names such as `#1 fan` and `5 MB!`,
-  and fails when one draws out of order in `en-Arab`. The `e2e` build has hosted
+  pseudo-locale pass. The pass's order check sees only the names the routes show,
+  which are plain words, so this suite gives people and boards names such as
+  `#1 fan` and `5 MB!`, and fails when one draws out of order in `en-Arab`. The
+  `e2e` build has hosted
   sign-in off, so `playwright.config.ts` also starts a development server with
   `VITE_LOCAL_IDENTITY=1`, and `e2e/signedIn.ts` answers its session and board
   requests in the browser. The checks of Play's account panel, My boards and the
@@ -330,6 +355,11 @@ When the pass reports text, fix it in this order:
 
 If the pass reports a number or date formatted for `en-US`, format it with
 `useFormatters()` and the active language instead of adding an `allow` entry.
+
+If it reports a value as moved, isolate the value where it's rendered (see
+[Layout direction](#layout-direction)) instead of adding an `allow` entry. If it
+reports a container that scrolls sideways or cuts content off, make its content
+fit: let text wrap and give the content no fixed width.
 
 The pass allows these on purpose: pattern names, categories and tags (catalog
 content, see above), the demo patterns and their demo authors, rule notation

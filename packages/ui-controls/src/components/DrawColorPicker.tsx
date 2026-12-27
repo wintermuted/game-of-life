@@ -1,6 +1,6 @@
-import { useId, type ReactElement } from 'react';
+import { useId, useLayoutEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormatters } from '@game-of-life/i18n';
+import { isolate, useFormatters } from '@game-of-life/i18n';
 import { ColorPicker } from '@wintermuted/ui-react';
 import { SYSTEM_DRAW_COLORS, type DrawColors } from '../hooks/useDrawColors';
 import type { GridControlsProps } from './GridControls.types';
@@ -46,6 +46,15 @@ export function DrawColorPicker({
   const inputId = useId();
   const systemLabel = t('controls.systemColors');
   const customLabel = t('controls.customColors');
+  // ColorPicker gives each swatch its bare hex code as a native title, and right-to-left text draws
+  // `#f97316` as `f97316#`. Isolate the titles until @wintermuted/ui-react does. React leaves a
+  // title alone until the swatch's color changes, which re-renders this picker and runs this again.
+  useLayoutEffect(() => {
+    const picker = document.getElementById(inputId)?.closest('.wm-color-picker');
+    for (const swatch of picker?.querySelectorAll<HTMLElement>('.wm-color-swatch[title]') ?? []) {
+      if (!swatch.title.startsWith('\u2068')) swatch.title = isolate(swatch.title);
+    }
+  });
   return (
     <ColorPicker
       value={selectedDrawColor}

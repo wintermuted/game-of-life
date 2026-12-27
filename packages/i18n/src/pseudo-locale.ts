@@ -52,6 +52,7 @@ const PDF = "\u202C";
 // reordered with it.
 const ALM = "\u061C";
 const LRM = "\u200E";
+const RLM = "\u200F";
 // Invisible marks around each interpolated value: TAG LEFT and RIGHT CURLY BRACKET. The page check uses them
 // to tell a value, such as a user's name, from catalog text. The bidirectional algorithm ignores them (bidi
 // class BN), and they add no line break (line break class CM), so a value lays out as it would in a real
@@ -70,6 +71,10 @@ const SEPARATORS: Record<PseudoLocale, Record<string, string>> = {
   "en-XA": { group: "’", decimal: "." },
   "en-Arab": { group: "\u202F", decimal: ".", minusSign: `${LRM}-`, plusSign: `${LRM}+`, percentSign: `${LRM}%${LRM}` },
 };
+// After an Arabic letter, a number is an Arabic number, and a currency symbol before it moves to its other end.
+// Arabic and Hebrew start a price with a right-to-left mark, which keeps the number European and the symbol in
+// place, so en-Arab does too.
+const CURRENCY_MARK: Record<PseudoLocale, string> = { "en-XA": "", "en-Arab": RLM };
 const FORMATTERS = ["DateTimeFormat", "NumberFormat", "RelativeTimeFormat", "ListFormat", "DurationFormat", "DisplayNames"];
 
 // Parts of a message that i18next or React reads, so their text must stay unchanged: interpolation
@@ -116,6 +121,20 @@ function split(message: string): { text: string; isProtected: boolean }[] {
 }
 
 /**
+ * Returns whether a message ends in a value: an interpolation, or a self-closing tag that the app fills
+ * in, such as `<address />`, with only closing tags after it, as in `<1>{{count}}</1>`.
+ */
+function endsInValue(parts: { text: string; isProtected: boolean }[]): boolean {
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index];
+    if (!part?.isProtected) return false;
+    if (part.text.startsWith("</")) continue;
+    return part.text.startsWith("{{") || part.text.endsWith("/>");
+  }
+  return false;
+}
+
+/**
  * Pseudo-localizes one message, keeping its interpolation, nesting, tags and entities unchanged.
  * Each interpolation is marked with invisible tag characters (U+E007B and U+E007D), which show the
  * page check where the value starts and ends without changing how it lays out. An interpolation
@@ -123,8 +142,9 @@ function split(message: string): { text: string; isProtected: boolean }[] {
  *
  * - `en-XA`: replaces every ASCII letter with an accented one, adds filler worth 40% of the text's
  *   length (at least one character) and wraps the result in `[` and `]`. The filler follows a space
- *   from four characters on, and after an interpolation that ends the message, so the value stays a
- *   word of its own, as in `Page {{page}}`.
+ *   from four characters on, and after a value that ends the message, so the value stays a word of its
+ *   own: an interpolation, as in `Page {{page}}`, or a self-closing tag that the app fills in, as in
+ *   `At <address />`, even with closing tags after it.
  * - `en-Arab`: replaces every ASCII letter with an accented one, writes each word right to left,
  *   in a right-to-left override so it reads backwards with an Arabic letter mark (U+061C) on each
  *   side, and wraps the result in `[` and `]`. Spaces, digits and punctuation stay outside, as in
@@ -145,9 +165,7 @@ export function pseudoLocalize(message: string, locale: PseudoLocale): string {
   }
   const textLength = parts.reduce((length, { text, isProtected }) => length + (isProtected ? 0 : text.length), 0);
   const padding = Math.max(1, Math.round(textLength * EXPANSION));
-  const last = parts[parts.length - 1];
-  const endsInValue = last?.isProtected === true && last.text.startsWith("{{");
-  const filler = padding < 4 && !endsInValue ? fill(padding) : ` ${fill(Math.max(1, padding - 1))}`;
+  const filler = padding < 4 && !endsInValue(parts) ? fill(padding) : ` ${fill(Math.max(1, padding - 1))}`;
   const body = parts.map(({ text, isProtected }) => (isProtected ? mark(text) : accent(text))).join("");
   return `[${body}${filler}]`;
 }
@@ -235,10 +253,13 @@ function localizeFormatter<T extends object>(formatter: T, locale: PseudoLocale)
   for (const [name, partsName] of [["format", "formatToParts"], ["formatRange", "formatRangeToParts"]] as const) {
     const original = methods[partsName];
     if (typeof original !== "function") continue;
-    const toParts = (...args: unknown[]) =>
-      (Reflect.apply(original, formatter, args) as FormatPart[]).map((part) =>
+    const toParts = (...args: unknown[]) => {
+      const parts = (Reflect.apply(original, formatter, args) as FormatPart[]).map((part) =>
         part.type === "element" ? part : { ...part, value: separators[part.type] ?? text(part.value) },
       );
+      const mark = CURRENCY_MARK[locale];
+      return mark && parts.some(({ type }) => type === "currency") ? [{ type: "literal", value: mark }, ...parts] : parts;
+    };
     define(partsName, toParts);
     define(name, (...args) => toParts(...args).map((part) => part.value).join(""));
   }
@@ -258,8 +279,9 @@ function localizeFormatter<T extends object>(formatter: T, locale: PseudoLocale)
  * `en-Arab` unlike US English, so the page check and a person can tell a value formatted for the
  * active locale from one hard-coded to `en-US`. They use Swiss English formats with accented letters:
  * `20 Ḓḗƈ 2026, 15:04`, `20.12.2026` and `1’234.5`. `en-Arab` also writes its words right to left,
- * groups digits with a narrow no-break space (U+202F), as in `1 234.5`, and puts left-to-right marks
- * around signs, as Arabic with Latin digits does, so a value formatted for it stays together in a
+ * groups digits with a narrow no-break space (U+202F), as in `1 234.5`, puts left-to-right marks
+ * around signs, as Arabic with Latin digits does, and starts a price with a right-to-left mark, as
+ * Arabic and Hebrew do, so a value formatted for it stays together in a
  * right-to-left message, as a real right-to-left locale's does.
  *
  * It replaces the global `Intl` formatters and the `toLocaleString()` methods of `Date`, `Number` and

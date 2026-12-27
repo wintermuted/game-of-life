@@ -86,6 +86,19 @@ describe('GridControls structural regressions', () => {
     expect(screen.getByRole('button', { name: 'Custom colors 3 #123456' })).toBeInTheDocument();
   });
 
+  it('isolates the hex code in each swatch title, including a custom color that changes', () => {
+    const props = createProps();
+    const { container } = render(<ControlledColors props={{ ...props, isEditMode: true }} />);
+    openColors(container);
+    const titles = (): string[] =>
+      [...container.querySelectorAll<HTMLElement>('.wm-color-swatch')].map(({ title }) => title);
+    expect(titles()).toContain('\u2068#3b82f6\u2069');
+    fireEvent.click(screen.getByRole('button', { name: 'Custom colors 3 #000000' }));
+    fireEvent.change(screen.getByLabelText('Custom color'), { target: { value: '#123456' } });
+    expect(titles()).toContain('\u2068#123456\u2069');
+    expect(titles().filter((title) => !/^\u2068#[0-9a-f]{6}\u2069$/.test(title))).toStrictEqual([]);
+  });
+
   it('keeps separate color input labels for multiple catalog instances', () => {
     const props = { ...createProps(), variant: 'edit' as const };
     render(
