@@ -23,15 +23,14 @@
       // https://username.github.io/repo-name/?/one/two&a=b~and~c=d#qwe
       // Otherwise, leave pathSegmentsToKeep as 0.
 
-      // Dynamically detect if we're in a PR preview subdirectory
-      // PR previews are deployed to /repo-name/pr-NUMBER/
+      // Pull request previews are deployed to /repo-name/previews/pr-NUMBER/, so keep all
+      // three segments there: /previews/pr-123, /previews/pr-123/ or /previews/pr-123/about.
+      // GitHub Pages answers every missing path with the site root's 404.html, so this one
+      // copy serves production and every preview.
       var pathname = window.location.pathname;
       var pathSegmentsToKeep = 1; // Default for main deployment
-
-      // Check if we're in a PR preview path (contains /pr-<number>)
-      // Match with or without trailing slash: /pr-123 or /pr-123/ or /pr-123/about
-      if (pathname.match(/\/pr-\d+(?:\/|$)/)) {
-        pathSegmentsToKeep = 2; // Keep both repo-name and pr-NUMBER
+      if (pathname.match(/^\/[^/]+\/previews\/pr-\d+(?:\/|$)/)) {
+        pathSegmentsToKeep = 3; // Keep repo-name, previews and pr-NUMBER
       }
 
       var l = window.location;
