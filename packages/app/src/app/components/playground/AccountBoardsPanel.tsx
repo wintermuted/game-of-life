@@ -43,7 +43,11 @@ export function AccountBoardsPanel({
     storage.message && !['saved', 'loaded', 'listed', 'deleted'].includes(storage.message);
   return (
     <section className="card card-body" aria-label={t('accountBoards.title')}>
-      {storage.editorRecord && <h1>{storage.editorRecord.title}</h1>}
+      {storage.editorRecord && (
+        <h1>
+          <bdi translate="no">{storage.editorRecord.title}</bdi>
+        </h1>
+      )}
       <h2>{t('accountBoards.title')}</h2>
       <p>{t('accountBoards.separate')}</p>
       {storage.editorRecord && !storage.target && (

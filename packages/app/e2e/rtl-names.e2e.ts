@@ -1,10 +1,12 @@
 // Checks that the names people give themselves and their boards keep their own order in
 // right-to-left text (#327, #329). In en-Arab, a name or title that starts or ends with a symbol,
 // such as `#1 fan` or `5 MB!`, reads as typed in Play's header, about panel, dialogs and toasts, in
-// Profile's cards and table, in Explore's cards, table, author filter and toasts, in the stamp menu
-// and in the Settings storage preview, and the document title isolates the board's name.
+// Profile's cards and table, in Explore's cards, table, author filter and toasts, in the stamp menu,
+// in a signed-in account's boards and in the Settings storage preview, and the document title
+// isolates the board's name.
 // Runs with `npx nx run @game-of-life/app:pseudo-locale`.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { SIGNED_IN_URL, signIn } from './signedIn';
 
 const USER = '#1 fan';
 const FORK = '5 MB!';
@@ -12,6 +14,7 @@ const PARENT = '#C084FC';
 const MINE = '#2 glider!';
 const PAL = '#3 pal';
 const COPY = '#4 copy!';
+const SAVED = '#5 saved!';
 const CREATED = 1_798_000_000_000;
 
 /** Returns the Base64 hash of a board with live cells at `cells`, as the app encodes grids. */
@@ -310,4 +313,61 @@ test('the stamp menu keeps pattern names in order in en-Arab', async ({ page }) 
   const name = page.locator('.grid-controls-stamp-menu-item-meta > span:first-child').first();
   await rename(name, (await name.textContent()) ?? '', USER);
   await expectInOrder(name, USER, 'a stamp menu item');
+});
+
+test.describe('on the development server with hosted sign-in', () => {
+  test.use({ baseURL: SIGNED_IN_URL });
+  test.beforeEach(({ page }) => signIn(page, USER, SAVED));
+
+  test("Play keeps names in order in the account's board summary in en-Arab", async ({ page }) => {
+    await open(page, 'play?pattern=e30%3D&mode=edit', '.Grid');
+    const account = page.locator('section').filter({ has: page.locator('.wm-input-label') });
+    await account.locator('p + button').first().click();
+    const summary = account.locator('li').first();
+    await expectInOrder(summary, SAVED, 'the board summary');
+
+    await summary.locator('.btn-danger').click();
+    const warning = account.getByRole('group').locator('p');
+    await expectInOrder(warning, SAVED, 'the delete warning');
+    await expectInOrder(warning, USER, "the delete warning's account");
+
+    await summary.locator('.btn-secondary-neutral').click();
+    await account.getByRole('group').locator('.btn-primary').click();
+    await expectInOrder(account.locator('h1'), SAVED, "the loaded board's title");
+  });
+
+  test('My boards keeps board titles in order in en-Arab', async ({ page }) => {
+    await open(page, 'account/boards', '.profile-boards-table tbody tr');
+    const row = page.locator('.profile-boards-table tbody tr').first();
+    await expectInOrder(row.locator('td').first(), SAVED, 'a table row');
+  });
+
+  test('the stars dialog keeps board and user names in order in en-Arab', async ({ page }) => {
+    // Nothing in the app opens the stars dialog yet, so make the about panel's forks count open it.
+    // The development server sends each module on its own, so the page can get an edited copy.
+    await page.route('**/playground/PlaygroundInfoPanel.tsx*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const edited = body.replace(
+        `setActivePopularityModal("forks")`,
+        `setActivePopularityModal("stars")`,
+      );
+      expect(edited, 'the forks count opens the forks dialog').not.toBe(body);
+      await route.fulfill({ response, body: edited });
+    });
+    await seed(page, {
+      'gol.storage.favoriteBoards': [
+        { hash: 'fork-1', title: FORK, favoritedAt: CREATED, actorName: PAL },
+      ],
+    });
+    await open(
+      page,
+      `play?pattern=${encodeURIComponent(FORK_HASH)}&board=fork-1`,
+      '.play-about-forks-count',
+    );
+    await page.locator('.play-about-forks-count').click();
+    const dialog = page.getByRole('dialog');
+    await expectInOrder(dialog.locator('.wm-modal-title'), FORK, 'the stars dialog title');
+    await expectInOrder(dialog.locator('.play-popularity-list li'), PAL, 'the stars dialog');
+  });
 });
