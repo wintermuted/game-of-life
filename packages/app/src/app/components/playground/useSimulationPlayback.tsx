@@ -88,16 +88,21 @@ export function useSimulationPlayback(input: {
 
   const suppressBoardStateOverlayRef = useRef(false);
 
-  const liveCellStabilityTracker = useRef<{ lastLiveCells: number | null; streak: number }>({
+  const liveCellStabilityTracker = useRef<{
+    lastLiveCells: number | null;
+    streak: number;
+    generation: number | null;
+  }>({
     lastLiveCells: null,
     streak: 0,
+    generation: null,
   });
 
   const [boardStateOverlay, setBoardStateOverlay] = useState<'stability' | 'gameOver' | null>(null);
 
   useEffect(() => {
     if (boardNeedsInitialization) {
-      liveCellStabilityTracker.current = { lastLiveCells: null, streak: 0 };
+      liveCellStabilityTracker.current = { lastLiveCells: null, streak: 0, generation: null };
       setBoardStateOverlay(null);
     }
   }, [boardNeedsInitialization]);
@@ -115,17 +120,22 @@ export function useSimulationPlayback(input: {
       liveCellStabilityTracker.current = {
         lastLiveCells: stats.liveCells,
         streak: stats.liveCells > 0 ? 1 : 0,
+        generation,
       };
       return;
     }
 
+    // Count each generation once, though other dependencies such as resuming re-run this effect.
     const tracker = liveCellStabilityTracker.current;
-    if (tracker.lastLiveCells === stats.liveCells) {
-      tracker.streak += 1;
-    } else {
-      tracker.streak = stats.liveCells > 0 ? 1 : 0;
+    if (tracker.generation !== generation) {
+      if (tracker.lastLiveCells === stats.liveCells) {
+        tracker.streak += 1;
+      } else {
+        tracker.streak = stats.liveCells > 0 ? 1 : 0;
+      }
+      tracker.lastLiveCells = stats.liveCells;
+      tracker.generation = generation;
     }
-    tracker.lastLiveCells = stats.liveCells;
 
     if (stats.liveCells === 0) {
       if (isGameRunning) {
@@ -184,7 +194,7 @@ export function useSimulationPlayback(input: {
     setIsStabilityOverlayEnabled(false);
     suppressBoardStateOverlayRef.current = true;
     setBoardStateOverlay(null);
-    liveCellStabilityTracker.current = { lastLiveCells: stats.liveCells, streak: 0 };
+    liveCellStabilityTracker.current = { lastLiveCells: stats.liveCells, streak: 0, generation };
 
     if (!isGameRunning) {
       runGameInterval();
@@ -230,55 +240,6 @@ export function useSimulationPlayback(input: {
       runGameInterval(nextSpeed);
     }
   }
-
-  // Both passes intentionally advance one tracker, preserving Home's effective pause threshold.
-  useEffect(() => {
-    if (!isGameRunning || isEditMode) {
-      return;
-    }
-
-    if (generation <= 0) {
-      liveCellStabilityTracker.current = {
-        lastLiveCells: stats.liveCells,
-        streak: stats.liveCells > 0 ? 1 : 0,
-      };
-      return;
-    }
-
-    const tracker = liveCellStabilityTracker.current;
-    if (tracker.lastLiveCells === stats.liveCells) {
-      tracker.streak += 1;
-    } else {
-      tracker.streak = stats.liveCells > 0 ? 1 : 0;
-    }
-    tracker.lastLiveCells = stats.liveCells;
-
-    if (stats.liveCells === 0) {
-      if (isGameRunning) {
-        stopGameFromEffect();
-      }
-      if (!suppressBoardStateOverlayRef.current && boardStateOverlay !== 'gameOver') {
-        setBoardStateOverlay('gameOver');
-      }
-      return;
-    }
-
-    if (tracker.streak >= STABILITY_GENERATION_THRESHOLD && isStabilityOverlayEnabled) {
-      if (isGameRunning) {
-        stopGameFromEffect();
-      }
-      if (!suppressBoardStateOverlayRef.current && boardStateOverlay === null) {
-        setBoardStateOverlay('stability');
-      }
-    }
-  }, [
-    generation,
-    stats.liveCells,
-    isGameRunning,
-    isEditMode,
-    boardStateOverlay,
-    isStabilityOverlayEnabled,
-  ]);
 
   function handleStabilityOverlayToggle(enabled: boolean): void {
     setIsStabilityOverlayEnabled(enabled);

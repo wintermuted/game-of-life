@@ -145,9 +145,10 @@ export function useBoardEditing(input: {
   }
 
   function handleSelectionEnd(): void {
-    if (!selectionAnchorRef.current) return;
+    const anchor = selectionAnchorRef.current;
+    if (!anchor) return;
 
-    setSelectionEndCoordinate(selectionEndCoordinate ?? selectionAnchorRef.current);
+    setSelectionEndCoordinate((current) => current ?? anchor);
     selectionAnchorRef.current = null;
   }
 
