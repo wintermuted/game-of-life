@@ -30,6 +30,23 @@ Use `npm test` for workspace tests and `npm run storybook` for the component cat
 Local identity and private account boards are opt-in; anonymous play and browser-local
 boards do not require a server.
 
+## Back up and restore
+
+The app keeps your boards and settings in your browser, so they stay on one device and one
+site. To move them, open **Settings** and choose **Back up all data**. That downloads
+`game-of-life-backup-YYYY-MM-DD.json` with your saved, recent and favorite boards, board names,
+fork history, profile, storage mode, theme and language, from whichever storage mode is active.
+Nothing is uploaded, and the file holds no passwords or tokens.
+
+To restore, choose **Restore from backup** in Settings and pick the file. The app shows the
+backup's date and what it holds, and changes nothing until you choose **Replace my data**, which
+replaces everything the app keeps in that browser. A file from another app, a newer backup
+format or a damaged file is refused, and your data stays as it was.
+
+The file uses the backup format shared by every Wintermuted app:
+`{ "app": "game-of-life", "schemaVersion": 1, "exportedAt": "<ISO 8601>", "data": { ... } }`,
+where `data` holds each value under the browser storage key it's kept under.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md) - Package responsibilities, dependency boundaries, and project background.

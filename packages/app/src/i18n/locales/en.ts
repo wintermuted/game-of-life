@@ -1,5 +1,6 @@
 import about from './enAbout';
 import app from './enApp';
+import backup from './enBackup';
 import data from './enData';
 import play from './enPlay';
 
@@ -389,6 +390,7 @@ export default {
       storageSaved: 'Storage mode updated',
       activeDataCleared: 'Active storage data cleared',
     },
+    backup,
   },
   signOut: {
     title: 'Sign Out',

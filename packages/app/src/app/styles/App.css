@@ -3043,8 +3043,32 @@ body.gol-board-maximized .wm-toast {
 }
 
 /* Out of the card's grid until there's a message, so it adds no gap but stays a live region. */
-.settings-status-line:empty {
+.settings-status-line:empty,
+.settings-backup-alert:empty {
   position: absolute;
+}
+
+.settings-backup-actions {
+  flex-wrap: wrap;
+}
+
+.settings-backup-problem {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-backup-review {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.settings-backup-review p,
+.settings-backup-contents {
+  margin: 0;
+}
+
+.settings-backup-contents {
+  padding-inline-start: 1.25rem;
 }
 
 .settings-storage-summary {

@@ -1,3 +1,5 @@
+import { Buffer } from 'node:buffer';
+
 // An empty board in the editor. The default board is a system pattern, which can't be
 // edited, so `play?mode=edit` stays in play mode.
 const EDITOR = 'play?pattern=e30%3D&mode=edit';
@@ -53,6 +55,27 @@ function keepToastsOpen(page) {
     const setTimeout = window.setTimeout;
     window.setTimeout = (handler, delay, ...args) =>
       delay >= 3000 ? 0 : setTimeout(handler, delay, ...args);
+  });
+}
+
+// Chooses a backup file in Settings' restore file picker. `fields` replaces the backup's
+// top-level fields, such as `app` for another app's backup.
+function chooseBackupFile(page, fields = {}) {
+  const backup = {
+    app: 'game-of-life',
+    schemaVersion: 1,
+    exportedAt: '2026-12-20T12:00:00.000Z',
+    data: {
+      'gol.storage.mode': 'local',
+      'gol.storage.savedBoards': [{ hash: 'e30=', title: 'Glider', updatedAt: 1 }],
+      themeMode: 'dark',
+    },
+    ...fields,
+  };
+  return page.locator('.settings-backup-actions input[type="file"]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
   });
 }
 
@@ -131,6 +154,24 @@ export const STATES = [
       await keepToastsOpen(page);
       await page.locator('.explore-favorite-btn').first().click();
       await page.locator('.wm-toast-visible').waitFor();
+    },
+  },
+  {
+    name: 'backup restore review',
+    route: 'settings',
+    // A backup to restore shows what it holds and asks before replacing anything.
+    open: async (page) => {
+      await chooseBackupFile(page);
+      await page.locator('.settings-backup-review').waitFor();
+    },
+  },
+  {
+    name: 'refused backup',
+    route: 'settings',
+    // Another app's backup is refused with a message that names the app.
+    open: async (page) => {
+      await chooseBackupFile(page, { app: 'sub-killer' });
+      await page.locator('.settings-backup-problem').waitFor();
     },
   },
 ];

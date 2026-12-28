@@ -33,8 +33,9 @@ together, because the page check reads the marks and formats the generator write
 `setupI18n` picks the language in this order: `?lng=`, a saved choice, then the
 browser. A `?lng=` value is never saved, so a shared link or a test visit does
 not change the reader's choice. Only picking a language in the app saves it
-(`localStorage` key `i18nextLng`). The detector's `caches` option is empty, and
-the save listener is attached after startup.
+(`localStorage` key `i18nextLng`); restoring a backup in Settings puts back the
+choice the backup holds, or removes it if the backup has none. The detector's
+`caches` option is empty, and the save listener is attached after startup.
 
 `syncDocumentLanguage` keeps `<html lang>` and `dir` in step with the active
 language using `i18n.dir()`, so a right-to-left language mirrors the page.
