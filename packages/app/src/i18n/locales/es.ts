@@ -1,6 +1,7 @@
 import type en from './en';
 import about from './esAbout';
 import app from './esApp';
+import backup from './esBackup';
 import data from './esData';
 import play from './esPlay';
 import type { Translation } from './translation';
@@ -404,6 +405,7 @@ const es: Translation<typeof en> = {
       storageSaved: 'Modo de almacenamiento actualizado',
       activeDataCleared: 'Datos del almacenamiento activo eliminados',
     },
+    backup,
   },
   signOut: {
     title: 'Cerrar sesión',

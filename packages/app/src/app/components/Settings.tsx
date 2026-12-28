@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BrowserStorageMode,
@@ -12,6 +12,7 @@ import {
   setBrowserStorageMode,
 } from '@game-of-life/api';
 import { Message, messageText } from '../../i18n/message';
+import { BackupRestore } from './BackupRestore';
 
 /** A storage action's result, numbered so that repeating an action announces it again. */
 interface StorageStatus {
@@ -35,10 +36,11 @@ function buildStorageSnapshot(mode: BrowserStorageMode) {
 
 /**
  * Lets the user choose local or session browser storage, clear the active
- * storage and see what is stored.
+ * storage, see what is stored, and back up and restore it.
  */
 function Settings() {
   const { t } = useTranslation();
+  const storageTitleId = useId();
   const [mode, setMode] = useState<BrowserStorageMode>(() => getBrowserStorageMode());
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [snapshot, setSnapshot] = useState(() => buildStorageSnapshot(getBrowserStorageMode()));
@@ -60,6 +62,12 @@ function Settings() {
     setSnapshot(buildStorageSnapshot(mode));
   }
 
+  function handleRestored(): void {
+    const restoredMode = getBrowserStorageMode();
+    setMode(restoredMode);
+    setSnapshot(buildStorageSnapshot(restoredMode));
+  }
+
   return (
     <div className="profile-layout">
       <header className="profile-header">
@@ -69,8 +77,10 @@ function Settings() {
         </div>
       </header>
 
-      <section className="card card-body profile-card">
-        <h2 className="settings-section-title">{t('settings.storage.title')}</h2>
+      <section className="card card-body profile-card" aria-labelledby={storageTitleId}>
+        <h2 id={storageTitleId} className="settings-section-title">
+          {t('settings.storage.title')}
+        </h2>
         <p className="profile-persistence-note">{t('settings.storage.description')}</p>
 
         <div
@@ -135,6 +145,8 @@ function Settings() {
 
         <p className="profile-persistence-note">{t('settings.persistenceNote')}</p>
       </section>
+
+      <BackupRestore onRestored={handleRestored} />
     </div>
   );
 }

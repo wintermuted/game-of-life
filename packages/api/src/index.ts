@@ -23,6 +23,12 @@ export {
   clearActiveBrowserStorageData,
   hashToGrid,
 } from './browserStorage';
+export {
+  parseBrowserStorageData,
+  readBrowserStorageData,
+  replaceBrowserStorageData,
+  type BrowserStorageData,
+} from './browserStorageBackup';
 export type {
   BrowserStorageMode,
   SavedBoardRecord,

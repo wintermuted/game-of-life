@@ -17,16 +17,17 @@ import type {
   SeedCatalogPattern,
   StoredProfileUser,
 } from './browserStorageRecords';
-
-const STORAGE_MODE_KEY = 'gol.storage.mode';
-const STORAGE_PREFIX = 'gol.storage.';
-const TEMPLATE_NAMES_KEY = `${STORAGE_PREFIX}savedTemplateNames`;
-const SAVED_BOARDS_KEY = `${STORAGE_PREFIX}savedBoards`;
-const RECENT_BOARDS_KEY = `${STORAGE_PREFIX}recentBoards`;
-const FAVORITE_BOARDS_KEY = `${STORAGE_PREFIX}favoriteBoards`;
-const FORK_ORIGINS_KEY = `${STORAGE_PREFIX}forkOrigins`;
-const PROFILE_USER_KEY = `${STORAGE_PREFIX}profileUser`;
-const SOCIAL_SEED_KEY = `${STORAGE_PREFIX}socialSeed.v1`;
+import {
+  BROWSER_DATA_KEYS,
+  FAVORITE_BOARDS_KEY,
+  FORK_ORIGINS_KEY,
+  PROFILE_USER_KEY,
+  RECENT_BOARDS_KEY,
+  SAVED_BOARDS_KEY,
+  SOCIAL_SEED_KEY,
+  STORAGE_MODE_KEY,
+  TEMPLATE_NAMES_KEY,
+} from './browserStorageKeys';
 
 const MAX_RECENT_BOARDS = 12;
 const DUMMY_SOCIAL_USERS = ['James Nyeholt', 'Anika Shah', 'Leo Martinez'];
@@ -92,16 +93,7 @@ export function setBrowserStorageMode(nextMode: BrowserStorageMode): void {
     const nextStorage = getStorageByMode(nextMode);
 
     if (previousStorage && nextStorage) {
-      const keysToMigrate = [
-        TEMPLATE_NAMES_KEY,
-        SAVED_BOARDS_KEY,
-        RECENT_BOARDS_KEY,
-        FAVORITE_BOARDS_KEY,
-        FORK_ORIGINS_KEY,
-        PROFILE_USER_KEY,
-        SOCIAL_SEED_KEY,
-      ];
-      for (const key of keysToMigrate) {
+      for (const key of BROWSER_DATA_KEYS) {
         const raw = previousStorage.getItem(key);
         if (raw !== null) {
           nextStorage.setItem(key, raw);
@@ -474,13 +466,7 @@ export function clearActiveBrowserStorageData(): void {
   const storage = getActiveStorage();
   if (!storage) return;
 
-  storage.removeItem(TEMPLATE_NAMES_KEY);
-  storage.removeItem(SAVED_BOARDS_KEY);
-  storage.removeItem(RECENT_BOARDS_KEY);
-  storage.removeItem(FAVORITE_BOARDS_KEY);
-  storage.removeItem(FORK_ORIGINS_KEY);
-  storage.removeItem(PROFILE_USER_KEY);
-  storage.removeItem(SOCIAL_SEED_KEY);
+  for (const key of BROWSER_DATA_KEYS) storage.removeItem(key);
 }
 
 /** Decodes a board's encoded grid, or returns `null` if it is invalid. */
