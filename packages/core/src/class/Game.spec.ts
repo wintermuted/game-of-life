@@ -39,6 +39,19 @@ test('add', () => {
   expect(toBooleanGrid(game.getStatus())).toStrictEqual({});
 });
 
+test('keeps its own grid and counts added cells', () => {
+  const base = createLifeGrid({ '0,0': true });
+  const game = new Game(base);
+  const before = game.getStatus();
+
+  game.add('1,0');
+
+  expect(toBooleanGrid(base)).toStrictEqual({ '0,0': true });
+  expect(toBooleanGrid(before)).toStrictEqual({ '0,0': true });
+  expect(toBooleanGrid(game.getStatus())).toStrictEqual({ '0,0': true, '1,0': true });
+  expect(game.getStats().liveCells).toBe(2);
+});
+
 describe('getStats', () => {
   test('initializes stats correctly', () => {
     const base = createLifeGrid({

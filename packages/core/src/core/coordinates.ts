@@ -1,6 +1,39 @@
 import { LifeGrid } from '../interfaces';
 import { isLiveCell } from './cells';
 
+/**
+ * Returns an `"x,y"` pair of integers written the way grids store cell keys, with no spaces, `+`
+ * signs, leading zeros or `-0`, so `" +01, -0"` becomes `"1,0"`.
+ *
+ * Each part must be a whole decimal number, optionally signed and surrounded by whitespace, that
+ * fits in a safe integer.
+ *
+ * @returns The key, or `null` if the text is not two such integers separated by one comma, such as
+ * `"0"`, `"1,2,3"`, `"a,b"`, `"1.0,2"`, `"1e2,0"` or `"0x1,0"`.
+ */
+export function normalizeCoordinateKey(key: string): string | null {
+  const parts = key.split(',');
+  if (parts.length !== 2) return null;
+
+  const [x, y] = parts.map(toKeyInteger);
+  return x !== null && y !== null ? `${x},${y}` : null;
+}
+
+/**
+ * Returns a whole decimal number, ignoring surrounding whitespace, as text without a `+` sign,
+ * leading zeros or `-0`.
+ *
+ * @returns The integer as text, or `null` for anything else, such as `1.0`, `1e2`, `0x1F` or a
+ * number too large to hold exactly.
+ */
+function toKeyInteger(part: string): string | null {
+  const trimmed = part.trim();
+  if (!/^[+-]?\d+$/.test(trimmed)) return null;
+
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? String(value) : null;
+}
+
 /** Returns the number of live cells among the eight cells around an `"x,y"` coordinate. */
 export function getLiveNeighborCount(coordinate: string, grid: LifeGrid): number {
   return getNeighborCoordinates(coordinate).filter((neighborCoordinate) =>

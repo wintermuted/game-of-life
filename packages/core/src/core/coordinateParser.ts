@@ -1,5 +1,6 @@
 import { LifeGrid } from '../interfaces';
 import { createLiveCell, createLifeGrid, isLiveCell } from './cells';
+import { normalizeCoordinateKey } from './coordinates';
 
 /** Why {@link parseCoordinates} rejected its input. */
 export type CoordinateParseErrorCode =
@@ -47,13 +48,16 @@ export class CoordinateParseError extends Error {
  *   `1,0 2,0`, `1 0 2 0` or one `x,y` pair per line. Every cell gets
  *   {@link DEFAULT_LIVE_CELL_COLOR}.
  *
+ * Integers are whole decimal numbers with an optional sign. Keys are written without `+` signs,
+ * leading zeros, spaces or `-0`, so `+01,-0` becomes `"1,0"`.
+ *
  * @param input - The text to parse. Leading and trailing whitespace is ignored.
  * @returns A new grid with the parsed live cells.
  * @throws `CoordinateParseError` if the input is empty or has no coordinates.
  * @throws `CoordinateParseError` if JSON input is invalid JSON, has a key that is not an `x,y` pair
  * of integers or has a value that is not `true` or a hex color.
  * @throws `CoordinateParseError` if a coordinate list has an odd number of values or a value that
- * is not an integer.
+ * is not an integer, such as `1.5`, `1.0`, `1e2` or `0x1`.
  */
 export function parseCoordinates(input: string): LifeGrid {
   const trimmedInput = input.trim();
@@ -69,7 +73,8 @@ export function parseCoordinates(input: string): LifeGrid {
       // Validate that all keys are valid coordinate strings
       const seed: Record<string, boolean | string> = {};
       for (const key in parsed) {
-        if (!isValidCoordinate(key)) {
+        const coordinate = normalizeCoordinateKey(key);
+        if (!coordinate) {
           throw new CoordinateParseError(
             'invalidCoordinateFormat',
             `Invalid coordinate format: ${key}`,
@@ -82,7 +87,7 @@ export function parseCoordinates(input: string): LifeGrid {
           throw new CoordinateParseError('invalidCellValue', `Invalid cell value at: ${key}`, key);
         }
 
-        seed[key] = value;
+        seed[coordinate] = value;
       }
       const grid = createLifeGrid(seed);
       if (Object.keys(grid).length === 0) {
@@ -111,20 +116,19 @@ export function parseCoordinates(input: string): LifeGrid {
       throw new CoordinateParseError('oddCoordinateCount', 'Coordinates must come in x,y pairs');
     }
 
-    const x = coordinates[i];
-    const y = coordinates[i + 1];
+    const pair = `${coordinates[i]},${coordinates[i + 1]}`;
+    const coordinate = normalizeCoordinateKey(pair);
 
     // Validate that x and y are integers
-    if (!isInteger(x) || !isInteger(y)) {
+    if (!coordinate) {
       throw new CoordinateParseError(
         'notInteger',
-        `Invalid coordinate: ${x},${y} - coordinates must be integers`,
-        `${x},${y}`,
+        `Invalid coordinate: ${pair} - coordinates must be integers`,
+        pair,
       );
     }
 
-    const coord = `${x},${y}`;
-    grid[coord] = createLiveCell();
+    grid[coordinate] = createLiveCell();
   }
 
   if (Object.keys(grid).length === 0) {
@@ -132,27 +136,4 @@ export function parseCoordinates(input: string): LifeGrid {
   }
 
   return grid;
-}
-
-/** Returns whether a string is a coordinate made of two integers in `"x,y"` format. */
-function isValidCoordinate(coord: string): boolean {
-  const parts = coord.split(',');
-  if (parts.length !== 2) {
-    return false;
-  }
-  return isInteger(parts[0]) && isInteger(parts[1]);
-}
-
-/**
- * Returns whether a string, ignoring surrounding whitespace, converts to an integer with `Number`.
- *
- * Negative numbers count, as do forms such as `1.0`, `1e2` and `0x1F`.
- */
-function isInteger(str: string): boolean {
-  const trimmed = str.trim();
-  if (trimmed.length === 0) {
-    return false;
-  }
-  const num = Number(trimmed);
-  return Number.isInteger(num);
 }
