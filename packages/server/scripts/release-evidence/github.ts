@@ -171,7 +171,8 @@ export class EvidenceGitHub {
    * @param branch - The branch the run must have used.
    * @param artifactName - The name of the evidence artifact.
    * @returns The parsed `evidence.json` from the artifact.
-   * @throws `Error` if the run, artifact, redirect, size or digest checks fail.
+   * @throws `Error` if the run, artifact, redirect, size or digest checks fail, including a
+   * redirect with a missing or unparseable `Location`.
    */
   async report(expected: EvidenceOrigin, branch: string, artifactName: string): Promise<unknown> {
     const run = await this.successfulRun(expected, branch);
@@ -212,9 +213,11 @@ export class EvidenceGitHub {
     );
     let response = download;
     if (download.status === 302) {
-      const location = new URL(download.headers.get('location') ?? '');
+      const target = download.headers.get('location');
+      const location = target && URL.canParse(target) ? new URL(target) : undefined;
       requireEvidence(
-        location.protocol === 'https:' &&
+        location &&
+          location.protocol === 'https:' &&
           !location.username &&
           !location.password &&
           !location.hash,
