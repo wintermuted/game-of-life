@@ -45,7 +45,6 @@ function LandingSimulation({ initialGrid, isPaused }: Props) {
     <div className="landing-sim-canvas-wrap" aria-hidden="true">
       <CanvasGrid
         grid={grid}
-        gridSize={100}
         cellSize={CELL_SIZE}
         onHoverCoordinateChange={() => {}}
         isDecorative

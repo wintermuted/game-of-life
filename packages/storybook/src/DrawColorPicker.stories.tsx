@@ -17,7 +17,6 @@ const meta = {
   },
   args: {
     variant: 'edit',
-    selectedPaletteId: 'classic',
     selectedDrawColor: '#22c55e',
     draftValue: '#22c55e',
     customColors: ['#ffffff', '#000000', '#f43f5e', '#14b8a6'],

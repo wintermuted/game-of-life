@@ -72,8 +72,6 @@ export interface GridControlsProps {
   activeEditTool?: 'pencil' | 'eraser' | 'selection' | 'grab' | 'stamp';
   /** Called when the user picks an edit tool. */
   onEditToolChange?: (tool: 'pencil' | 'eraser' | 'selection' | 'grab' | 'stamp') => void;
-  /** The number of selected cells. Not currently shown. */
-  selectionCount?: number;
   /** Called when the user fills the selection with the draw color. */
   onFillSelectionColor?: () => void;
   /**

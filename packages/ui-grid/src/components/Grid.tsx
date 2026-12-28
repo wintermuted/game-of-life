@@ -329,7 +329,6 @@ function Grid({
           grid={gameStatus}
           onHoverCoordinateChange={onHoverCoordinateChange}
           onContextCoordinateRequest={onContextCoordinateRequest}
-          gridSize={100}
           cellSize={cellSize}
           offsetX={offsetX}
           offsetY={offsetY}

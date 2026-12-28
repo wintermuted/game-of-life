@@ -200,6 +200,14 @@ describe('GridControls structural regressions', () => {
     expect(props.onUndoBoardChange).toHaveBeenCalledOnce();
   });
 
+  it('highlights the selection tool only in edit mode, where it works', () => {
+    const props = createProps();
+    const { rerender } = render(<GridControls {...props} activeEditTool="selection" />);
+    expect(screen.getByRole('button', { name: 'Select cells' })).not.toHaveClass('btn-primary');
+    rerender(<GridControls {...props} activeEditTool="selection" isEditMode />);
+    expect(screen.getByRole('button', { name: 'Select cells' })).toHaveClass('btn-primary');
+  });
+
   it('filters stamps, excludes active grids, resets search but retains category on selection', () => {
     const props = { ...createProps(), isEditMode: true, stampPattern: patterns[0].grid };
     const { container } = render(<GridControls {...props} />);

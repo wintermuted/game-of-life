@@ -75,34 +75,34 @@ export function toCanvasCell(coordinate: string, viewport: BoardViewport): Hover
   const halfRows = Math.floor(viewport.rows / 2);
 
   return {
-    canvasRowIndex: parsed.x + halfCols - viewport.offsetX,
-    canvasColumnIndex: halfRows - 1 - parsed.y - viewport.offsetY,
+    canvasColumnIndex: parsed.x + halfCols - viewport.offsetX,
+    canvasRowIndex: halfRows - 1 - parsed.y - viewport.offsetY,
     coordinate,
   };
 }
 
 /** Returns the board cell drawn at a 0-based canvas column and row. */
 export function fromCanvasIndices(
-  canvasRowIndex: number,
   canvasColumnIndex: number,
+  canvasRowIndex: number,
   viewport: BoardViewport,
 ): HoveredCell {
   const halfCols = Math.floor(viewport.columns / 2);
   const halfRows = Math.floor(viewport.rows / 2);
-  const x = canvasRowIndex - halfCols + viewport.offsetX;
-  const y = halfRows - 1 - canvasColumnIndex - viewport.offsetY;
+  const x = canvasColumnIndex - halfCols + viewport.offsetX;
+  const y = halfRows - 1 - canvasRowIndex - viewport.offsetY;
 
-  return { canvasRowIndex, canvasColumnIndex, coordinate: `${x},${y}` };
+  return { canvasColumnIndex, canvasRowIndex, coordinate: `${x},${y}` };
 }
 
 /** Returns whether a canvas cell is inside the canvas. */
 export function isOnCanvas(cell: HoveredCell | null, viewport: BoardViewport): boolean {
   return (
     cell !== null &&
-    cell.canvasRowIndex >= 0 &&
     cell.canvasColumnIndex >= 0 &&
-    cell.canvasRowIndex < viewport.columns &&
-    cell.canvasColumnIndex < viewport.rows
+    cell.canvasRowIndex >= 0 &&
+    cell.canvasColumnIndex < viewport.columns &&
+    cell.canvasRowIndex < viewport.rows
   );
 }
 
@@ -111,8 +111,8 @@ export function clampToCanvas(cell: HoveredCell, viewport: BoardViewport): Hover
   if (isOnCanvas(cell, viewport)) return cell;
 
   return fromCanvasIndices(
-    Math.min(Math.max(cell.canvasRowIndex, 0), viewport.columns - 1),
-    Math.min(Math.max(cell.canvasColumnIndex, 0), viewport.rows - 1),
+    Math.min(Math.max(cell.canvasColumnIndex, 0), viewport.columns - 1),
+    Math.min(Math.max(cell.canvasRowIndex, 0), viewport.rows - 1),
     viewport,
   );
 }

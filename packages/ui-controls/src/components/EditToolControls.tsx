@@ -111,7 +111,6 @@ export function EditToolControls({
             customColors={customColors}
             onSelect={onSelect}
             onChange={onChange}
-            selectedPaletteId={selectedPaletteId}
             selectedDrawColor={selectedDrawColor}
             isGameRunning={isGameRunning}
             onCustomColorCommitted={onCustomColorCommitted}

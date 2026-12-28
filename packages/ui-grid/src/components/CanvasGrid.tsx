@@ -20,8 +20,6 @@ interface Props {
   grid: LifeGrid;
   /** The next generation, to highlight births and deaths. `null` for none. */
   birthDeathPreviewGrid?: LifeGrid | null;
-  /** Not used; the visible size comes from `cellSize` and the element. */
-  gridSize: number;
   /** The width and height of each cell, in pixels. */
   cellSize: number;
   /** Called when the hovered `"x,y"` cell changes, or `null` on leave. */
@@ -121,7 +119,7 @@ function CanvasGrid({
   const descriptionId = useId();
   const { t } = useTranslation();
   const isPointerDownRef = useRef(false);
-  const isGrabPanningRef = useRef(false);
+  const [isGrabPanning, setIsGrabPanning] = useState(false);
   const lastGrabPointerRef = useRef<{ x: number; y: number } | null>(null);
   const grabRemainderRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const strokeCellColorRef = useRef<string | null>(null);
@@ -222,7 +220,7 @@ function CanvasGrid({
 
   function endPaintStroke(): void {
     isPointerDownRef.current = false;
-    isGrabPanningRef.current = false;
+    setIsGrabPanning(false);
     lastGrabPointerRef.current = null;
     grabRemainderRef.current = { x: 0, y: 0 };
     strokeCellColorRef.current = null;
@@ -335,7 +333,7 @@ function CanvasGrid({
     const nextHoveredCell = getHoveredCellFromPointer(event);
     if (activeEditTool === 'grab') {
       isPointerDownRef.current = true;
-      isGrabPanningRef.current = true;
+      setIsGrabPanning(true);
       lastGrabPointerRef.current = { x: event.clientX, y: event.clientY };
       grabRemainderRef.current = { x: 0, y: 0 };
       return;
@@ -383,7 +381,7 @@ function CanvasGrid({
     if (
       isPointerDownRef.current &&
       activeEditTool === 'grab' &&
-      isGrabPanningRef.current &&
+      isGrabPanning &&
       lastGrabPointerRef.current
     ) {
       const movementX = event.clientX - lastGrabPointerRef.current.x;
@@ -462,7 +460,7 @@ function CanvasGrid({
         ref={canvasRef}
         width={canvasWidth}
         height={canvasHeight}
-        className={`canvas-grid-surface${isEditMode || activeEditTool === 'grab' ? ' canvas-grid-surface-editable' : ''}${isEditMode || activeEditTool === 'grab' ? ` canvas-grid-surface-tool-${activeEditTool}` : ''}${isGrabPanningRef.current ? ' canvas-grid-surface-tool-grab-active' : ''}`}
+        className={`canvas-grid-surface${isEditMode || activeEditTool === 'grab' ? ' canvas-grid-surface-editable' : ''}${isEditMode || activeEditTool === 'grab' ? ` canvas-grid-surface-tool-${activeEditTool}` : ''}${isGrabPanning ? ' canvas-grid-surface-tool-grab-active' : ''}`}
         {...keyboardProps}
         onMouseDown={handleCanvasMouseDown}
         onMouseMove={handleCanvasMouseMove}

@@ -192,7 +192,6 @@ export function PlaygroundBoard(props: {
             isSystemPattern={isSystemPattern}
             activeEditTool={activeEditTool}
             onEditToolChange={handleEditToolChange}
-            selectionCount={selectionCount}
             onFillSelectionColor={handleSelectionColorFill}
             stampPattern={stampPattern}
             stampPreviewPattern={tintedStampPreviewPattern}

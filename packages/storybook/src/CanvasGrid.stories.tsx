@@ -11,7 +11,6 @@ const meta = {
   component: CanvasGrid,
   args: {
     grid: glider,
-    gridSize: 20,
     cellSize: 16,
     palette: getPaletteById(DEFAULT_PALETTE_ID),
     isEditMode: false,
