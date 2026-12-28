@@ -43,7 +43,10 @@ interface Options {
   offsetX: number;
   /** The vertical pan, in cells. Positive values move the view down. */
   offsetY: number;
-  /** The cell palette. Currently ignored; built-in colors are always used. */
+  /**
+   * The palette that colors dead cells and the four center cells. When omitted, dead cells get
+   * the built-in colors.
+   */
   palette?: ColorPalette;
   /** Whether to use the dark theme's colors. */
   isDark: boolean;
@@ -210,13 +213,17 @@ export default function useCanvasDrawing({
       ? 'rgba(248, 113, 113, 0.98)'
       : 'rgba(220, 38, 38, 0.94)';
 
-    // Draw all visible cells using the currently available canvas space.
+    // Draw all visible cells using the currently available canvas space. The center cells are the
+    // four that meet where the axes cross, from (-1,-1) to (0,0) on the board.
     for (let columnIndex = 0; columnIndex < calculatedGridRows; columnIndex++) {
       for (let rowIndex = 0; rowIndex < calculatedGridColumns; rowIndex++) {
         const x = getCoordinate(rowIndex, cellSize);
         const y = getCoordinate(columnIndex, cellSize);
         const cellColor = translatedGrid[`${rowIndex},${columnIndex}`];
-        const color = getCellFillColor(cellColor, palette, isDark);
+        const isCenter =
+          (rowIndex === axisXCanvasIndex - 1 || rowIndex === axisXCanvasIndex) &&
+          (columnIndex === axisYCanvasIndex || columnIndex === axisYCanvasIndex + 1);
+        const color = getCellFillColor(cellColor, palette, isDark, isCenter);
 
         fillCell(ctx, rowIndex, columnIndex, color, { cellSize, gap: CELL_GAP });
 

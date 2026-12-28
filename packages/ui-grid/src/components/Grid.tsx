@@ -48,7 +48,10 @@ interface Props {
   onSelectionEnd?: () => void;
   /** The number of live cells selected. Shows a banner when above `0`. */
   selectionCount?: number;
-  /** The cell palette. Currently ignored; built-in colors are always used. */
+  /**
+   * The palette that colors dead cells and the four center cells. When omitted, dead cells get
+   * the built-in colors.
+   */
   palette?: ColorPalette;
   /** Whether the user can paint, select and stamp. Defaults to `false`. */
   isEditMode?: boolean;
