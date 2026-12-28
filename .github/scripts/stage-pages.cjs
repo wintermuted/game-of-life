@@ -15,11 +15,9 @@ async function main() {
   ]);
 
   await fs.mkdir(destination, { recursive: true });
+  // The app's build already holds play.html and play/index.html, which serve shared board links
+  // (/play?pattern=…) with HTTP 200 and their link-preview tags. See packages/app/src/hosting.ts.
   await fs.cp(app, destination, { recursive: true });
-  // GitHub Pages serves /play from play.html with HTTP 200, so shared board links
-  // (/play?pattern=…) load the app and its link-preview tags without going through
-  // 404.html. A play/ directory would redirect /play to /play/ instead.
-  await fs.copyFile(path.join(app, 'index.html'), path.join(destination, 'play.html'));
   await fs.cp(storybook, path.join(destination, 'storybook'), { recursive: true });
   console.log('Staged the demo app and Storybook together for GitHub Pages.');
 }

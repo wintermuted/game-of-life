@@ -16,11 +16,11 @@ test('only the explicit root-hosted production target enables hosted identity', 
 });
 
 test.each([
-  ['production', '/game-of-life/', undefined, undefined],
+  ['production', '/repo-name/', undefined, undefined],
   ['storybook', '/storybook/', undefined, undefined],
   ['production', '/', '1', undefined],
   ['storybook', '/', '1', undefined],
-  ['hosted-development', '/game-of-life/', '1', undefined],
+  ['hosted-development', '/repo-name/', '1', undefined],
   ['hosted-development', '/', undefined, undefined],
   ['hosted-development', '/', '1', '1'],
 ])(

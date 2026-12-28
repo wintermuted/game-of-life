@@ -3,24 +3,36 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { runnerImport } from 'vite';
 
+/** Loads a TypeScript module from src/ with Vite's module runner. */
+async function load<T>(file: string): Promise<T> {
+  const { module } = await runnerImport<T>(path.resolve(import.meta.dirname, file), {
+    configFile: false,
+    root: import.meta.dirname,
+  });
+  return module;
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(async ({ mode }) => {
+  // Vite's module runner loads the build plugins, because Node can't import the TypeScript
+  // catalogs, and Vite's coming native config loader can't import TypeScript from src/.
+  const [shell, hosting] = await Promise.all([
+    load<typeof import('./src/i18n/shell')>('src/i18n/shell.ts'),
+    load<typeof import('./src/hosting')>('src/hosting.ts'),
+  ]);
+  // The deploy settings say where the build is hosted; without them it builds for a domain root.
+  const base = hosting.readBasePath(process.env);
   if (
     process.env.VITE_HOSTED_IDENTITY !== undefined &&
     (process.env.VITE_HOSTED_IDENTITY !== '1' ||
       mode !== 'hosted-development' ||
-      process.env.VITE_BASE_URL !== '/' ||
+      base !== '/' ||
       process.env.VITE_LOCAL_IDENTITY !== undefined)
   )
     throw new Error('Hosted identity requires its dedicated mode, root base and no local opt-in.');
-  // Vite's module runner loads the shell plugin, because Node can't import the TypeScript catalogs.
-  const { module: shell } = await runnerImport<typeof import('./src/i18n/shell')>(
-    path.resolve(import.meta.dirname, 'src/i18n/shell.ts'),
-    { configFile: false, root: import.meta.dirname },
-  );
   return {
-    plugins: [react(), shell.localizedShell()],
-    base: process.env.VITE_BASE_URL || '/game-of-life/',
+    plugins: [react(), shell.localizedShell(), hosting.hosting(process.env)],
+    base,
     resolve: {
       alias: {
         '@game-of-life/core': path.resolve(import.meta.dirname, '../core/src/index.ts'),

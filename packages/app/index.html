@@ -2,8 +2,8 @@
 <html lang="%SHELL_LANG%" dir="%SHELL_DIR%">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="./gol-mark.svg" type="image/svg+xml" />
-    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" href="/gol-mark.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
     <!-- localizedShell in src/i18n/shell.ts fills each SHELL_ placeholder from the catalogs. -->
@@ -12,7 +12,8 @@
     <meta property="og:site_name" content="%SHELL_SITE_NAME%" />
     <meta property="og:title" content="%SHELL_TITLE%" />
     <meta property="og:description" content="%SHELL_DESCRIPTION%" />
-    <meta property="og:url" content="https://wintermuted.github.io/game-of-life/" />
+    <!-- src/hosting.ts puts the SITE_URL setting here, or drops the tag in builds without it. -->
+    <meta property="og:url" content="%SITE_URL%" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="%SHELL_TITLE%" />
     <meta name="twitter:description" content="%SHELL_DESCRIPTION%" />

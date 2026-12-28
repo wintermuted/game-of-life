@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
@@ -192,5 +193,59 @@ describe('preview workflow', () => {
       /push[^\n]*(--force|\s-f\b|\+HEAD)/,
       'pushes only as a fast-forward',
     );
+  });
+});
+
+describe('the site address', () => {
+  const file = path.resolve(__dirname, '..', 'workflows', 'deploy-pages.yml');
+  const { site, preview } = parse(readFileSync(file, 'utf8')).jobs;
+  const read = site.steps.find((step) => step.id === 'pages');
+  const hasBash = !spawnSync('bash', ['--version']).error;
+
+  /** Runs the step that reads the address, with `gh` answering `htmlUrl`, and returns its outputs. */
+  function readAddress(t, htmlUrl) {
+    const directory = mkdtempSync(path.join(tmpdir(), 'life-pages-address-'));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const output = path.join(directory, 'output');
+    writeFileSync(output, '');
+    const result = spawnSync('bash', ['-ec', `gh() { printf '%s\\n' "$HTML_URL"; }\n${read.run}`], {
+      encoding: 'utf8',
+      env: { ...process.env, HTML_URL: htmlUrl, GITHUB_OUTPUT: output, REPO: 'owner/repo' },
+    });
+    return { status: result.status, outputs: readFileSync(output, 'utf8'), stdout: result.stdout };
+  }
+
+  test('comes from the Pages settings, and no workflow builds a github.io address', () => {
+    assert.equal(site.permissions.pages, 'read');
+    assert.match(read.run, /gh api "repos\/\$REPO\/pages" --jq \.html_url/);
+    const build = site.steps.find((step) => step.name === 'Build');
+    assert.equal(build.env.SITE_URL, '${{ steps.pages.outputs.url }}');
+    assert.match(
+      build.env.VITE_BASE_URL,
+      /steps\.pages\.outputs\.path, github\.event\.pull_request/,
+    );
+    assert.equal(
+      preview.env.PREVIEW_URL,
+      '${{ needs.site.outputs.url }}previews/pr-${{ github.event.pull_request.number }}/',
+    );
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /github\.io/);
+  });
+
+  test('gives the address with a trailing slash and its path', { skip: !hasBash }, (t) => {
+    for (const [htmlUrl, url, sitePath] of [
+      ['https://owner.github.io/repo/', 'https://owner.github.io/repo/', '/repo/'],
+      ['https://example.org', 'https://example.org/', '/'],
+      ['https://example.org/a/b', 'https://example.org/a/b/', '/a/b/'],
+    ]) {
+      assert.equal(readAddress(t, htmlUrl).outputs, `url=${url}\npath=${sitePath}\n`, htmlUrl);
+    }
+  });
+
+  test('fails without an https address', { skip: !hasBash }, (t) => {
+    for (const htmlUrl of ['', 'http://example.org/']) {
+      const { status, outputs } = readAddress(t, htmlUrl);
+      assert.equal(status, 1, htmlUrl);
+      assert.equal(outputs, '');
+    }
   });
 });

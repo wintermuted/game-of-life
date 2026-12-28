@@ -196,8 +196,9 @@ Review and accept `.github/github-app.yml` in the app to enable its scripts.
 supported Node.js and npm, and runs `npm ci` at the workspace root, including the
 published theme package.
 
-**Run** starts Vite with `npm run dev`. The app detects Vite's local URL,
-including the `/game-of-life/` base path, and opens it in the integrated browser.
+**Run** starts Vite with `npm run dev`. The app detects Vite's local URL, at the
+domain root unless `VITE_BASE_URL` sets a base path, and opens it in the
+integrated browser.
 
 ## Copilot instructions and evals
 
