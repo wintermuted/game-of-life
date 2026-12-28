@@ -9,8 +9,9 @@ name: Deploy to GitHub Pages
 # jobs only push to the branch and never call the Pages deployment API, so they can't collide with
 # a branch build in progress.
 #
-#   site    - Builds and stages the site, puts the badge in it, and keeps it as an artifact. It
-#             runs on pull requests too, so the failing badge can be checked there.
+#   site    - Reads the site's address from the Pages settings, builds and stages the site for it,
+#             puts the badge in it, and keeps it as an artifact. It runs on pull requests too, so
+#             the failing badge can be checked there.
 #   preview - Pull requests only: pushes the site to previews/pr-<number>/ and posts the
 #             preview comment. It never changes the root, and skips itself when its PR has
 #             closed or moved to a newer commit, so a late run can't bring back a removed preview.
@@ -27,17 +28,39 @@ permissions:
   contents: write
   pull-requests: write
   deployments: write
+  pages: read
 
 jobs:
   site:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # To read the site's address from the Pages settings.
+      pages: read
+    outputs:
+      url: ${{ steps.pages.outputs.url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      # The Pages site's own address, so a custom domain or a new address needs no code change.
+      - name: Read the site's address from the Pages settings
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          url="$(gh api "repos/$REPO/pages" --jq .html_url)"
+          case "$url" in
+            https://*/) ;;
+            https://*) url="$url/" ;;
+            *) echo "::error::The Pages settings have no https address: '$url'."; exit 1 ;;
+          esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "path=/${url#https://*/}" >> "$GITHUB_OUTPUT"
+          echo "The site is at $url"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -51,7 +74,11 @@ jobs:
       - name: Build
         run: npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
         env:
-          VITE_BASE_URL: ${{ github.event_name == 'pull_request' && format('/{0}/previews/pr-{1}/', github.event.repository.name, github.event.pull_request.number) || format('/{0}/', github.event.repository.name) }}
+          # Where the site is hosted, from the deploy settings only. See packages/app/src/hosting.ts.
+          SITE_URL: ${{ steps.pages.outputs.url }}
+          # Production is served under SITE_URL's path, and a preview under previews/pr-<number>/
+          # inside it.
+          VITE_BASE_URL: ${{ github.event_name == 'pull_request' && format('{0}previews/pr-{1}/', steps.pages.outputs.path, github.event.pull_request.number) || '' }}
 
       - name: Generate browser bundle size badges
         run: node .github/scripts/bundle-size.cjs
@@ -101,6 +128,9 @@ jobs:
       contents: write
       pull-requests: write
       deployments: write
+    env:
+      # The preview's address, under the site's address from the Pages settings.
+      PREVIEW_URL: ${{ needs.site.outputs.url }}previews/pr-${{ github.event.pull_request.number }}/
     # One group per PR, shared with its cleanup, so a new PR never cancels another PR's pending
     # preview, and a cleanup never runs between this job's check and its push. Pushes to gh-pages
     # retry on a fresh tip instead.
@@ -200,8 +230,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const base = 'https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}';
-            const previewUrl = `${base}/previews/pr-${{ github.event.pull_request.number }}/`;
+            const previewUrl = process.env.PREVIEW_URL;
             const storybookUrl = `${previewUrl}storybook/`;
             const sha = '${{ github.sha }}'.substring(0, 7);
 
@@ -225,7 +254,7 @@ jobs:
               return;
             }
 
-            const previewUrl = 'https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/previews/pr-${{ github.event.pull_request.number }}/';
+            const previewUrl = process.env.PREVIEW_URL;
             const runUrl = 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}';
 
             await github.rest.repos.createDeploymentStatus({

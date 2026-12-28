@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import en from '../src/i18n/locales/en';
 import es from '../src/i18n/locales/es';
+import { BASE_PATH } from './basePath';
 
 /** Stops the app's scripts, so the page shows only what its shell holds. */
 async function blockApp(page: Page): Promise<void> {
@@ -30,14 +31,19 @@ function shellRequests(page: Page): string[] {
 
 const SPANISH_SHELL = { lang: 'es', title: es.app.documentTitle, description: es.app.description };
 const ENGLISH_SHELL = { lang: 'en', title: en.app.documentTitle, description: en.app.description };
+const SPANISH_SHELL_PATH = `${BASE_PATH}index.es.html`;
+/** Matches the play page's address, without a query. */
+const PLAY = (url: URL): boolean => url.pathname + url.search === `${BASE_PATH}play`;
 
 test.describe('a Spanish browser', () => {
   test.use({ locale: 'es-ES' });
 
   for (const [route, url] of [
-    ['play?speed=2', '/game-of-life/play?speed=2'],
+    ['play?speed=2', `${BASE_PATH}play?speed=2`],
+    // A host that doesn't resolve extensionless URLs serves play/index.html here.
+    ['play/?speed=2', `${BASE_PATH}play/?speed=2`],
     // GitHub Pages answers a route with 404.html, which moves to the base in this form.
-    ['?/patterns&q=glider', '/game-of-life/patterns?q=glider'],
+    ['?/patterns&q=glider', `${BASE_PATH}patterns?q=glider`],
   ]) {
     test(`gets the Spanish shell at ${route} before the app starts`, async ({ page }) => {
       const requests = shellRequests(page);
@@ -46,14 +52,14 @@ test.describe('a Spanish browser', () => {
 
       await expect(page).toHaveURL((current) => current.pathname + current.search === url);
       expect(await shellOf(page)).toStrictEqual(SPANISH_SHELL);
-      expect(requests).toStrictEqual(['/game-of-life/index.es.html']);
+      expect(requests).toStrictEqual([SPANISH_SHELL_PATH]);
     });
   }
 
   test('starts the app in Spanish on the route it asked for', async ({ page }) => {
     await page.goto('play');
 
-    await expect(page).toHaveURL(/\/game-of-life\/play$/);
+    await expect(page).toHaveURL(PLAY);
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
     await expect(page.getByRole('link', { name: 'Juego de la Vida de Conway' })).toBeVisible();
   });
@@ -79,9 +85,9 @@ test.describe('a Spanish browser', () => {
     await blockApp(page);
     await page.goto('play');
 
-    await expect(page).toHaveURL(/\/game-of-life\/play$/);
+    await expect(page).toHaveURL(PLAY);
     expect(await shellOf(page)).toStrictEqual(ENGLISH_SHELL);
-    expect(requests).toStrictEqual(['/game-of-life/index.es.html']);
+    expect(requests).toStrictEqual([SPANISH_SHELL_PATH]);
   });
 });
 

@@ -230,6 +230,7 @@ jobs:
       contents: write
       pull-requests: write
       deployments: write
+      pages: read
 
   codeql:
     needs: changes

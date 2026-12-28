@@ -62,7 +62,8 @@ deployment API, so a branch build in progress can't fail them.
 - **PR previews:** Each pull request receives a preview URL in a PR comment. The demo lives at `previews/pr-<number>/` and Storybook at `previews/pr-<number>/storybook/`; the branch build publishes them like the root. Previews are cleaned up when the PR closes. Each PR deploys in its own concurrency group, so parallel PRs never cancel each other's deploy; pushes to `gh-pages` retry on the latest tip instead of force-pushing.
   - The cleanup shares that group. Before it pushes, the preview job checks that its PR is still open and still at the run's commit, and skips otherwise, so a run that finishes after the PR closes can't bring its preview back.
   - When a PR closes, `cleanup-pr-preview.yml` removes its preview and the preview of every other closed PR, so none stays on the site. It reads the other PRs' states on each push attempt, after fetching `gh-pages`, so a PR reopened meanwhile keeps its preview. `.github/scripts/pr-previews.cjs` decides both, and `pr-previews.spec.cjs` tests it.
-- **Shared board links:** Staging also publishes the app page as `play.html`, so GitHub Pages serves board links such as `/play?pattern=…` directly with HTTP 200 and the page's link-preview tags. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app. Pages answers every missing path with the site root's `404.html`, which keeps a `previews/pr-<number>/` prefix, so a preview's deep links open in that preview. A change to `404.html` therefore reaches previews only after it deploys to production.
+- **Shared board links:** The app's build publishes the app page again as `play.html` and `play/index.html`, so GitHub Pages serves board links such as `/play?pattern=…` from `play.html` directly with HTTP 200 and the page's link-preview tags. A host that doesn't resolve extensionless URLs serves `play/index.html` instead, after redirecting `/play` to `/play/` if it needs to. Other deep links, such as `/explore`, still load through `404.html`, which responds with HTTP 404 and then redirects into the app. Pages answers every missing path with the site root's `404.html`, which keeps the build's base path and a `previews/pr-<number>/` prefix after it, so a preview's deep links open in that preview. A change to `404.html` therefore reaches previews only after it deploys to production.
+- **Site address:** The `site` job reads the site's address from the repository's Pages settings (`html_url`, with `pages: read`) and builds with it as `SITE_URL`, so production is served under its path. A preview builds with the same `SITE_URL` and the base path `previews/pr-<number>/` under that path, and its comment and deployment status link to that address. Nothing in the workflows or the code names a `github.io` address, so a custom domain set in the Pages settings needs no code change. See [Building for another host](#building-for-another-host).
 
 The same build and deployment workflow stages both applications in its `site`
 job. App bundle and coverage badges are generated before staging, so Storybook
@@ -78,6 +79,37 @@ Workflows live in `.github/workflows/`:
 
 For hosted-development infrastructure rather than static Pages deployment, see
 the [Terraform setup and operational guide](../infra/terraform/hosted-development/README.md).
+
+## Building for another host
+
+The app names no host or domain in its code. Two build settings, which only a
+deploy sets, say where a build is published, and
+`packages/app/src/hosting.ts` reads them:
+
+| Setting         | Example                | Effect                                                                                                                                                                              |
+| --------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_URL`      | `https://example.org/` | The address the site is published at, https only. It fills `og:url`, so link previews name the right address. Builds without it, such as local and test builds, leave `og:url` out. |
+| `VITE_BASE_URL` | `/previews/pr-12/`     | The path the build is served under. Defaults to `SITE_URL`'s path, then `/`.                                                                                                        |
+
+A build without either setting works at a domain root, and a mistyped setting
+fails the build. Every build also:
+
+- sets `404.html` to keep the base path's segments when it redirects a deep
+  link into the app;
+- publishes `play.html` and `play/index.html`, so `/play` loads with HTTP 200
+  whether or not the host resolves extensionless URLs.
+
+For example, this builds the app for `https://example.org/life/` into
+`packages/app/build`:
+
+```bash
+SITE_URL=https://example.org/life/ npm run build:app
+```
+
+The settings are inputs of the app's Nx `build` target, so a cached build is
+never reused for another address. CI checks the build both ways: the page scans
+serve the default build at the root, and the Playwright checks serve one under
+a path.
 
 ## WCAG checks badge
 

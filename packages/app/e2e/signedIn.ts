@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_RULES } from '@game-of-life/core';
+import { BASE_PATH } from './basePath';
 
 /** The port of the development server that playwright.config.ts starts with hosted sign-in on. */
 export const SIGNED_IN_PORT = 4174;
 
 /** The base URL of the development server with hosted sign-in on. */
-export const SIGNED_IN_URL = `http://127.0.0.1:${SIGNED_IN_PORT}/game-of-life/`;
+export const SIGNED_IN_URL = `http://127.0.0.1:${SIGNED_IN_PORT}${BASE_PATH}`;
 
 /**
  * Signs `page` in, by answering the identity server's session and board requests in the browser.

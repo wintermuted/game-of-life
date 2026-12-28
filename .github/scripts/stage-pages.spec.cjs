@@ -17,6 +17,8 @@ async function fixture(t) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'life-pages-staging-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   await write(directory, path.join('packages', 'app', 'build', 'index.html'), 'demo');
+  await write(directory, path.join('packages', 'app', 'build', 'play.html'), 'demo');
+  await write(directory, path.join('packages', 'app', 'build', 'play', 'index.html'), 'demo');
   await write(directory, path.join('packages', 'app', 'build', 'assets', 'demo.js'), 'demo code');
   await write(directory, path.join('packages', 'storybook', 'build', 'index.html'), 'catalog');
   await write(directory, path.join('packages', 'storybook', 'build', 'iframe.html'), 'preview');
@@ -46,6 +48,7 @@ describe('GitHub Pages app and Storybook staging', () => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(await fs.readFile(path.join(destination, 'index.html'), 'utf8'), 'demo');
     assert.equal(await fs.readFile(path.join(destination, 'play.html'), 'utf8'), 'demo');
+    assert.equal(await fs.readFile(path.join(destination, 'play', 'index.html'), 'utf8'), 'demo');
     assert.equal(
       await fs.readFile(path.join(destination, 'assets', 'demo.js'), 'utf8'),
       'demo code',
