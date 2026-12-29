@@ -111,6 +111,40 @@ never reused for another address. CI checks the build both ways: the page scans
 serve the default build at the root, and the Playwright checks serve one under
 a path.
 
+## Cloudflare Workers
+
+game-of-life is moving to a Cloudflare Worker at `https://game-of-life.jnyeholt.io/`
+([#348](https://github.com/wintermuted/game-of-life/issues/348)), following corpo's
+[hosting template and runbook](https://github.com/wintermuted/corpo/tree/main/hosting)
+and its ADR 0007. The configuration is in place, but nothing deploys to Cloudflare
+yet, so GitHub Pages still serves the live site.
+
+- `wrangler.jsonc` configures the `game-of-life` Worker. It serves only static
+  assets, from `_site/`, the folder where the `site` job assembles the app,
+  Storybook and badges; it has no `main` or `build`, so Wrangler runs no code from
+  the repository. Unknown paths get the app with HTTP 200
+  (`single-page-application`), `/play` serves `play.html`, and `/play.html`
+  redirects to `/play` (`auto-trailing-slash`).
+- `packages/app/public/_headers` sets the security headers. Under `/storybook/`, it
+  also lets wintermuted-ui's Storybook show this one in a frame and read its
+  `index.json`.
+- `packages/app/public/.assetsignore` leaves `404.html` out of the Worker, so its
+  GitHub Pages redirect never runs there.
+- Wrangler is a root dev dependency, so the lockfile pins the version deploys use.
+
+GitHub Pages serves `_headers` and `.assetsignore` as plain files; they hold nothing
+secret. To check the configuration locally, without a Cloudflare account, build
+the site as CI does and serve it:
+
+```bash
+SITE_URL=https://game-of-life.jnyeholt.io/ npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
+node .github/scripts/stage-pages.cjs _site
+npx wrangler dev
+```
+
+`wrangler dev` serves `_site/` at `http://localhost:8787` with the headers from
+`_headers`.
+
 ## WCAG checks badge
 
 The README's WCAG checks badge reads `badges/accessibility.json` from the live

@@ -13,6 +13,10 @@ packages/app/a11y-report.json
 # production
 /build
 /dist
+# The site CI assembles for Pages and Cloudflare (.github/scripts/stage-pages.cjs)
+/_site
+# Wrangler's local state from `wrangler dev`
+.wrangler/
 
 # misc
 .DS_Store
