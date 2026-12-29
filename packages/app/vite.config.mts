@@ -16,9 +16,10 @@ async function load<T>(file: string): Promise<T> {
 export default defineConfig(async ({ mode }) => {
   // Vite's module runner loads the build plugins, because Node can't import the TypeScript
   // catalogs, and Vite's coming native config loader can't import TypeScript from src/.
-  const [shell, hosting] = await Promise.all([
+  const [shell, hosting, search] = await Promise.all([
     load<typeof import('./src/i18n/shell')>('src/i18n/shell.ts'),
     load<typeof import('./src/hosting')>('src/hosting.ts'),
+    load<typeof import('./src/search')>('src/search.ts'),
   ]);
   // The deploy settings say where the build is hosted; without them it builds for a domain root.
   const base = hosting.readBasePath(process.env);
@@ -33,7 +34,13 @@ export default defineConfig(async ({ mode }) => {
   )
     throw new Error('Hosted identity requires its dedicated mode, root base and no local opt-in.');
   return {
-    plugins: [react(), shell.localizedShell(), hosting.hosting(process.env)],
+    plugins: [
+      react(),
+      shell.localizedShell(),
+      hosting.hosting(process.env),
+      // robots.txt and sitemap.xml, once the other plugins have added their pages.
+      search.searchFiles(process.env),
+    ],
     base,
     define: {
       'import.meta.env.MOVED_TO': JSON.stringify(moved?.to ?? ''),
