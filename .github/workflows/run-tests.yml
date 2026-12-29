@@ -323,24 +323,31 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      # Each page must answer 200 itself, without a redirect, so /play loads without .html.
-      - name: Check the main pages return 200
+      # Each page must answer 200 itself, without a redirect, so /play loads without .html. It must
+      # also hold text only that file has: with single-page-application, a missing file gets
+      # index.html with a 200 too. play.html is the app page itself, so /play looks for its og:url.
+      # Keep `|| true` after curl: Actions runs bash -e, so a connection error, such as one before
+      # the custom domain's certificate is ready, would otherwise end the job instead of retrying.
+      - name: Check the main pages
         run: |
-          for path in "" play storybook/ storybook/index.json badges/accessibility.json; do
-            url="https://game-of-life.jnyeholt.io/$path"
+          check() {
+            url="https://game-of-life.jnyeholt.io/$1"
             for attempt in 1 2 3 4 5; do
-              status="$(curl -s -o /dev/null -w "%{http_code}" "$url")"
+              status="$(curl -s -o response -w "%{http_code}" "$url" || true)"
               echo "$url, attempt $attempt: HTTP $status"
-              if [ "$status" = "200" ]; then
-                break
+              if [ "$status" = "200" ] && grep -qF -- "$2" response; then
+                return 0
               fi
               sleep 10
             done
-            if [ "$status" != "200" ]; then
-              echo "::error::$url didn't return 200."
-              exit 1
-            fi
-          done
+            echo "::error::$url didn't return 200 with $2."
+            return 1
+          }
+          check "" 'property="og:url" content="https://game-of-life.jnyeholt.io/"'
+          check play 'property="og:url" content="https://game-of-life.jnyeholt.io/"'
+          check storybook/ '- Storybook</title>'
+          check storybook/index.json '"entries"'
+          check badges/accessibility.json '"schemaVersion"'
 
   codeql:
     needs: changes
