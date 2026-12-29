@@ -91,7 +91,7 @@ It supports confirmed deletion and selected browser-board copies with optimistic
 revisions and idempotent import receipts while preserving anonymous play,
 browser-local board APIs, and static deployment.
 
-Identity remains disabled for Pages, Storybook, and production previews.
+Identity remains disabled for the static site, Storybook, and production previews.
 Account storage in that local harness uses local PostgreSQL; browser boards are
 never automatically imported or synchronized. The separate
 [hosted-development rollout plan](plans/hosted-development-rollout.md) tracks

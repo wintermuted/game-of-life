@@ -1,6 +1,6 @@
 # Product component library
 
-[Back to README](../README.md) | [Published catalog](https://wintermuted.github.io/game-of-life/storybook/)
+[Back to README](../README.md) | [Published catalog](https://game-of-life.jnyeholt.io/storybook/)
 
 Run `npm run storybook` to maintain and inspect reusable product UI independently
 of the game. Stories cover segmented controls, tabs, palettes, pattern previews,
