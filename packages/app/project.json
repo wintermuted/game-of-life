@@ -18,7 +18,14 @@
     },
     "build": {
       "executor": "nx:run-commands",
-      "inputs": ["default", "^default", { "env": "SITE_URL" }, { "env": "VITE_BASE_URL" }],
+      "inputs": [
+        "default",
+        "^default",
+        { "env": "SITE_URL" },
+        { "env": "VITE_BASE_URL" },
+        { "env": "MOVED_TO" },
+        { "env": "MOVED_UNTIL" }
+      ],
       "outputs": ["{projectRoot}/build"],
       "options": {
         "command": "tsc && vite build",

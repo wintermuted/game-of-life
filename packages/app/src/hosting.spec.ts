@@ -10,6 +10,7 @@ import {
   type HostingSettings,
   PAGE_COPIES,
   readBasePath,
+  readMovedNotice,
   readSiteUrl,
   render404,
   renderSiteUrl,
@@ -60,6 +61,25 @@ describe('readBasePath', () => {
 
   test('fails the build for an invalid site address', () => {
     expect(() => readBasePath({ SITE_URL: 'http://example.org/' })).toThrow(/^SITE_URL /);
+  });
+});
+
+describe('readMovedNotice', () => {
+  test('returns the new address and the last day, or undefined when neither is set', () => {
+    expect(
+      readMovedNotice({ MOVED_TO: 'https://new.example', MOVED_UNTIL: '2027-03-28' }),
+    ).toStrictEqual({ to: 'https://new.example/', until: '2027-03-28' });
+    expect(readMovedNotice({ SITE_URL: SITE })).toBeUndefined();
+  });
+
+  test.each<[HostingSettings, RegExp]>([
+    [{ MOVED_TO: 'https://new.example/' }, /set together/],
+    [{ MOVED_UNTIL: '2027-03-28' }, /set together/],
+    [{ MOVED_TO: 'http://new.example/', MOVED_UNTIL: '2027-03-28' }, /^MOVED_TO /],
+    [{ MOVED_TO: 'https://new.example/', MOVED_UNTIL: '28/03/2027' }, /^MOVED_UNTIL /],
+    [{ MOVED_TO: 'https://new.example/', MOVED_UNTIL: '2027-02-30' }, /^MOVED_UNTIL /],
+  ])('fails the build for %o', (settings, message) => {
+    expect(() => readMovedNotice(settings)).toThrow(message);
   });
 });
 

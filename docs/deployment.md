@@ -98,7 +98,7 @@ Workflows live in `.github/workflows/`:
 - `site.yml` - Builds the demo, Storybook and badges for one address and keeps them as the `site` artifact.
 - `cloudflare-preview.yml` - PR previews on Cloudflare.
 - `cloudflare-preview-cleanup.yml` - Deletes a PR's Cloudflare preview when it closes.
-- `deploy-pages.yml` - Deploys to the old GitHub Pages address, by hand only.
+- `deploy-pages.yml` - Publishes the release that says the app has moved to the old GitHub Pages address, by hand only.
 - `cleanup-pr-preview.yml` - Removes GitHub Pages previews made before the move.
 
 For hosted-development infrastructure rather than the static site, see
@@ -109,16 +109,27 @@ the [Terraform setup and operational guide](../infra/terraform/hosted-developmen
 GitHub Pages served the site before the move, and it keeps the last site
 `master` deployed there. The repository's Pages source is still the `gh-pages`
 branch, so GitHub's **pages build and deployment** run publishes each push to it,
-but nothing pushes there automatically any more. Step 4 of corpo's runbook will
-publish a release there that says the app has moved.
+but nothing pushes there automatically any more. For step 4 of corpo's runbook,
+the old address gets one last release, with a notice on every page that the app
+has moved. Publish it once, from `master`:
 
-- `deploy-pages.yml` runs only by hand (`workflow_dispatch`), and deploys only from `master`. Its `address` job reads the site's address from the repository's Pages settings (`html_url`, with `pages: read`), so no workflow names a `github.io` address. Its `site` job builds for that address with `site.yml`; with no page scans in that run, the WCAG checks badge says `failing · no scans ran`. Its `deploy` job replaces the `gh-pages` root, keeping any PR previews, and pushes to the branch without calling the Pages deployment API. It waits for any earlier deploy (`queue: max`), skips itself when its commit is no longer `master`'s head or its run has a later attempt, and retries on the latest `gh-pages` tip instead of force-pushing.
+```bash
+gh workflow run deploy-pages.yml --repo wintermuted/game-of-life --ref master
+```
+
+The notice links to `https://game-of-life.jnyeholt.io/`, asks readers to back up
+their boards at the old address and restore them at the new one, and gives the
+last day the old address serves the app: 90 days after the run. It's a link the
+reader chooses, with no redirect, meta refresh or timer. Running the workflow
+again moves the day.
+
+- `deploy-pages.yml` runs only by hand (`workflow_dispatch`), and deploys only from `master`. Its `address` job reads the site's address from the repository's Pages settings (`html_url`, with `pages: read`), so no workflow names a `github.io` address. Its `site` job builds for that address with `site.yml`, with `MOVED_TO` and a `MOVED_UNTIL` 90 days on. That run has no page scans, so its `deploy` job waits for `Validate Workspace` on the same commit and puts that run's WCAG checks badge in place of the build's `failing · no scans ran`, keeping the build's own with a warning when there's none. It replaces everything on `gh-pages`, PR previews included, pushes to the branch without calling the Pages deployment API, and then waits for the old address to serve the release's `index.html`. It waits for any earlier deploy (`queue: max`), skips itself when its commit is no longer `master`'s head or its run has a later attempt, and retries on the latest `gh-pages` tip instead of force-pushing.
 - Pull requests no longer get Pages previews. Until step 4, `cleanup-pr-preview.yml` still removes a closed PR's old preview from `previews/pr-<number>/`, and the preview of every other closed PR, and comments only when it removed one. It reads the other PRs' states on each push attempt, after fetching `gh-pages`, so a PR reopened meanwhile keeps its preview. `.github/scripts/pr-previews.cjs` decides which, and `pr-previews.spec.cjs` tests it.
 - On Pages, `/play` is served from `play.html` with HTTP 200. Other deep links, such as `/explore`, load through `404.html`, which responds with HTTP 404 and then redirects into the app, keeping the build's base path. GitHub Pages serves `_headers` and `.assetsignore` as plain files; they hold nothing secret.
 
 ## Building for another host
 
-The app names no host or domain in its code. Two build settings, which only a
+The app names no host or domain in its code. Build settings, which only a
 deploy sets, say where a build is published, and
 `packages/app/src/hosting.ts` reads them:
 
@@ -126,8 +137,10 @@ deploy sets, say where a build is published, and
 | --------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SITE_URL`      | `https://example.org/` | The address the site is published at, https only. It fills `og:url`, so link previews name the right address. Builds without it, such as local and test builds, leave `og:url` out. |
 | `VITE_BASE_URL` | `/life/`               | The path the build is served under. Defaults to `SITE_URL`'s path, then `/`.                                                                                                        |
+| `MOVED_TO`      | `https://example.net/` | Only for the old address's last build: the app's new address, https only. Every page shows a notice that the app has moved there. Needs `MOVED_UNTIL`.                              |
+| `MOVED_UNTIL`   | `2027-03-28`           | The last day the old address serves the app, which the notice gives in the reader's language. Needs `MOVED_TO`.                                                                     |
 
-A build without either setting works at a domain root, and a mistyped setting
+A build without any setting works at a domain root, and a mistyped setting
 fails the build. Every build also:
 
 - sets `404.html` to keep the base path's segments when it redirects a deep

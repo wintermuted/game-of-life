@@ -9,6 +9,7 @@ import Profile from './components/Profile';
 import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
+import MovedNotice from './components/MovedNotice';
 import Account from './components/Account';
 import { useScrollToTopOnNavigate } from './components/useScrollToTopOnNavigate';
 import { useTooltipDismissal } from './components/useTooltipDismissal';
@@ -265,6 +266,7 @@ function App(): React.JSX.Element {
         </div>
       </header>
       <main className="app-main">
+        <MovedNotice />
         <SessionNotice />
         <Routes>
           <Route path="/" element={<Landing />} />

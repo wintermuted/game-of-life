@@ -1,21 +1,29 @@
 name: Deploy to GitHub Pages
-# Deploys the site to the old GitHub Pages address, by hand only. Since #348, Validate Workspace
-# builds every site for https://game-of-life.jnyeholt.io/ and deploys it to Cloudflare, so the
-# Pages address keeps its last deploy. Step 4 of corpo's move runbook runs this workflow once to
-# publish the release with the notice that game-of-life has moved:
+# Publishes the release that says game-of-life has moved to the old GitHub Pages address, by hand
+# only (step 4 of corpo's move runbook):
 # https://github.com/wintermuted/corpo/blob/main/hosting/README.md#4-turn-the-old-address-into-a-notice
+#
+# Since #348, Validate Workspace builds every site for https://game-of-life.jnyeholt.io/ and deploys
+# it to Cloudflare. Run this once from master:
+#
+#   gh workflow run deploy-pages.yml --repo wintermuted/game-of-life --ref master
+#
+# The old address then keeps serving the app, and every page shows a notice that links to the new
+# address, asks readers to back up their boards here and restore them there, and gives the last
+# day the old address serves the app: 90 days after the run. Running it again moves that day.
 #
 # The repository's Pages source is the gh-pages branch, so GitHub's "pages build and deployment"
 # run is the one publisher: every push to gh-pages starts it, and it publishes the branch. This
 # workflow only pushes to the branch and never calls the Pages deployment API, so it can't collide
 # with a branch build in progress.
 #
-#   address - Reads the site's address from the Pages settings.
-#   site    - Builds and stages the site for that address with site.yml. A manual run has no page
-#             scans, so its WCAG checks badge says `failing · no scans ran`.
-#   deploy  - From master only: replaces the gh-pages root, keeping any PR previews still there
-#             for cleanup-pr-preview.yml to remove, inside the pages-production lock. It skips
-#             itself when its commit is no longer master's head or its run has a later attempt.
+#   address - Reads the site's address from the Pages settings, and sets the notice's last day.
+#   site    - Builds and stages the site for that address with the notice, with site.yml.
+#   deploy  - From master only, inside the pages-production lock: puts the commit's WCAG checks
+#             badge from Validate Workspace in place of the build's `failing · no scans ran`,
+#             replaces everything on gh-pages, PR previews included, and checks that the old
+#             address serves the release. It skips itself when its commit is no longer master's
+#             head or its run has a later attempt.
 
 on:
   workflow_dispatch:
@@ -25,6 +33,10 @@ permissions:
   contents: write
   pages: read
 
+env:
+  # The address the notice links to.
+  MOVED_TO: https://game-of-life.jnyeholt.io/
+
 jobs:
   address:
     runs-on: ubuntu-latest
@@ -33,6 +45,8 @@ jobs:
       pages: read
     outputs:
       url: ${{ steps.pages.outputs.url }}
+      moved-to: ${{ steps.notice.outputs.to }}
+      moved-until: ${{ steps.notice.outputs.until }}
     steps:
       # The Pages site's own address, so a custom domain or a new address needs no code change.
       - name: Read the site's address from the Pages settings
@@ -50,6 +64,15 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "The site is at $url"
 
+      # The release deploys in this run, so its notice gives the day 90 days from now.
+      - name: Set the notice's address and last day
+        id: notice
+        run: |
+          until="$(date -u -d '+90 days' +%F)"
+          echo "to=$MOVED_TO" >> "$GITHUB_OUTPUT"
+          echo "until=$until" >> "$GITHUB_OUTPUT"
+          echo "The notice links to $MOVED_TO, and the old address serves the app until $until."
+
   site:
     needs: address
     uses: ./.github/workflows/site.yml
@@ -57,11 +80,15 @@ jobs:
       contents: read
     with:
       site-url: ${{ needs.address.outputs.url }}
+      moved-to: ${{ needs.address.outputs.moved-to }}
+      moved-until: ${{ needs.address.outputs.moved-until }}
 
   deploy:
-    needs: site
+    needs: [address, site]
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    # Long enough to wait for Validate Workspace and for the branch build to publish.
+    timeout-minutes: 60
     permissions:
       actions: read
       contents: write
@@ -104,18 +131,49 @@ jobs:
           name: site
           path: _site
 
+      - name: Check the site has the notice
+        if: steps.current.outputs.current == 'true'
+        run: |
+          if ! grep -rqF --include='*.js' "$MOVED_TO" _site/assets; then
+            echo "::error::The site's scripts don't link to $MOVED_TO, so it has no moved notice."
+            exit 1
+          fi
+
+      # Validate Workspace ran the page scans for this commit when it reached master. Its badge
+      # replaces the build's own, which says `failing · no scans ran` because this run has no scans.
+      - name: Use the commit's WCAG checks badge from Validate Workspace
+        if: steps.current.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          run="$(gh run list --repo "$REPO" --workflow run-tests.yml --branch master --event push \
+            --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -n "$run" ]; then
+            gh run watch "$run" --repo "$REPO" --interval 30 > /dev/null || true
+            if gh run download "$run" --repo "$REPO" --name wcag-checks-badge --dir badge; then
+              cp badge/accessibility.json _site/badges/accessibility.json
+            fi
+          fi
+          if [ ! -f badge/accessibility.json ]; then
+            echo "::warning::Validate Workspace has no WCAG checks badge for $SHA, so the old address's badge says no scans ran."
+          fi
+          cat _site/badges/accessibility.json
+
       - name: Configure git identity
         if: steps.current.outputs.current == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Replace the gh-pages root, keeping the previews
+      - name: Replace everything on gh-pages with the release
         if: steps.current.outputs.current == 'true'
         run: |
-          # The push starts GitHub's branch build, which publishes the site. PR preview cleanups
-          # push in parallel, so stage onto the latest gh-pages tip and retry with a fast-forward
-          # push rather than force-pushing over them.
+          # The push starts GitHub's branch build, which publishes the site. Nothing but the site
+          # stays: no previews/ or pr-preview/ folder. A PR preview cleanup may push in parallel, so
+          # stage onto the latest gh-pages tip and retry with a fast-forward push rather than
+          # force-pushing over it.
           for attempt in 1 2 3 4 5; do
             git worktree remove --force ./gh-pages-out > /dev/null 2>&1 || true
             if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
@@ -125,7 +183,7 @@ jobs:
               git worktree add --orphan -b "gh-pages-$attempt" ./gh-pages-out
             fi
 
-            find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'previews' -exec rm -rf {} +
+            find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
             cp -R _site/. gh-pages-out/
             touch gh-pages-out/.nojekyll
 
@@ -133,7 +191,7 @@ jobs:
             if git -C gh-pages-out diff --staged --quiet; then
               exit 0
             fi
-            git -C gh-pages-out commit -m "Deploy (push): ${{ github.sha }}"
+            git -C gh-pages-out commit -m "Deploy the notice that the app moved to $MOVED_TO: ${{ github.sha }}"
             if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
               exit 0
             fi
@@ -141,4 +199,29 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "Could not push to gh-pages after 5 attempts."
+          exit 1
+
+      # The branch build publishes the push in a minute or two. The query string skips the Pages
+      # CDN cache, which keeps a page for up to 10 minutes.
+      - name: Check the old address serves the release, with no previews left
+        if: steps.current.outputs.current == 'true'
+        env:
+          SITE_URL: ${{ needs.address.outputs.url }}
+        run: |
+          git fetch origin gh-pages
+          left="$(git ls-tree --name-only FETCH_HEAD | grep -xE 'previews|pr-preview' || true)"
+          if [ -n "$left" ]; then
+            echo "::error::gh-pages still has $left."
+            exit 1
+          fi
+          url="${SITE_URL}index.html?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$url" -o deployed.html && cmp -s deployed.html _site/index.html; then
+              echo "$SITE_URL serves the release with the notice."
+              exit 0
+            fi
+            echo "Attempt $attempt: $SITE_URL doesn't serve this release yet."
+            sleep 20
+          done
+          echo "::error::$SITE_URL didn't serve this release within 10 minutes."
           exit 1

@@ -5,6 +5,9 @@
 //   such as og:url come from it. Builds without it, such as local and test builds, have no og:url.
 // - VITE_BASE_URL is the path the build is served under, such as /previews/pr-12/. Without it,
 //   the build uses SITE_URL's path, and without either, the domain root.
+// - MOVED_TO and MOVED_UNTIL are set only for the old GitHub Pages address's last build, which
+//   shows a notice that the app has moved to MOVED_TO and that the old address stops serving it
+//   on MOVED_UNTIL.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
@@ -15,6 +18,18 @@ export interface HostingSettings {
   SITE_URL?: string;
   /** The path the build is served under. Defaults to `SITE_URL`'s path, then `/`. */
   VITE_BASE_URL?: string;
+  /** The app's new address, for the old address's last build only. Needs `MOVED_UNTIL`. */
+  MOVED_TO?: string;
+  /** The last day the old address serves the app, as `YYYY-MM-DD`. Needs `MOVED_TO`. */
+  MOVED_UNTIL?: string;
+}
+
+/** The notice that the app has moved, which the old address's last build shows. */
+export interface MovedNotice {
+  /** The app's new address, ending in a slash. */
+  to: string;
+  /** The last day the old address serves the app, as `YYYY-MM-DD`. */
+  until: string;
 }
 
 /** The token in index.html that stands for the site's address, ending in a slash. */
@@ -30,21 +45,44 @@ export const PAGE_COPIES = ['play.html', 'play/index.html'] as const;
 /**
  * Returns the site's address from a `SITE_URL` setting, ending in a slash, or `undefined` when it
  * isn't set.
+ * @param value - The setting's value.
+ * @param setting - The setting's name, for the error message. Defaults to `SITE_URL`.
  * @throws `Error` if the value isn't an https URL without credentials, a query or a fragment, so a
  * mistyped setting fails the build instead of publishing a wrong address.
  */
-export function readSiteUrl(value: string | undefined): string | undefined {
+export function readSiteUrl(value: string | undefined, setting = 'SITE_URL'): string | undefined {
   if (!value) return undefined;
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`SITE_URL must be an absolute https URL, not ${value}`);
+    throw new Error(`${setting} must be an absolute https URL, not ${value}`);
   }
-  if (url.protocol !== 'https:') throw new Error(`SITE_URL must use https, not ${value}`);
+  if (url.protocol !== 'https:') throw new Error(`${setting} must use https, not ${value}`);
   if (url.username || url.password || /[?#]/.test(value))
-    throw new Error(`SITE_URL can't have credentials, a query or a fragment: ${value}`);
+    throw new Error(`${setting} can't have credentials, a query or a fragment: ${value}`);
   return url.href.endsWith('/') ? url.href : `${url.href}/`;
+}
+
+/**
+ * Returns the moved notice from the `MOVED_TO` and `MOVED_UNTIL` settings, or `undefined` when
+ * neither is set.
+ * @throws `Error` if only one is set, `MOVED_TO` isn't an https URL, or `MOVED_UNTIL` isn't a real
+ * `YYYY-MM-DD` date, so the old address never shows a notice without a working link or a date.
+ */
+export function readMovedNotice(settings: HostingSettings): MovedNotice | undefined {
+  const to = readSiteUrl(settings.MOVED_TO, 'MOVED_TO');
+  const until = settings.MOVED_UNTIL;
+  if (!to && !until) return undefined;
+  if (!to || !until) throw new Error('MOVED_TO and MOVED_UNTIL must be set together');
+  const day = Date.parse(`${until}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(until) ||
+    Number.isNaN(day) ||
+    !new Date(day).toISOString().startsWith(until)
+  )
+    throw new Error(`MOVED_UNTIL must be a real day such as 2027-03-28, not ${until}`);
+  return { to, until };
 }
 
 /**

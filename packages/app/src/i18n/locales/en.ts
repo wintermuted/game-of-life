@@ -398,6 +398,13 @@ export default {
     persistenceNote: 'Authentication and session handling will be implemented later.',
     returnToPlay: 'Return to Play',
   },
+  moved: {
+    label: 'New address',
+    title: 'Game of Life has moved to <value>{{address}}</value>.',
+    boards:
+      'Your saved boards stay in this browser, at this address. To keep them, <backup>back them up here</backup> and restore them at the new address.',
+    until: 'This address stops serving the app on {{date}}.',
+  },
   messages: {
     urlUpdated: 'URL updated with current pattern',
     urlCopied: 'URL copied to clipboard',
