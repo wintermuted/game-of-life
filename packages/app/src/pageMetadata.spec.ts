@@ -1,5 +1,4 @@
 import indexHtml from '../index.html?raw';
-import redirectHtml from '../public/404.html?raw';
 import manifest from '../public/manifest.json';
 import { renderSiteUrl } from './hosting';
 import { renderShell, SHELL_TEXT } from './i18n/shell';
@@ -76,9 +75,5 @@ describe('app name outside index.html', () => {
       name: 'Game of Life',
       shortName: 'Game of Life',
     });
-  });
-
-  test('gives the deep-link redirect page the same title', () => {
-    expect(new DOMParser().parseFromString(redirectHtml, 'text/html').title).toBe(title);
   });
 });

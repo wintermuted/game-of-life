@@ -201,8 +201,6 @@ describe('CI job selection', () => {
       'server-identity': ['server', 'hosted', 'terraform', 'database'],
       'hosted-database': ['server', 'hosted', 'terraform', 'database'],
       'identity-e2e': ['identity'],
-      'deploy-pages': ['pages'],
-      'cleanup-pr-preview': ['pages'],
       site: ['pages'],
       'codeql-analysis': ['codeql'],
       'canonical-path-guard': ['guard'],
@@ -240,12 +238,7 @@ describe('CI job selection', () => {
   });
 
   test('runs Pages for badge and staging scripts but not unrelated CI scripts', () => {
-    for (const file of [
-      'stage-pages.cjs',
-      'a11y-badge.cjs',
-      'a11y-report.cjs',
-      'pr-previews.cjs',
-    ]) {
+    for (const file of ['stage-pages.cjs', 'a11y-badge.cjs', 'a11y-report.cjs']) {
       assert.equal(selectJobs([`.github/scripts/${file}`], []).pages, true, file);
     }
     assert.equal(selectJobs(['.github/scripts/setup.cjs'], []).pages, false);

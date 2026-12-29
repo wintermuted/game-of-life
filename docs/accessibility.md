@@ -95,8 +95,8 @@ They emulate reduced motion and set each theme before the page loads.
 
 The **Accessibility** job in `Validate Workspace` runs the page scans whenever
 CI builds the site: on every push to `master`, and on pull requests that change
-the app, the component library, a package either imports, or the site and Pages
-workflows and their scripts. It runs the Storybook check too when change detection
+the app, the component library, a package either imports, or the site workflow
+and its scripts. It runs the Storybook check too when change detection
 marks the component library as affected. It runs in the lockfile's
 `mcr.microsoft.com/playwright` image, which already has Chromium and its system
 libraries. The **CI** check requires it to pass. Lint runs for every affected

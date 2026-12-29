@@ -3,13 +3,11 @@
 //
 // - SITE_URL is the address the site is published at, such as https://example.org/. Absolute URLs
 //   such as og:url come from it. Builds without it, such as local and test builds, have no og:url.
-// - VITE_BASE_URL is the path the build is served under, such as /previews/pr-12/. Without it,
+// - VITE_BASE_URL is the path the build is served under, such as /life/. Without it,
 //   the build uses SITE_URL's path, and without either, the domain root.
 // - MOVED_TO and MOVED_UNTIL are set only for the old GitHub Pages address's last build, which
 //   shows a notice that the app has moved to MOVED_TO and that the old address stops serving it
 //   on MOVED_UNTIL.
-import { readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { Plugin } from 'vite';
 
 /** The settings that say where a build is hosted, as the deploy workflow sets them. */
@@ -111,31 +109,13 @@ export function renderSiteUrl(html: string, site: string | undefined): string {
   return html.replace(new RegExp(`[ \\t]*<meta\\b[^>]*${SITE_URL_TOKEN}[^>]*>\\r?\\n?`, 'g'), '');
 }
 
-/** Returns the number of segments in a base path: 0 for `/`, 1 for `/game-of-life/`. */
-export function countSegments(basePath: string): number {
-  return basePath.split('/').filter(Boolean).length;
-}
-
 /**
- * Returns 404.html set to keep a base path's segments when it redirects a deep link into the app.
- * @throws `Error` if the page has no `var baseSegments = <number>;` to set.
- */
-export function render404(html: string, basePath: string): string {
-  const pattern = /var baseSegments = \d+;/;
-  if (!pattern.test(html)) throw new Error('404.html has no `var baseSegments = <number>;` to set');
-  return html.replace(pattern, `var baseSegments = ${countSegments(basePath)};`);
-}
-
-/**
- * Returns a Vite plugin that puts the site's address in index.html's link-preview tags, publishes
- * index.html again as each of {@link PAGE_COPIES}, and sets the built 404.html to keep the base
- * path's segments.
- * @throws `Error` if the settings are invalid, or, when it builds, if the build has no index.html
- * or output directory.
+ * Returns a Vite plugin that puts the site's address in index.html's link-preview tags and
+ * publishes index.html again as each of {@link PAGE_COPIES}.
+ * @throws `Error` if `SITE_URL` is invalid, or, when it builds, if the build has no index.html.
  */
 export function hosting(settings: HostingSettings): Plugin {
   const site = readSiteUrl(settings.SITE_URL);
-  const basePath = readBasePath(settings);
   return {
     name: 'game-of-life:hosting',
     // After Vite's HTML plugin adds index.html to the bundle.
@@ -151,11 +131,6 @@ export function hosting(settings: HostingSettings): Plugin {
         throw new Error('The build has no index.html to publish at /play.');
       for (const fileName of PAGE_COPIES)
         this.emitFile({ type: 'asset', fileName, source: page.source });
-    },
-    async writeBundle(options): Promise<void> {
-      if (!options.dir) throw new Error('The build has no output directory for 404.html.');
-      const file = path.join(options.dir, '404.html');
-      await writeFile(file, render404(await readFile(file, 'utf8'), basePath));
     },
   };
 }

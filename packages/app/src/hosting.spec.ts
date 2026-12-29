@@ -3,16 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { build } from 'vite';
 import { afterEach, describe, expect, test } from 'vitest';
-import redirectHtml from '../public/404.html?raw';
 import {
-  countSegments,
   hosting,
   type HostingSettings,
   PAGE_COPIES,
   readBasePath,
   readMovedNotice,
   readSiteUrl,
-  render404,
   renderSiteUrl,
   SITE_URL_TOKEN,
 } from './hosting';
@@ -97,21 +94,6 @@ describe('renderSiteUrl', () => {
   });
 });
 
-describe('render404', () => {
-  test.each([
-    ['/', 0],
-    ['/repo-name/', 1],
-    ['/org/repo-name/', 2],
-  ])('keeps the segments of %s', (base, segments) => {
-    expect(countSegments(base)).toBe(segments);
-    expect(render404(redirectHtml, base)).toContain(`var baseSegments = ${segments};`);
-  });
-
-  test('fails the build when 404.html has nothing to set', () => {
-    expect(() => render404('<html></html>', '/')).toThrow(/baseSegments/);
-  });
-});
-
 describe('a build with the hosting plugin', () => {
   const roots: string[] = [];
   afterEach(async () => {
@@ -129,7 +111,6 @@ describe('a build with the hosting plugin', () => {
     );
     await writeFile(path.join(root, 'main.js'), 'document.title = "Life";\n');
     await writeFile(path.join(root, 'public', 'gol-mark.svg'), '<svg></svg>\n');
-    await writeFile(path.join(root, 'public', '404.html'), redirectHtml);
     await build({
       root,
       configFile: false,
@@ -141,7 +122,6 @@ describe('a build with the hosting plugin', () => {
     return {
       index: await read('index.html'),
       copies: await Promise.all(PAGE_COPIES.map(read)),
-      notFound: await read('404.html'),
     };
   }
 
@@ -151,7 +131,6 @@ describe('a build with the hosting plugin', () => {
     expect(site.index).toContain('href="/gol-mark.svg"');
     expect(site.index).not.toContain('og:url');
     expect(site.copies).toStrictEqual(PAGE_COPIES.map(() => site.index));
-    expect(site.notFound).toContain('var baseSegments = 0;');
   });
 
   test("builds under the site address's path", async () => {
@@ -160,7 +139,6 @@ describe('a build with the hosting plugin', () => {
     expect(site.index).toContain('href="/repo-name/gol-mark.svg"');
     expect(site.index).toContain(`<meta property="og:url" content="${SITE}" />`);
     expect(site.copies).toStrictEqual(PAGE_COPIES.map(() => site.index));
-    expect(site.notFound).toContain('var baseSegments = 1;');
   });
 
   test('builds a preview under its own path, keeping the site address', async () => {
@@ -168,6 +146,5 @@ describe('a build with the hosting plugin', () => {
 
     expect(site.index).toContain('src="/repo-name/previews/pr-12/assets/');
     expect(site.index).toContain(`<meta property="og:url" content="${SITE}" />`);
-    expect(site.notFound).toContain('var baseSegments = 3;');
   });
 });
