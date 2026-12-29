@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Game of Life | Draw, change the rules and share</title>
+    <script type="text/javascript">
+      // Single Page Apps for GitHub Pages
+      // MIT License
+      // https://github.com/rafgraph/spa-github-pages
+      // This script takes the current url and converts the path and query
+      // string into just a query string, and then redirects the browser
+      // to the new url with only a query string and hash fragment,
+      // e.g. https://www.foo.tld/one/two?a=b&c=d#qwe, becomes
+      // https://www.foo.tld/?/one/two&a=b~and~c=d#qwe
+      // Note: this 404.html file must be at least 512 bytes for it to work
+      // with Internet Explorer (it is currently > 512 bytes)
+
+      // pathSegmentsToKeep is the number of segments in the path the app is served under, so the
+      // code only replaces the route part of the path, and not the real directory in which the
+      // app resides, for example:
+      // https://example.org/repo-name/one/two?a=b&c=d#qwe becomes
+      // https://example.org/repo-name/?/one/two&a=b~and~c=d#qwe
+      // The build sets baseSegments to that number: 0 at a domain root, 1 under /repo-name/.
+      // See src/hosting.ts.
+      var baseSegments = 3;
+
+      // Pull request previews are deployed to previews/pr-NUMBER/ under that path, so keep those
+      // two segments too there: /previews/pr-123, /previews/pr-123/ or /previews/pr-123/about.
+      // GitHub Pages answers every missing path with the site root's 404.html, so this one
+      // copy serves production and every preview.
+      var pathname = window.location.pathname;
+      var pathSegmentsToKeep = baseSegments;
+      if (new RegExp('^(?:/[^/]+){' + baseSegments + '}/previews/pr-\\d+(?:/|$)').test(pathname)) {
+        pathSegmentsToKeep = baseSegments + 2;
+      }
+
+      var l = window.location;
+      l.replace(
+        l.protocol +
+          '//' +
+          l.hostname +
+          (l.port ? ':' + l.port : '') +
+          l.pathname
+            .split('/')
+            .slice(0, 1 + pathSegmentsToKeep)
+            .join('/') +
+          '/?/' +
+          l.pathname
+            .slice(1)
+            .split('/')
+            .slice(pathSegmentsToKeep)
+            .join('/')
+            .replace(/&/g, '~and~') +
+          (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+          l.hash,
+      );
+    </script>
+  </head>
+  <body></body>
+</html>
