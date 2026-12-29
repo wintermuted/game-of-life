@@ -101,7 +101,7 @@ Wintermuted primitives rather than copying upstream implementations.
 The `npm run build` CI gate includes the catalog and its TypeScript configuration
 and uploads a `product-component-library` artifact.
 
-Pages publishes the catalog alongside the demo. PR catalogs live in the demo
-preview's `storybook/` subdirectory. Relative asset URLs support both locations
-without separate build configuration. Development resolves workspace libraries
+The site publishes the catalog alongside the demo, under `storybook/`, in
+production and in each pull request's Cloudflare preview. Relative asset URLs
+work at any base path without separate build configuration. Development resolves workspace libraries
 from source without prebuilding them. See [Deployment](deployment.md).

@@ -15,7 +15,7 @@
     // Set per app: the folder the deploy job downloads the assembled site into. Match the
     // build's output folder, such as "./dist" or "./dist/apps/<app>", so `wrangler dev` serves
     // a local build from the same place.
-    // game-of-life's is _site/, where CI's Pages workflow assembles the whole site with
+    // game-of-life's is _site/, where CI's site.yml assembles the whole site with
     // .github/scripts/stage-pages.cjs: the app's build, with storybook/ and badges/ added to it.
     // The app's build alone, packages/app/build/, has no Storybook.
     "directory": "./_site",

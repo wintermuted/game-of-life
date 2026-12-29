@@ -1,0 +1,56 @@
+# Deletes a pull request's Cloudflare Worker Preview when the pull request closes. From corpo's
+# hosting template; see ADR 0007 and
+# https://github.com/wintermuted/corpo/blob/main/hosting/README.md
+#
+# pull_request_target runs the default branch's copy of this workflow, so it can use the
+# `cloudflare` environment, which only the default branch can read. It checks out only
+# wrangler.jsonc and the lockfile from the default branch, never the pull request's code.
+name: Cloudflare preview cleanup
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  cleanup:
+    # Forks and Dependabot get no preview, so there's nothing to delete.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    environment: cloudflare
+    # Runs in order with the pull request's previews; see cloudflare-preview.yml.
+    concurrency:
+      group: cloudflare-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            wrangler.jsonc
+            package-lock.json
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Delete the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          version="$(node -p "require('./package-lock.json').packages['node_modules/wrangler'].version")"
+          # A pull request whose CI never built a site has no preview. Warn instead of failing,
+          # so a preview that should have been deleted still shows up.
+          npx --yes "wrangler@$version" preview delete --name "pr-$PR_NUMBER" --skip-confirmation ||
+            echo "::warning::Couldn't delete preview pr-$PR_NUMBER. If the pull request had one, delete it with wrangler preview delete."

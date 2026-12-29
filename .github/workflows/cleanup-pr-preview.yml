@@ -1,7 +1,10 @@
 name: Cleanup PR Preview
-# Removes a closed PR's preview from gh-pages, and the previews of any other closed PR, such as
-# one a late preview run pushed back before the preview job checked that its PR was still open.
-# .github/scripts/pr-previews.cjs explains why that sweep is safe without the other PRs' locks.
+# Removes a closed PR's GitHub Pages preview from gh-pages, and the previews of any other closed
+# PR. .github/scripts/pr-previews.cjs explains why that sweep is safe without the other PRs' locks.
+#
+# PRs no longer get Pages previews: cloudflare-preview.yml publishes them on Cloudflare, and
+# cloudflare-preview-cleanup.yml deletes those. This workflow stays until step 4 of corpo's move
+# runbook, so a Pages preview made before the move is still removed when its PR closes.
 
 on:
   pull_request:
@@ -11,7 +14,7 @@ permissions:
   contents: write
   pull-requests: write
 
-# Shared with the PR's preview job, so a preview never pushes between its check and this cleanup.
+# One cleanup per PR at a time.
 concurrency:
   group: pages-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -29,6 +32,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Remove the previews from gh-pages
+        id: remove
         env:
           PR: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
@@ -65,6 +69,7 @@ jobs:
             fi
             if git -C gh-pages-out push origin HEAD:refs/heads/gh-pages; then
               echo "Preview cleaned up successfully"
+              echo "removed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "gh-pages moved during attempt $attempt; retrying on the new tip."
@@ -74,6 +79,7 @@ jobs:
           exit 1
 
       - name: Comment PR
+        if: steps.remove.outputs.removed == 'true'
         uses: actions/github-script@v7
         with:
           script: |

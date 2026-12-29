@@ -19,7 +19,7 @@ async function main() {
   // (/play?pattern=…) with HTTP 200 and their link-preview tags. See packages/app/src/hosting.ts.
   await fs.cp(app, destination, { recursive: true });
   await fs.cp(storybook, path.join(destination, 'storybook'), { recursive: true });
-  console.log('Staged the demo app and Storybook together for GitHub Pages.');
+  console.log('Staged the demo app and Storybook together.');
 }
 
 main().catch((error) => {

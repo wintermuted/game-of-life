@@ -1,0 +1,128 @@
+# Publishes each pull request's site, as its CI run built it, to a Cloudflare Worker Preview at
+# pr-<number>-game-of-life.wintermuted.workers.dev. From corpo's hosting template; see ADR 0007
+# and https://github.com/wintermuted/corpo/blob/main/hosting/README.md
+#
+# It runs from the default branch after CI, so it can use the `cloudflare` environment, which
+# only the default branch can read. It never checks out or runs the pull request's code: it
+# publishes only the site artifact that CI built, with the default branch's wrangler.jsonc.
+# Everything from the pull request reaches the shell through `env`, never through ${{ }} in a
+# script.
+#
+# Set for game-of-life: the CI workflow is Validate Workspace (run-tests.yml), its site.yml builds
+# the `site` artifact, and the path is assets.directory in wrangler.jsonc. Validate Workspace builds
+# the site only for pull requests that change it, so a run without the artifact publishes nothing.
+name: Cloudflare preview
+
+on:
+  workflow_run:
+    workflows: [Validate Workspace]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  preview:
+    # Only pull requests from this repository's branches. Forks and Dependabot get no preview.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+      github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    environment: cloudflare
+    # A pull request's previews and its cleanup run one at a time, in order, and none cancels
+    # another. A cleanup then always runs after any preview that started before it, and a preview
+    # that starts after it finds the pull request closed and publishes nothing. Keep the group the
+    # same as in cloudflare-preview-cleanup.yml.
+    concurrency:
+      group: cloudflare-preview-${{ github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+      queue: max
+    env:
+      PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Check the pull request is open, and this run built its head and a site
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          pr="$(gh pr view "$PR_NUMBER" --json state,headRefOid --jq '"\(.state) \(.headRefOid)"')"
+          state="${pr% *}"
+          head="${pr#* }"
+          site="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?name=site" \
+            --jq '[.artifacts[] | select(.expired | not)] | length')"
+          if [ "$state" != "OPEN" ]; then
+            echo "::notice::Not publishing: the pull request is $state."
+          elif [ "$head" != "$HEAD_SHA" ]; then
+            echo "::notice::Not publishing: the pull request is now at $head."
+          elif [ "$site" = "0" ]; then
+            echo "::notice::Not publishing: the run has no site. Validate Workspace builds one only for pull requests that change it."
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out wrangler.jsonc and the lockfile from the default branch
+        if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            wrangler.jsonc
+            package-lock.json
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - if: steps.current.outputs.current == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the site the pull request's CI run built
+        if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site # assets.directory in wrangler.jsonc.
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish the preview
+        id: publish
+        if: steps.current.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          version="$(node -p "require('./package-lock.json').packages['node_modules/wrangler'].version")"
+          npx --yes "wrangler@$version" preview --name "pr-$PR_NUMBER" --json | tee preview.json
+          url="$(jq -er '.preview.urls[0]' preview.json)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # Posts the preview link on the pull request, and updates that one comment on later runs.
+      # The Cloudflare token is only in the step above.
+      - name: Post or update the preview link
+        if: steps.publish.outputs.url
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          URL: ${{ steps.publish.outputs.url }}
+        run: |
+          marker='<!-- cloudflare-preview -->'
+          body="$marker"$'\n'"Preview: $URL"
+          id="$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | tail -n 1)"
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body "$body"
+          fi

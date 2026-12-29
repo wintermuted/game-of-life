@@ -1,37 +1,18 @@
-// Decides which pull request previews on gh-pages may be written or should be removed.
+// Decides which pull request previews on gh-pages a closing pull request's cleanup removes.
 //
-// The Pages workflow's preview job calls previewIsCurrent() before it pushes a preview, inside the
-// pull request's pages-pr-<number> concurrency group, which the cleanup shares. So a cleanup can't
-// run between the preview job's check and its push.
+// Pull requests no longer get GitHub Pages previews: since #348 they're published on Cloudflare.
+// cleanup-pr-preview.yml stays until the old address becomes a notice, so the Pages previews made
+// before the move are still removed when their pull requests close.
 //
 // The cleanup workflow runs this file as a command on each push attempt, after fetching the
 // gh-pages tip it will push onto, to list the previews it removes. Other pull requests' previews
-// aren't under the cleanup's lock, so it reads their states after that fetch: a preview in the
-// fetched tip was pushed by a job that saw its pull request open, so a reopened pull request keeps
-// its preview, and one pushed after the fetch rejects the cleanup's fast-forward push and the next
-// attempt reads the states again.
+// aren't under the cleanup's lock, so it reads their states after that fetch, and a pull request
+// reopened since the last attempt keeps its preview. A push after the fetch rejects the cleanup's
+// fast-forward push, and the next attempt reads the states again.
 
 const { existsSync, readdirSync } = require('node:fs');
 
 const PREVIEW = /^pr-(\d+)$/;
-
-/**
- * Whether a preview job may still push: its pull request is open and still at the head the job
- * built. Otherwise the pull request has closed, and its cleanup may already have run, or a newer
- * commit's run will deploy instead.
- */
-function previewIsCurrent(pr, headSha) {
-  if (pr.state !== 'open') {
-    return { current: false, reason: `PR #${pr.number} is ${pr.merged ? 'merged' : pr.state}.` };
-  }
-  if (pr.head.sha !== headSha) {
-    return {
-      current: false,
-      reason: `PR #${pr.number} is now at ${pr.head.sha}, not ${headSha}.`,
-    };
-  }
-  return { current: true, reason: `PR #${pr.number} is open at ${headSha}.` };
-}
 
 /**
  * Returns the preview directories a closing pull request's cleanup removes: its own, and every
@@ -102,4 +83,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, previewIsCurrent, previewsToRemove, pullStateReader };
+module.exports = { main, previewsToRemove, pullStateReader };

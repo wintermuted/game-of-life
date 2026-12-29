@@ -203,6 +203,7 @@ describe('CI job selection', () => {
       'identity-e2e': ['identity'],
       'deploy-pages': ['pages'],
       'cleanup-pr-preview': ['pages'],
+      site: ['pages'],
       'codeql-analysis': ['codeql'],
       'canonical-path-guard': ['guard'],
     };
@@ -250,7 +251,7 @@ describe('CI job selection', () => {
     assert.equal(selectJobs(['.github/scripts/setup.cjs'], []).pages, false);
   });
 
-  test('deploys Pages on every push to master, even for documentation alone', () => {
+  test('deploys the site on every push to master, even for documentation alone', () => {
     const result = selectJobs(['README.md'], [], false, true);
     assert.equal(result.pages, true);
     assert.equal(result.projects, '');
