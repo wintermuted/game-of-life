@@ -64,7 +64,7 @@ copies the page before Vite resolves the URLs of files it bundles, so
 `vite.config.mts` loads the plugin with Vite's `runnerImport`, because Node
 can't import the TypeScript catalogs itself.
 
-GitHub Pages and `vite preview` can't choose a shell for each request, so the
+Cloudflare, GitHub Pages and `vite preview` can't choose a shell for each request, so the
 English shell's first script moves to `index.<language>.html` when the language
 the app will start in has one. It picks that language the way the app's
 detector does: `?lng=`, then the saved choice, then the browser's languages, an
@@ -375,7 +375,7 @@ profile fields are marked `translate="no"` because they are stored sample data.
 - Pattern names, categories, tags and descriptions are English in every language.
 - Seeded sample profiles and boards (`creatorProfileMap`, `StoredProfileUser`,
   and `socialPatternCatalog.ts`) contain English display text.
-- With JavaScript off, GitHub Pages and `vite preview` serve the English
+- With JavaScript off, Cloudflare, GitHub Pages and `vite preview` serve the English
   `index.html`, so a reader without scripts, and a link preview, sees English
   there.
 - Language names in the language selector are endonyms by design (`English`,

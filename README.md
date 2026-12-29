@@ -3,18 +3,18 @@
 # Game of Life
 
 [![Unit Tests](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml/badge.svg)](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml)
-[![Unit test line coverage](https://wintermuted.github.io/game-of-life/badges/unit-test-coverage.svg)](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml)
-[![JS + CSS (gzip)](https://wintermuted.github.io/game-of-life/badges/bundle-gzip.svg)](https://wintermuted.github.io/game-of-life/)
-[![JS + CSS (uncompressed)](https://wintermuted.github.io/game-of-life/badges/bundle-uncompressed.svg)](https://wintermuted.github.io/game-of-life/)
-[![WCAG 2.2 AA checks](https://img.shields.io/endpoint?url=https%3A%2F%2Fwintermuted.github.io%2Fgame-of-life%2Fbadges%2Faccessibility.json)](docs/accessibility.md)
+[![Unit test line coverage](https://game-of-life.jnyeholt.io/badges/unit-test-coverage.svg)](https://github.com/wintermuted/game-of-life/actions/workflows/run-tests.yml)
+[![JS + CSS (gzip)](https://game-of-life.jnyeholt.io/badges/bundle-gzip.svg)](https://game-of-life.jnyeholt.io/)
+[![JS + CSS (uncompressed)](https://game-of-life.jnyeholt.io/badges/bundle-uncompressed.svg)](https://game-of-life.jnyeholt.io/)
+[![WCAG 2.2 AA checks](https://img.shields.io/endpoint?url=https%3A%2F%2Fgame-of-life.jnyeholt.io%2Fbadges%2Faccessibility.json)](docs/accessibility.md)
 [![Manual accessibility check: not yet](https://img.shields.io/badge/manual_check-not_yet-6e7781)](docs/accessibility.md#manual-checks)
 
 An interactive [Conway's Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life)
 app built with TypeScript and React. Explore patterns, draw cells, adjust rules,
 and save boards in your browser.
 
-**[Play the app](https://wintermuted.github.io/game-of-life/)** |
-**[Browse the component library](https://wintermuted.github.io/game-of-life/storybook/)**
+**[Play the app](https://game-of-life.jnyeholt.io/)** |
+**[Browse the component library](https://game-of-life.jnyeholt.io/storybook/)**
 
 ## Get started
 
