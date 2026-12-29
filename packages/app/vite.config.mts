@@ -22,6 +22,8 @@ export default defineConfig(async ({ mode }) => {
   ]);
   // The deploy settings say where the build is hosted; without them it builds for a domain root.
   const base = hosting.readBasePath(process.env);
+  // Only the old address's last build says the app has moved.
+  const moved = hosting.readMovedNotice(process.env);
   if (
     process.env.VITE_HOSTED_IDENTITY !== undefined &&
     (process.env.VITE_HOSTED_IDENTITY !== '1' ||
@@ -33,6 +35,10 @@ export default defineConfig(async ({ mode }) => {
   return {
     plugins: [react(), shell.localizedShell(), hosting.hosting(process.env)],
     base,
+    define: {
+      'import.meta.env.MOVED_TO': JSON.stringify(moved?.to ?? ''),
+      'import.meta.env.MOVED_UNTIL': JSON.stringify(moved?.until ?? ''),
+    },
     resolve: {
       alias: {
         '@game-of-life/core': path.resolve(import.meta.dirname, '../core/src/index.ts'),

@@ -201,3 +201,45 @@ describe('the site address', () => {
     }
   });
 });
+
+describe('the moved notice release', () => {
+  const file = path.resolve(__dirname, '..', 'workflows', 'deploy-pages.yml');
+  const workflow = parse(readFileSync(file, 'utf8'));
+  const { address, site, deploy } = workflow.jobs;
+  const hasBash = !spawnSync('bash', ['--version']).error;
+
+  test(
+    'builds the site with the notice and its last day, 90 days after the run',
+    { skip: !hasBash },
+    (t) => {
+      const step = address.steps.find((candidate) => candidate.id === 'notice');
+      const directory = mkdtempSync(path.join(tmpdir(), 'life-pages-notice-'));
+      t.after(() => rmSync(directory, { recursive: true, force: true }));
+      const output = path.join(directory, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-ec', step.run], {
+        encoding: 'utf8',
+        env: { ...process.env, MOVED_TO: workflow.env.MOVED_TO, GITHUB_OUTPUT: output },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      const until = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      assert.equal(
+        readFileSync(output, 'utf8'),
+        `to=https://game-of-life.jnyeholt.io/\nuntil=${until}\n`,
+      );
+      assert.equal(address.outputs['moved-to'], '${{ steps.notice.outputs.to }}');
+      assert.equal(address.outputs['moved-until'], '${{ steps.notice.outputs.until }}');
+      assert.equal(site.with['moved-to'], '${{ needs.address.outputs.moved-to }}');
+      assert.equal(site.with['moved-until'], '${{ needs.address.outputs.moved-until }}');
+    },
+  );
+
+  test('replaces everything on gh-pages, PR previews included', () => {
+    const step = deploy.steps.find((candidate) => /gh-pages-out/.test(candidate.run ?? ''));
+    assert.match(
+      step.run,
+      /find gh-pages-out -mindepth 1 -maxdepth 1 ! -name '\.git' -exec rm -rf \{\} \+/,
+    );
+    assert.doesNotMatch(step.run, /! -name '(previews|pr-preview)'/);
+  });
+});

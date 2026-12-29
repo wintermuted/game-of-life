@@ -413,6 +413,13 @@ const es: Translation<typeof en> = {
     persistenceNote: 'La autenticación y el manejo de sesión se implementarán más adelante.',
     returnToPlay: 'Volver a Jugar',
   },
+  moved: {
+    label: 'Nueva dirección',
+    title: 'Juego de la Vida se ha mudado a <value>{{address}}</value>.',
+    boards:
+      'Tus tableros guardados siguen en este navegador, en esta dirección. Para conservarlos, <backup>haz aquí una copia de seguridad</backup> y restáurala en la nueva dirección.',
+    until: 'Esta dirección dejará de servir la aplicación el {{date}}.',
+  },
   messages: {
     urlUpdated: 'URL actualizada con el patrón actual',
     urlCopied: 'URL copiada al portapapeles',
