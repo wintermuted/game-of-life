@@ -88,7 +88,11 @@ describe('the Cloudflare workflows', () => {
       /^actions\/upload-artifact@/.test(step.uses ?? ''),
     );
     assert.deepEqual([upload.with.name, upload.with.path], ['site', assets]);
-    assert.equal(upload.with['include-hidden-files'], true, 'keeps .assetsignore');
+    assert.equal(
+      upload.with['include-hidden-files'],
+      true,
+      'keeps hidden files such as .assetsignore',
+    );
     for (const [name, job] of tokenJobs) {
       for (const step of job.steps.filter(isDownload)) {
         assert.deepEqual([step.with.name, step.with.path], ['site', assets], name);

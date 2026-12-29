@@ -82,7 +82,7 @@ describe.each(['/', '/repo-name/'])('the English shell on a static host under %s
       `${base}patterns/glider?x=1&y=2#cell`,
       `${base}index.es.html?/patterns/glider&x=1~and~y=2#cell`,
     ],
-    // GitHub Pages answers a route with 404.html, which moves to the base in this form.
+    // An address already in the ?/ form keeps its route.
     [`${base}?/play&x=1~and~y=2`, `${base}index.es.html?/play&x=1~and~y=2`],
   ])('moves a Spanish reader at %s to the Spanish shell', (url, to) => {
     expect(moveFrom(url, { browser: ['es-ES', 'es'] })).toBe(to);

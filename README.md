@@ -53,7 +53,7 @@ where `data` holds each value under the browser storage key it's kept under.
 - [Development](docs/development.md) - Commands, tooling, code organization, and contributor guidelines.
 - [Component library](docs/component-library.md) - Storybook examples, authoring, and extracted components.
 - [Accessibility](docs/accessibility.md) - Accessibility statement: WCAG 2.2 AA target, automated and manual checks, known limitations, and how to report a barrier.
-- [Deployment and badges](docs/deployment.md) - Change-aware CI, Cloudflare and GitHub Pages deployment, PR previews, coverage, and bundle-size reporting.
+- [Deployment and badges](docs/deployment.md) - Change-aware CI, Cloudflare deployment, PR previews, coverage, and bundle-size reporting.
 - [Local identity](packages/server/docs/local-identity.md) - Optional identity server and private account-board setup.
 - [Pixel Art Builder](https://github.com/wintermuted/pixel-art-builder) - The standalone pixel-art editor now lives in its own repository.
 - [Hosted development rollout](docs/plans/hosted-development-rollout.md) - End-to-end CI gates, missing automation and acceptance.

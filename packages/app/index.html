@@ -20,10 +20,10 @@
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="manifest" href="/manifest.json" />
     <title>%SHELL_TITLE%</title>
-    <!-- Static hosts such as GitHub Pages can't pick a shell by Accept-Language, so the English
-         shell moves to the shell in the language the app will start in. It runs before the
-         script below, while a route from 404.html is still in the ?/ form that both shells read.
-         docs/internationalization.md explains it. -->
+    <!-- Static hosts such as Cloudflare can't pick a shell by Accept-Language, so the English
+         shell moves to the shell in the language the app will start in, with the route in the
+         ?/ form that the script below turns back into the route. An address already in that form
+         keeps its route. docs/internationalization.md explains it. -->
     <script type="text/javascript">
       (function (l, n, base, shell, languages) {
         var route = l.pathname.indexOf(base) === 0 ? l.pathname.slice(base.length) : null;
@@ -59,9 +59,9 @@
         l.replace(base + 'index.' + pick + '.html' + path + l.hash);
       })(window.location, navigator, '%BASE_URL%', '%SHELL_LANG%', '%SHELL_LANGUAGES%'.split(' '));
     </script>
-    <!-- Start Single Page Apps for GitHub Pages -->
+    <!-- Restores the route that the language move above carries in the ?/ form. -->
     <script type="text/javascript">
-      // Single Page Apps for GitHub Pages
+      // From Single Page Apps for GitHub Pages
       // MIT License
       // https://github.com/rafgraph/spa-github-pages
       // This script checks to see if a redirect is present in the query string,
@@ -89,7 +89,6 @@
         }
       })(window.location);
     </script>
-    <!-- End Single Page Apps for GitHub Pages -->
   </head>
   <body>
     <noscript>%SHELL_NOSCRIPT%</noscript>

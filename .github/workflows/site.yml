@@ -4,10 +4,7 @@ name: Build the site
 #
 # Validate Workspace calls it after the page scans, even when they fail, so the site always ships
 # with the WCAG checks badge for its own build. It builds for https://game-of-life.jnyeholt.io/ on
-# pull requests too, so a Cloudflare preview is the build production would get. deploy-pages.yml
-# calls it by hand for the old GitHub Pages address, with the notice that the app has moved. No page
-# scans run there, so that build's badge says `failing · no scans ran` until deploy-pages.yml puts
-# the commit's badge from Validate Workspace in its place.
+# pull requests too, so a Cloudflare preview is the build production would get.
 
 on:
   workflow_call:
@@ -16,16 +13,6 @@ on:
         description: The https address the site is published at, with a trailing slash.
         required: true
         type: string
-      moved-to:
-        description: The app's new address, for the old address's last build only. Every page then says the app has moved there. Needs moved-until.
-        required: false
-        type: string
-        default: ''
-      moved-until:
-        description: The last day the old address serves the app, as YYYY-MM-DD. Needs moved-to.
-        required: false
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -54,9 +41,6 @@ jobs:
           # Where the site is hosted, from the caller only. See packages/app/src/hosting.ts. The
           # build is served under SITE_URL's path.
           SITE_URL: ${{ inputs.site-url }}
-          # Empty, so no notice, except in deploy-pages.yml's build for the old address.
-          MOVED_TO: ${{ inputs.moved-to }}
-          MOVED_UNTIL: ${{ inputs.moved-until }}
 
       - name: Generate browser bundle size badges
         run: node .github/scripts/bundle-size.cjs
@@ -90,7 +74,7 @@ jobs:
           cat _site/badges/accessibility.json
 
       # The cloudflare job deploys it from master, and cloudflare-preview.yml publishes a pull
-      # request's as its preview. Hidden files include .assetsignore, which Wrangler reads.
+      # request's as its preview. Hidden files stay, so an .assetsignore would reach Wrangler.
       - name: Keep the site for the deploy
         uses: actions/upload-artifact@v4
         with:

@@ -69,7 +69,7 @@ English shell's first script moves to `index.<language>.html` when the language
 the app will start in has one. It picks that language the way the app's
 detector does: `?lng=`, then the saved choice, then the browser's languages, an
 exact match before a language part. It moves with the route in the `?/route`
-form that `404.html` uses, which the next script turns back into the route, so
+form, which the next script turns back into the route, so
 the address bar keeps the route. It never moves from a language shell, or from
 an address that already names one, so it can't loop. The build lists the
 languages with a shell in `%SHELL_LANGUAGES%`. The development server lists

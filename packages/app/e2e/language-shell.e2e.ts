@@ -42,7 +42,7 @@ test.describe('a Spanish browser', () => {
     ['play?speed=2', `${BASE_PATH}play?speed=2`],
     // A host that doesn't resolve extensionless URLs serves play/index.html here.
     ['play/?speed=2', `${BASE_PATH}play/?speed=2`],
-    // GitHub Pages answers a route with 404.html, which moves to the base in this form.
+    // An address already in the ?/ form keeps its route.
     ['?/patterns&q=glider', `${BASE_PATH}patterns?q=glider`],
   ]) {
     test(`gets the Spanish shell at ${route} before the app starts`, async ({ page }) => {
