@@ -21,10 +21,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # The full history, so the sitemap's lastmod says when each page's sources last changed. A
+      # shallow clone dates every file to the newest commit, so the build would leave lastmod out.
       - name: Checkout
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -53,6 +56,19 @@ jobs:
 
       - name: Stage the demo and Storybook
         run: node .github/scripts/stage-pages.cjs _site
+
+      # The build writes both for SITE_URL (packages/app/src/search.ts). This checks the files the
+      # site serves, with the dates the full history gives the sitemap.
+      - name: Check robots.txt and the sitemap
+        env:
+          SITE_URL: ${{ inputs.site-url }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          grep -qxF "Sitemap: ${SITE_URL}sitemap.xml" _site/robots.txt ||
+            fail "robots.txt doesn't name ${SITE_URL}sitemap.xml."
+          grep -qF "<loc>${SITE_URL}</loc>" _site/sitemap.xml || fail "sitemap.xml doesn't list ${SITE_URL}."
+          grep -qF '<lastmod>' _site/sitemap.xml || fail 'sitemap.xml has no lastmod, as in a shallow clone.'
+          cat _site/robots.txt _site/sitemap.xml
 
       - name: Download the WCAG checks badge
         continue-on-error: true

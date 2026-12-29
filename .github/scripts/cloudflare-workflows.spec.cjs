@@ -114,13 +114,36 @@ describe('the Cloudflare workflows', () => {
     const checks = [...check.run.matchAll(/^\s*check (\S+) '([^']+)'$/gm)];
     assert.deepEqual(
       checks.map(([, page]) => page),
-      ['""', 'play', 'storybook/', 'storybook/index.json', 'badges/accessibility.json'],
+      [
+        '""',
+        'play',
+        'storybook/',
+        'storybook/index.json',
+        'badges/accessibility.json',
+        'robots.txt',
+        'sitemap.xml',
+      ],
     );
     const ogUrl = `property="og:url" content="${address}"`;
     assert.deepEqual(
       checks.slice(0, 2).map(([, , text]) => text),
       [ogUrl, ogUrl],
     );
+    assert.deepEqual(
+      checks.slice(-2).map(([, , text]) => text),
+      [`Sitemap: ${address}sitemap.xml`, `<loc>${address}</loc>`],
+    );
+  });
+
+  // A shallow clone dates every file to the newest commit, so the build would leave lastmod out.
+  test("build the site from the full history, for the sitemap's lastmod, and check its files", () => {
+    const { steps } = workflow('site.yml').jobs.build;
+    assert.equal(steps.find(isCheckout).with['fetch-depth'], 0);
+    const check = steps.find((step) => step.name === 'Check robots.txt and the sitemap');
+    assert.ok(check, 'site.yml checks robots.txt and the sitemap');
+    const staging = steps.findIndex((step) => /stage-pages\.cjs/.test(step.run ?? ''));
+    assert.ok(steps.indexOf(check) > staging, 'after staging the site');
+    assert.equal(check.env.SITE_URL, '${{ inputs.site-url }}');
   });
 
   test('queue deploys, and previews with their cleanup, without canceling any', () => {
@@ -143,6 +166,8 @@ describe('the health check', () => {
     'storybook/index.html': '<title>storybook - Storybook</title>',
     'storybook/index.json': '{"v":5,"entries":{}}',
     'badges/accessibility.json': '{"schemaVersion":1}',
+    'robots.txt': `User-agent: *\nSitemap: ${address}sitemap.xml\n`,
+    'sitemap.xml': `<urlset><url><loc>${address}</loc></url></urlset>\n`,
   };
 
   /**
@@ -198,15 +223,17 @@ describe('the health check', () => {
   });
 
   test('fails when a missing file gets the app with a 200', { skip: !hasBash }, (t) => {
-    const withoutBadge = Object.fromEntries(
-      Object.entries(pages).filter(([file]) => file !== 'badges/accessibility.json'),
-    );
-    const { status, output } = runCheck(t, withoutBadge);
-    assert.equal(status, 1, output);
-    assert.match(output, /badges\/accessibility\.json, attempt 5: HTTP 200/);
-    assert.match(
-      output,
-      /::error::\S+badges\/accessibility\.json didn't return 200 with "schemaVersion"/,
-    );
+    for (const [missing, text] of [
+      ['badges/accessibility.json', '"schemaVersion"'],
+      ['sitemap.xml', `<loc>${address}</loc>`],
+    ]) {
+      const without = Object.fromEntries(
+        Object.entries(pages).filter(([file]) => file !== missing),
+      );
+      const { status, output } = runCheck(t, without);
+      assert.equal(status, 1, output);
+      assert.ok(output.includes(`${missing}, attempt 5: HTTP 200`), output);
+      assert.ok(output.includes(`::error::${address}${missing} didn't return 200 with ${text}`));
+    }
   });
 });

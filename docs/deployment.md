@@ -58,8 +58,8 @@ A Cloudflare Worker serves the app and component catalog at
 [hosting template and runbook](https://github.com/wintermuted/corpo/tree/main/hosting)
 and its ADR 0007.
 
-- **Production:** Every push to `master` builds the site for `https://game-of-life.jnyeholt.io/` after the page scans, in `Validate Workspace`'s `site` job, so the site always ships with the WCAG checks badge for its own build. The `cloudflare` job deploys it with Wrangler. It waits for any earlier deploy (`queue: max`) and skips itself when its commit is no longer `master`'s head or its run has a later attempt, so an older run never replaces a newer site. The `cloudflare-health` job, which has no token, then checks that the home page, `/play`, `/storybook/`, `storybook/index.json` and the badge each answer HTTP 200 without a redirect, with text only that file has, such as the home page's `og:url` or the badge's `"schemaVersion"`, since a missing file also gets the app with a 200. It tries each five times, including after a connection error, such as one before the custom domain's certificate is ready.
-- **PR previews:** When `Validate Workspace` finishes on a pull request that changes the site, `cloudflare-preview.yml` publishes the site that run built to a Worker Preview at `pr-<number>-game-of-life.wintermuted.workers.dev`, and links it in one PR comment that later runs update. It publishes only while the PR is open and at the run's commit. `cloudflare-preview-cleanup.yml` deletes the preview when the PR closes. A PR's previews and its cleanup run in order in one queue, and none cancels another. Pull requests from forks and Dependabot get no preview. A preview is the build production would get, so its `og:url` names the production address.
+- **Production:** Every push to `master` builds the site for `https://game-of-life.jnyeholt.io/` after the page scans, in `Validate Workspace`'s `site` job, so the site always ships with the WCAG checks badge for its own build. The `cloudflare` job deploys it with Wrangler. It waits for any earlier deploy (`queue: max`) and skips itself when its commit is no longer `master`'s head or its run has a later attempt, so an older run never replaces a newer site. The `cloudflare-health` job, which has no token, then checks that the home page, `/play`, `/storybook/`, `storybook/index.json`, the badge, `robots.txt` and `sitemap.xml` each answer HTTP 200 without a redirect, with text only that file has, such as the home page's `og:url`, the badge's `"schemaVersion"` or `robots.txt`'s `Sitemap` line, since a missing file also gets the app with a 200. It tries each five times, including after a connection error, such as one before the custom domain's certificate is ready.
+- **PR previews:** When `Validate Workspace` finishes on a pull request that changes the site, `cloudflare-preview.yml` publishes the site that run built to a Worker Preview at `pr-<number>-game-of-life.wintermuted.workers.dev`, and links it in one PR comment that later runs update. It publishes only while the PR is open and at the run's commit. `cloudflare-preview-cleanup.yml` deletes the preview when the PR closes. A PR's previews and its cleanup run in order in one queue, and none cancels another. Pull requests from forks and Dependabot get no preview. A preview is the build production would get, so its `og:url` names the production address. Every `workers.dev` address, previews included, sends `X-Robots-Tag: noindex`, so search engines leave previews out.
 - **The token:** Only `master` can read the `cloudflare` environment, which holds the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable, and only the deploy, preview and cleanup jobs use it. They run only Wrangler, at the version the lockfile pins, with `master`'s `wrangler.jsonc`: no `npm ci`, no repository scripts and no pull request code. The preview and cleanup workflows run from `master`'s copy, after CI (`workflow_run`) and when a PR closes (`pull_request_target`), so a pull request's changes to them take effect only after it merges. `.github/scripts/cloudflare-workflows.spec.cjs` checks these rules.
 - **Shared board links:** `/play` serves `play.html` with HTTP 200 and the page's link-preview tags, so board links such as `/play?pattern=…` load directly, and `/play.html` redirects to `/play` (`auto-trailing-slash`). Any other path without a file, such as `/explore`, gets the app with HTTP 200 (`single-page-application`), and the app's router shows that page or its not-found view.
 
@@ -71,7 +71,8 @@ The configuration:
   the repository.
 - `packages/app/public/_headers` sets the security headers. Under `/storybook/`, it
   also lets wintermuted-ui's Storybook show this one in a frame and read its
-  `index.json`.
+  `index.json`. It sends `X-Robots-Tag: noindex` on every `workers.dev` address
+  and under `/storybook/`.
 - Wrangler is a root dev dependency, so the lockfile pins the version deploys use.
 
 To check the configuration locally, without a Cloudflare account, build the site
@@ -100,6 +101,33 @@ Workflows live in `.github/workflows/`:
 For hosted-development infrastructure rather than the static site, see
 the [Terraform setup and operational guide](../infra/terraform/hosted-development/README.md).
 
+## Search engines
+
+The site follows corpo's
+[search standard](https://github.com/wintermuted/corpo/blob/main/search/STANDARD.md)
+([#360](https://github.com/wintermuted/game-of-life/issues/360)). A build with
+`SITE_URL` writes two files at the site's root, from
+`packages/app/src/search.ts`:
+
+- `robots.txt` lets every crawler read every page, for search results and AI
+  answers (`Content-Signal: search=yes, ai-input=yes`), and names the sitemap.
+  Previews keep the production sitemap's address.
+- `sitemap.xml` lists each page search engines may index, at its address
+  without `.html`. `SEARCH_ROUTES` lists every route in
+  `packages/app/src/app/App.tsx`, either listed or left out with a reason:
+  views of a reader's own data, sign-out and the not-found view are left out.
+  Copies of a listed page, such as `play/index.html` and the language shells
+  `index.<lang>.html`, are left out too. The build fails on an HTML page it
+  doesn't know, and `search.spec.ts` fails on a route it doesn't know. Each
+  page's `lastmod` is the date of the last commit that changed its sources,
+  following first parents, so a change dates to its pull request's merge.
+  `site.yml` checks out the full history for it. A page whose sources Git can't date, as in a
+  shallow clone, has no `lastmod`.
+
+`site.yml` checks both files in the site it builds, and the `cloudflare-health`
+job checks them in production. Search engines leave out Storybook and every
+`workers.dev` address, which `_headers` marks `X-Robots-Tag: noindex`.
+
 ## GitHub Pages
 
 GitHub Pages served the site before the move. For step 4 of corpo's runbook,
@@ -122,12 +150,12 @@ The app names no host or domain in its code. Build settings, which only a
 deploy sets, say where a build is published, and
 `packages/app/src/hosting.ts` reads them:
 
-| Setting         | Example                | Effect                                                                                                                                                                              |
-| --------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SITE_URL`      | `https://example.org/` | The address the site is published at, https only. It fills `og:url`, so link previews name the right address. Builds without it, such as local and test builds, leave `og:url` out. |
-| `VITE_BASE_URL` | `/life/`               | The path the build is served under. Defaults to `SITE_URL`'s path, then `/`.                                                                                                        |
-| `MOVED_TO`      | `https://example.net/` | Only for the old address's last build: the app's new address, https only. Every page shows a notice that the app has moved there. Needs `MOVED_UNTIL`.                              |
-| `MOVED_UNTIL`   | `2027-03-28`           | The last day the old address serves the app, which the notice gives in the reader's language. Needs `MOVED_TO`.                                                                     |
+| Setting         | Example                | Effect                                                                                                                                                                                                                   |
+| --------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SITE_URL`      | `https://example.org/` | The address the site is published at, https only. It fills `og:url`, so link previews name the right address, and `robots.txt` and `sitemap.xml`. Builds without it, such as local and test builds, leave all three out. |
+| `VITE_BASE_URL` | `/life/`               | The path the build is served under. Defaults to `SITE_URL`'s path, then `/`.                                                                                                                                             |
+| `MOVED_TO`      | `https://example.net/` | Only for the old address's last build: the app's new address, https only. Every page shows a notice that the app has moved there. Needs `MOVED_UNTIL`.                                                                   |
+| `MOVED_UNTIL`   | `2027-03-28`           | The last day the old address serves the app, which the notice gives in the reader's language. Needs `MOVED_TO`.                                                                                                          |
 
 A build without any setting works at a domain root, and a mistyped setting
 fails the build. Every build also publishes `play.html` and `play/index.html`,

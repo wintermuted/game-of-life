@@ -118,6 +118,24 @@ This repo follows the wintermuted internationalization standard, described in `i
 
 In this repository the shared i18next setup is `@game-of-life/i18n` (`packages/i18n`), and each app has its own catalogs in `src/i18n/locales`. The copied files are `.oxlintrc.i18n.json`, `.stylelintrc.i18n.json`, `tools/i18n-plugin.mjs`, `packages/i18n/src/pseudo-locale.ts`, `packages/i18n/src/isolate.ts` and `tools/i18n/`. Lint's `wintermuted-i18n/active-locale` rule fails on dates and numbers formatted without the active locale, and `npm run lint:css` runs Stylelint, which fails on physical CSS such as `margin-left`. New app routes go in `packages/app/e2e/routes.mjs`. [docs/internationalization.md](../docs/internationalization.md) has the rest, including the content-or-UI-text decision for the pattern catalog.
 
+<!-- Begin search instruction snippet -->
+
+## Search engines
+
+This repo's site follows the wintermuted search standard, described in `search/STANDARD.md` in wintermuted/corpo.
+
+- When you add, rename or remove a page, decide whether search engines may index it. Landing, feature and help pages and the accessibility statement are indexable. Views of a person's own data, share links that carry state, the not-found view and Storybook aren't.
+- Give every indexable page, in the HTML the server sends, its own title (15–60 characters) and description (70–160), a `rel=canonical` equal to its sitemap URL, Open Graph and X card tags with an absolute 1200×630 image and alt text, and `<html lang>`. Don't leave any of these to a script.
+- Mark every other page `<meta name="robots" content="noindex">`, or give it the canonical URL of the clean page. Don't use `Disallow` in `robots.txt` to keep a page out of search results.
+- The build generates `sitemap.xml` from the site's pages. Don't edit it by hand, and don't use the build date as `lastmod`.
+- Take the site's title and description from the messaging kit, `docs/product/messaging.md` in wintermuted/corpo. If you change one here, change the kit too. Don't add ratings, reviews, user counts or download counts to the structured data.
+- Keep `robots.txt`'s `Content-Signal` line as the standard gives it, and don't block a crawler, unless the owner changes the policy.
+- Keep the `workers.dev` rule in `_headers`, which keeps previews out of search results.
+
+<!-- End search instruction snippet -->
+
+In this repository the build writes `robots.txt` and `sitemap.xml` from `packages/app/src/search.ts`, whose `SEARCH_ROUTES` lists every route in `packages/app/src/app/App.tsx` as indexable or left out, with a reason. Add each new route there; `search.spec.ts` fails on a route it doesn't know. [docs/deployment.md](../docs/deployment.md#search-engines) has the rest.
+
 ## Testing and validation
 
 Tests use Vitest and React Testing Library, colocated as `*.spec.ts(x)` or
