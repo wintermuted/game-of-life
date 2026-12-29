@@ -111,4 +111,24 @@ describe('App Dark Mode Toggle', () => {
     expect(keys.length).toBeGreaterThan(0);
     expect(new Set(keys.map((key) => key.dir))).toStrictEqual(new Set(['ltr']));
   });
+
+  test('shows a not-found view with a link home for a path with no page', () => {
+    const warn = vi.spyOn(console, 'warn');
+    render(
+      <MemoryRouter initialEntries={['/no-such-page']}>
+        <ThemeProviderWrapper>
+          <App />
+        </ThemeProviderWrapper>
+      </MemoryRouter>,
+    );
+
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('heading', { level: 1 })).toHaveTextContent('Page not found');
+    expect(within(main).getByRole('link', { name: 'Go to the home page' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('No routes matched'));
+    warn.mockRestore();
+  });
 });

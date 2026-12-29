@@ -20,6 +20,7 @@ export const PAGES = [
   { name: 'account', route: 'account' },
   { name: 'my boards', route: 'account/boards' },
   { name: 'sign out', route: 'sign-out' },
+  { name: 'not found', route: 'no-such-page' },
 ];
 
 // The screens that both checks open each of STATES on: a desktop window and a phone.

@@ -405,6 +405,11 @@ export default {
       'Your saved boards stay in this browser, at this address. To keep them, <backup>back them up here</backup> and restore them at the new address.',
     until: 'This address stops serving the app on {{date}}.',
   },
+  notFound: {
+    title: 'Page not found',
+    description: "There's no page at this address. Check the link, or start again from home.",
+    home: 'Go to the home page',
+  },
   messages: {
     urlUpdated: 'URL updated with current pattern',
     urlCopied: 'URL copied to clipboard',

@@ -26,6 +26,7 @@ const TITLES = {
   account: 'Account | Game of Life',
   'account/boards': 'My boards | Game of Life',
   'sign-out': 'Sign Out | Game of Life',
+  'no-such-page': 'Page not found | Game of Life',
 };
 
 let server;
@@ -77,9 +78,6 @@ describe('page titles', () => {
         await expectTitle(page, typeof title === 'function' ? await title(page) : title);
       }));
   }
-
-  test('a path with no page says so in its title', () =>
-    withPage('no-such-page', (page) => expectTitle(page, 'Page not found | Game of Life')));
 
   test("the board editor's title names its board, in the chosen language", () =>
     withPage('play?pattern=e30%3D&mode=edit', async (page) => {

@@ -10,6 +10,7 @@ import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
 import MovedNotice from './components/MovedNotice';
+import NotFound from './components/NotFound';
 import Account from './components/Account';
 import { useScrollToTopOnNavigate } from './components/useScrollToTopOnNavigate';
 import { useTooltipDismissal } from './components/useTooltipDismissal';
@@ -282,6 +283,7 @@ function App(): React.JSX.Element {
             path="/sign-out"
             element={identity.status === 'disabled' ? <SignOut /> : <Account signOut />}
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <footer className="global-footer">
