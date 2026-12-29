@@ -5,37 +5,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { describe, test } = require('node:test');
 const { parse } = require('yaml');
-const { main, previewIsCurrent, previewsToRemove, pullStateReader } = require('./pr-previews.cjs');
-
-const HEAD = '74e0db726507f7d68ea78489964e10b75071fa42';
-
-describe('previewIsCurrent', () => {
-  test('lets an open pull request at the run head deploy', () => {
-    assert.equal(
-      previewIsCurrent({ number: 306, state: 'open', head: { sha: HEAD } }, HEAD).current,
-      true,
-    );
-  });
-
-  test('skips a run that pushes after its pull request merged and its cleanup ran (#306)', () => {
-    assert.deepEqual(
-      previewIsCurrent({ number: 306, state: 'closed', merged: true, head: { sha: HEAD } }, HEAD),
-      { current: false, reason: 'PR #306 is merged.' },
-    );
-    assert.equal(
-      previewIsCurrent({ number: 306, state: 'closed', merged: false, head: { sha: HEAD } }, HEAD)
-        .current,
-      false,
-    );
-  });
-
-  test('skips a run whose commit is no longer the pull request head', () => {
-    assert.equal(
-      previewIsCurrent({ number: 306, state: 'open', head: { sha: 'newer-sha' } }, HEAD).current,
-      false,
-    );
-  });
-});
+const { main, previewsToRemove, pullStateReader } = require('./pr-previews.cjs');
 
 describe('previewsToRemove', () => {
   test('removes its own preview and those of closed pull requests, keeping open and unknown ones', async () => {
@@ -145,31 +115,9 @@ describe('main', () => {
   });
 });
 
-describe('preview workflow', () => {
+describe('cleanup workflow', () => {
   const workflow = (name) =>
     parse(readFileSync(path.resolve(__dirname, '..', 'workflows', name), 'utf8'));
-
-  test('checks the pull request before any preview step that writes, and gates each on it', () => {
-    const steps = workflow('deploy-pages.yml').jobs.preview.steps;
-    const check = steps.findIndex((step) => step.id === 'current');
-    assert.ok(check > 0, 'the preview job has a step with id: current');
-    assert.match(steps[check].with.script, /previewIsCurrent/);
-    for (const step of steps.slice(check + 1)) {
-      if (step.if === 'failure()') continue;
-      assert.match(
-        step.if ?? '',
-        /steps\.current\.outputs\.current == 'true'/,
-        `${step.name} runs only when the preview is current`,
-      );
-    }
-  });
-
-  test('shares its pull request lock with the cleanup', () => {
-    assert.equal(
-      workflow('deploy-pages.yml').jobs.preview.concurrency.group,
-      workflow('cleanup-pr-preview.yml').concurrency.group,
-    );
-  });
 
   test('cleanup reads the other pull requests after fetching the tip on every attempt', () => {
     const step = workflow('cleanup-pr-preview.yml').jobs.cleanup.steps.find((candidate) =>
@@ -194,12 +142,23 @@ describe('preview workflow', () => {
       'pushes only as a fast-forward',
     );
   });
+
+  test('comments on the pull request only after removing a preview', () => {
+    const { steps } = workflow('cleanup-pr-preview.yml').jobs.cleanup;
+    const remove = steps.find((step) => /pr-previews\.cjs/.test(step.run ?? ''));
+    assert.match(
+      remove.run,
+      /push origin[^\n]*\n[^\n]*\n\s*echo "removed=true" >> "\$GITHUB_OUTPUT"/,
+    );
+    const comment = steps.find((step) => step.name === 'Comment PR');
+    assert.equal(comment.if, `steps.${remove.id}.outputs.removed == 'true'`);
+  });
 });
 
 describe('the site address', () => {
   const file = path.resolve(__dirname, '..', 'workflows', 'deploy-pages.yml');
-  const { site, preview } = parse(readFileSync(file, 'utf8')).jobs;
-  const read = site.steps.find((step) => step.id === 'pages');
+  const { address, site } = parse(readFileSync(file, 'utf8')).jobs;
+  const read = address.steps.find((step) => step.id === 'pages');
   const hasBash = !spawnSync('bash', ['--version']).error;
 
   /** Runs the step that reads the address, with `gh` answering `htmlUrl`, and returns its outputs. */
@@ -216,28 +175,21 @@ describe('the site address', () => {
   }
 
   test('comes from the Pages settings, and no workflow builds a github.io address', () => {
-    assert.equal(site.permissions.pages, 'read');
+    assert.equal(address.permissions.pages, 'read');
     assert.match(read.run, /gh api "repos\/\$REPO\/pages" --jq \.html_url/);
-    const build = site.steps.find((step) => step.name === 'Build');
-    assert.equal(build.env.SITE_URL, '${{ steps.pages.outputs.url }}');
-    assert.match(
-      build.env.VITE_BASE_URL,
-      /steps\.pages\.outputs\.path, github\.event\.pull_request/,
-    );
-    assert.equal(
-      preview.env.PREVIEW_URL,
-      '${{ needs.site.outputs.url }}previews/pr-${{ github.event.pull_request.number }}/',
-    );
+    assert.equal(address.outputs.url, '${{ steps.pages.outputs.url }}');
+    assert.equal(site.uses, './.github/workflows/site.yml');
+    assert.equal(site.with['site-url'], '${{ needs.address.outputs.url }}');
     assert.doesNotMatch(readFileSync(file, 'utf8'), /github\.io/);
   });
 
-  test('gives the address with a trailing slash and its path', { skip: !hasBash }, (t) => {
-    for (const [htmlUrl, url, sitePath] of [
-      ['https://owner.github.io/repo/', 'https://owner.github.io/repo/', '/repo/'],
-      ['https://example.org', 'https://example.org/', '/'],
-      ['https://example.org/a/b', 'https://example.org/a/b/', '/a/b/'],
+  test('gives the address with a trailing slash', { skip: !hasBash }, (t) => {
+    for (const [htmlUrl, url] of [
+      ['https://owner.github.io/repo/', 'https://owner.github.io/repo/'],
+      ['https://example.org', 'https://example.org/'],
+      ['https://example.org/a/b', 'https://example.org/a/b/'],
     ]) {
-      assert.equal(readAddress(t, htmlUrl).outputs, `url=${url}\npath=${sitePath}\n`, htmlUrl);
+      assert.equal(readAddress(t, htmlUrl).outputs, `url=${url}\n`, htmlUrl);
     }
   });
 

@@ -19,8 +19,9 @@ function isDocumentation(file) {
   return file.endsWith('.md');
 }
 
-// `deploy` is true for a push to master, which always deploys Pages after the page scans, even for
-// documentation, so a deploy that skips itself because master moved on is always followed by one.
+// `deploy` is true for a push to master, which always builds the site and deploys it to Cloudflare
+// after the page scans, even for documentation, so a deploy that skips itself because master moved
+// on is always followed by one.
 function selectJobs(files, affectedProjects, forceAll = false, deploy = false) {
   const changed = files.filter((file) => !isDocumentation(file));
   const matches = (pattern) => changed.some((file) => pattern.test(file));
@@ -62,7 +63,7 @@ function selectJobs(files, affectedProjects, forceAll = false, deploy = false) {
       projects.includes('@game-of-life/app') ||
       projects.includes('@game-of-life/storybook') ||
       matches(
-        /^\.github\/(?:workflows\/(?:deploy-pages|cleanup-pr-preview)\.yml|scripts\/(?:a11y-badge|a11y-report|badge|bundle-size|coverage-badge|pr-previews|stage-pages)(?:\.spec)?\.cjs)$/,
+        /^\.github\/(?:workflows\/(?:deploy-pages|cleanup-pr-preview|site)\.yml|scripts\/(?:a11y-badge|a11y-report|badge|bundle-size|coverage-badge|pr-previews|stage-pages)(?:\.spec)?\.cjs)$/,
       ),
     codeql:
       runtime ||

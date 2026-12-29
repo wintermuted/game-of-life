@@ -94,9 +94,9 @@ They emulate reduced motion and set each theme before the page loads.
 ### CI
 
 The **Accessibility** job in `Validate Workspace` runs the page scans whenever
-the Pages site builds: on every push to `master`, and on pull requests that
-change the app, the component library, a package either imports, or the Pages
-workflow and its scripts. It runs the Storybook check too when change detection
+CI builds the site: on every push to `master`, and on pull requests that change
+the app, the component library, a package either imports, or the site and Pages
+workflows and their scripts. It runs the Storybook check too when change detection
 marks the component library as affected. It runs in the lockfile's
 `mcr.microsoft.com/playwright` image, which already has Chromium and its system
 libraries. The **CI** check requires it to pass. Lint runs for every affected
@@ -116,12 +116,12 @@ writes each test's result to `packages/app/a11y-report.json`.
 [Shields.io endpoint](https://shields.io/badges/endpoint-badge) file with the
 messages and colors the standard gives, such as `passing · 201 tests` or
 `failing · 2 of 201 tests`, and fails its step when the badge does. The
-Pages workflow's `site` job runs after the scans, even when they fail, and puts
-the file at `badges/accessibility.json` in the built site, on pull requests
-too. It writes `failing · no scans ran` if the scans didn't run. Only a push to
-`master` deploys it, in the `deploy` job, which skips itself when its commit is
-no longer `master`'s head or its run has a later attempt. See
-[Deployment](deployment.md#github-pages). `.github/scripts/a11y-badge.spec.cjs`
+`site` job runs after the scans, even when they fail, and puts the file at
+`badges/accessibility.json` in the built site, on pull requests too, where the
+Cloudflare preview shows it. It writes `failing · no scans ran` if the scans
+didn't run. Only a push to `master` deploys it, in the `cloudflare` job, which
+skips itself when its commit is no longer `master`'s head or its run has a later
+attempt. See [Deployment](deployment.md#cloudflare-workers). `.github/scripts/a11y-badge.spec.cjs`
 tests both scripts.
 
 ### Lint configuration

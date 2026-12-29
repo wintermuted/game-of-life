@@ -1,0 +1,87 @@
+name: Build the site
+# Builds the demo at the root and Storybook under storybook/ for one address, adds the badges, and
+# keeps the result as the `site` artifact, the folder wrangler.jsonc serves (`_site`).
+#
+# Validate Workspace calls it after the page scans, even when they fail, so the site always ships
+# with the WCAG checks badge for its own build. It builds for https://game-of-life.jnyeholt.io/ on
+# pull requests too, so a Cloudflare preview is the build production would get. deploy-pages.yml
+# calls it by hand for the old GitHub Pages address, where no page scans run, so that build's badge
+# says `failing · no scans ran`.
+
+on:
+  workflow_call:
+    inputs:
+      site-url:
+        description: The https address the site is published at, with a trailing slash.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npx nx run-many -t build --projects=@game-of-life/app,@game-of-life/storybook
+        env:
+          # Where the site is hosted, from the caller only. See packages/app/src/hosting.ts. The
+          # build is served under SITE_URL's path.
+          SITE_URL: ${{ inputs.site-url }}
+
+      - name: Generate browser bundle size badges
+        run: node .github/scripts/bundle-size.cjs
+
+      - name: Measure unit test coverage
+        run: npm run test:coverage
+
+      - name: Generate unit test coverage badge
+        run: node .github/scripts/coverage-badge.cjs
+
+      - name: Stage the demo and Storybook
+        run: node .github/scripts/stage-pages.cjs _site
+
+      - name: Download the WCAG checks badge
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: wcag-checks-badge
+          path: badge
+
+      # Without the badge, because the page scans stopped before writing it or didn't run, the
+      # site says `failing · no scans ran` rather than shipping without one.
+      - name: Put the badge in the site
+        run: |
+          if [ -f badge/accessibility.json ]; then
+            mkdir -p _site/badges
+            cp badge/accessibility.json _site/badges/accessibility.json
+          else
+            node .github/scripts/a11y-badge.cjs --report no-scans-ran.json --out _site/badges/accessibility.json
+          fi
+          cat _site/badges/accessibility.json
+
+      # The cloudflare job deploys it from master, and cloudflare-preview.yml publishes a pull
+      # request's as its preview. Hidden files include .assetsignore, which Wrangler reads.
+      - name: Keep the site for the deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

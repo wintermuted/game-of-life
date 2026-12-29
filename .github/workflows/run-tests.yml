@@ -128,7 +128,7 @@ jobs:
           path: packages/storybook/build
           if-no-files-found: error
 
-  # Runs whenever the Pages site deploys, so the site always ships with its WCAG checks badge.
+  # Runs whenever CI builds the site, so the site always ships with its WCAG checks badge.
   accessibility:
     needs: changes
     if: needs.changes.outputs.pages == 'true'
@@ -219,18 +219,128 @@ jobs:
     secrets:
       PLAYER_CHARACTER_READ_TOKEN: ${{ secrets.PLAYER_CHARACTER_READ_TOKEN }}
 
-  # Builds the site after the page scans, so it ships with their badge, and runs when they fail,
-  # so the site deploys with a failing badge. Only a push to master deploys it.
-  pages:
+  # Builds the site for https://game-of-life.jnyeholt.io/ (corpo ADR 0007), pull requests
+  # included, so a pull request's Cloudflare preview is the build production would get. It runs
+  # after the page scans, so it ships with their badge, and when they fail, so the site deploys
+  # with a failing badge. Only a push to master deploys it.
+  site:
     needs: [changes, accessibility]
     if: ${{ !cancelled() && needs.changes.outputs.pages == 'true' }}
-    uses: ./.github/workflows/deploy-pages.yml
+    uses: ./.github/workflows/site.yml
+    permissions:
+      contents: read
+    with:
+      site-url: https://game-of-life.jnyeholt.io/
+
+  # Deploys the site this run assembled to https://game-of-life.jnyeholt.io/ (corpo ADR 0007),
+  # from pushes to master only. Only master can read the `cloudflare` environment, and this job
+  # runs only Wrangler: no npm ci, no repository scripts and no pull request code. Deploys queue
+  # in order, and each skips itself when its commit is no longer master's head or its run has a
+  # later attempt, so an older run never replaces a newer deploy. To deploy again, re-run the
+  # latest run on master.
+  cloudflare:
+    needs: site
+    if: ${{ !cancelled() && needs.site.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       actions: read
-      contents: write
-      pull-requests: write
-      deployments: write
-      pages: read
+      contents: read
+    environment:
+      name: cloudflare
+      url: https://game-of-life.jnyeholt.io/
+    # Deploys run one at a time, and each push's deploy waits its turn instead of replacing the
+    # one already waiting, so CI, which needs this job, never fails for a canceled deploy.
+    concurrency:
+      group: cloudflare
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      deployed: ${{ steps.current.outputs.current }}
+    steps:
+      - name: Check this is master's head and the run's latest attempt
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SHA: ${{ github.sha }}
+        run: |
+          head="$(gh api "repos/$REPO/commits/master" --jq .sha)"
+          attempt="$(gh run view "$RUN_ID" --repo "$REPO" --json attempt --jq .attempt)"
+          if [ "$head" != "$SHA" ]; then
+            echo "::notice::Not deploying: master is now at $head."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          elif [ "$attempt" != "$RUN_ATTEMPT" ]; then
+            echo "::notice::Not deploying: attempt $attempt of this run replaces attempt $RUN_ATTEMPT."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out wrangler.jsonc and the lockfile
+        if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            wrangler.jsonc
+            package-lock.json
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node.js
+        if: steps.current.outputs.current == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # The site the site job assembled. It has no previews/: Pages previews only ever lived on
+      # the gh-pages branch.
+      - name: Download the site
+        if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site # assets.directory in wrangler.jsonc.
+
+      - name: Deploy with the Wrangler version the lockfile pins
+        if: steps.current.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          version="$(node -p "require('./package-lock.json').packages['node_modules/wrangler'].version")"
+          npx --yes "wrangler@$version" deploy
+
+  # Checks that the new address serves the site's main pages after a deploy. It's a separate job so
+  # the cloudflare job runs only Wrangler; this one has no token and only reads the public site.
+  cloudflare-health:
+    needs: cloudflare
+    if: ${{ !cancelled() && needs.cloudflare.result == 'success' && needs.cloudflare.outputs.deployed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # Each page must answer 200 itself, without a redirect, so /play loads without .html.
+      - name: Check the main pages return 200
+        run: |
+          for path in "" play storybook/ storybook/index.json badges/accessibility.json; do
+            url="https://game-of-life.jnyeholt.io/$path"
+            for attempt in 1 2 3 4 5; do
+              status="$(curl -s -o /dev/null -w "%{http_code}" "$url")"
+              echo "$url, attempt $attempt: HTTP $status"
+              if [ "$status" = "200" ]; then
+                break
+              fi
+              sleep 10
+            done
+            if [ "$status" != "200" ]; then
+              echo "::error::$url didn't return 200."
+              exit 1
+            fi
+          done
 
   codeql:
     needs: changes
@@ -258,7 +368,9 @@ jobs:
         pseudo-locales,
         identity-bff,
         identity-e2e,
-        pages,
+        site,
+        cloudflare,
+        cloudflare-health,
         codeql,
         canonical-paths,
       ]
