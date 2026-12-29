@@ -1,0 +1,7 @@
+# Files in the Worker's assets directory that Cloudflare doesn't serve, in .gitignore's syntax.
+#
+# GitHub Pages serves 404.html for unknown paths, and its script redirects deep links into the
+# app at wintermuted.github.io/game-of-life/, which still needs it. On Cloudflare, unknown paths
+# get the app ("single-page-application" in wrangler.jsonc), but html_handling would still serve
+# 404.html at /404 and run its redirect. Leaving it out sends /404 to the app.
+/404.html

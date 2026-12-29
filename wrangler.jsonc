@@ -1,0 +1,41 @@
+// Cloudflare Worker configuration for a wintermuted app, from corpo's hosting template.
+// It follows ADR 0007 and the move runbook:
+// https://github.com/wintermuted/corpo/blob/main/hosting/README.md
+// Copy it to the repository root, replace <repo> with the repository's name, and set the
+// two values marked "Set per app". Wrangler 4.135.0 or later reads this file.
+// Don't add "main" or "build". The deploy and preview jobs hold an account-wide Cloudflare
+// token, so they run only Wrangler on the site CI built, never code from the repository.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Worker's name, the same as the repository's.
+  "name": "game-of-life",
+  // The day you copy this file. Static assets don't depend on it, but Wrangler requires one.
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    // Set per app: the folder the deploy job downloads the assembled site into. Match the
+    // build's output folder, such as "./dist" or "./dist/apps/<app>", so `wrangler dev` serves
+    // a local build from the same place.
+    // game-of-life's is _site/, where CI's Pages workflow assembles the whole site with
+    // .github/scripts/stage-pages.cjs: the app's build, with storybook/ and badges/ added to it.
+    // The app's build alone, packages/app/build/, has no Storybook.
+    "directory": "./_site",
+    // Set per app:
+    // - "single-page-application" for apps with path routes (game-of-life, inventory,
+    //   overworld and sub-killer): unknown pages get index.html with a 200, and the
+    //   app's router shows its not-found view.
+    // - "404-page" for the others: unknown pages get the nearest 404.html with a 404.
+    "not_found_handling": "single-page-application",
+    // Cloudflare's default: /play serves play.html, and /play.html redirects to /play.
+    "html_handling": "auto-trailing-slash",
+  },
+  // Production is served only at the app's subdomain of jnyeholt.io. Never use "mail", which
+  // sign-in email uses.
+  "routes": [{ "pattern": "game-of-life.jnyeholt.io", "custom_domain": true }],
+  "workers_dev": false,
+  // Pull request previews are served only on workers.dev, at
+  // pr-<number>-game-of-life.wintermuted.workers.dev. Never add a jnyeholt.io preview domain.
+  // Apps without previews set this to false.
+  "preview_urls": true,
+  // Worker Previews need this block. A static app has no variables or bindings, so it's empty.
+  "previews": {},
+}

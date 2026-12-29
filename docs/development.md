@@ -15,7 +15,9 @@ dependency whose install script nobody has reviewed. Approve a build tool by nam
 with `npm install-scripts approve --no-allow-scripts-pin <name>`, or deny a script
 the build doesn't need with `npm install-scripts deny <name>`. `fsevents` is denied
 by hand because it only installs on macOS; keep that entry if
-`npm install-scripts prune` drops it.
+`npm install-scripts prune` drops it. `workerd`, which Wrangler installs, is denied
+too: its script only checks for the platform's binary, which npm already installs
+as an optional dependency, and `wrangler dev` runs without it.
 
 When a security fix is blocked because a parent package pins a vulnerable
 transitive dependency, upgrade the parent if a release allows the fix. Otherwise
