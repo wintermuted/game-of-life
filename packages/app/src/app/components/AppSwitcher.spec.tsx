@@ -15,9 +15,7 @@ describe('AppSwitcher', () => {
 
   test('requests the app list only once the button is used', async () => {
     const fetchSpy = vi.fn().mockResolvedValue(
-      Response.json([
-        { id: 'new-app', name: 'New App', url: 'https://new-app.jnyeholt.io/' },
-      ]),
+      Response.json([{ id: 'new-app', name: 'New App', url: 'https://new-app.jnyeholt.io/' }]),
     );
     vi.stubGlobal('fetch', fetchSpy);
     const switcher = renderSwitcher();
