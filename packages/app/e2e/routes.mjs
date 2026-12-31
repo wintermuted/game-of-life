@@ -86,6 +86,16 @@ function chooseBackupFile(page, fields = {}) {
 // works in the pseudo-locales too, and returns once the state shows.
 export const STATES = [
   {
+    name: 'app switcher',
+    route: '',
+    // The built-in list, so the check doesn't depend on jnyeholt.io.
+    open: async (page) => {
+      await page.route('https://jnyeholt.io/apps.json', (route) => route.abort());
+      await page.locator('wm-app-switcher button').click();
+      await page.locator('wm-app-switcher nav').waitFor();
+    },
+  },
+  {
     name: 'patterns tab',
     route: 'play',
     open: async (page) => {

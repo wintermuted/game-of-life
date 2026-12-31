@@ -10,6 +10,7 @@ import Settings from './components/Settings';
 import SignOut from './components/SignOut';
 import PlayStart from './components/PlayStart';
 import MovedNotice from './components/MovedNotice';
+import AppSwitcher from './components/AppSwitcher';
 import NotFound from './components/NotFound';
 import Account from './components/Account';
 import { useScrollToTopOnNavigate } from './components/useScrollToTopOnNavigate';
@@ -290,6 +291,7 @@ function App(): React.JSX.Element {
         <div className="global-footer-shell">
           <nav className="site-footer-nav" aria-label={t('footer.label')}>
             <span className="site-footer-primary">
+              <AppSwitcher />
               <span className="site-footer-source">
                 <a
                   className="docs-topbar-github global-footer-github"

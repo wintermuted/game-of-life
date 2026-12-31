@@ -35,6 +35,10 @@ test('packaged UI supports app routes without exposing source maps, dotfiles or 
       assert.equal(response.status, 200);
       assert.equal(await response.text(), '<html>packaged app</html>');
       assert.match(response.headers.get('content-security-policy') ?? '', /script-src 'self';/);
+      assert.match(
+        response.headers.get('content-security-policy') ?? '',
+        /connect-src 'self' https:\/\/jnyeholt\.io;/,
+      );
     }
     const asset = await fetch(origin + '/assets/app.js');
     assert.equal(asset.headers.get('content-type'), 'text/javascript; charset=utf-8');

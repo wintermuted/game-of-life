@@ -11,6 +11,7 @@
     "@game-of-life/ui-patterns": "*",
     "@game-of-life/ui-controls": "*",
     "@game-of-life/util": "*",
+    "@wintermuted/ui-app-switcher": "file:vendor/wintermuted-ui-app-switcher-0.1.0.tgz",
     "@wintermuted/ui-react": "^2.4.0",
     "@wintermuted/ui-theme": "^2.4.0",
     "i18next": "^27.1.3",

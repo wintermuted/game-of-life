@@ -149,6 +149,7 @@ export default {
   },
   footer: {
     label: 'Global footer',
+    apps: 'Apps',
     blurb: "Conway's Game of Life playground",
     sourceLink: 'Open source on GitHub',
     releaseLink: 'Current release',
