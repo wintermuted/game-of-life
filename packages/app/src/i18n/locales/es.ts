@@ -161,6 +161,7 @@ const es: Translation<typeof en> = {
   },
   footer: {
     label: 'Pie global',
+    apps: 'Aplicaciones',
     blurb: 'Laboratorio del Juego de la Vida de Conway',
     sourceLink: 'Código abierto en GitHub',
     releaseLink: 'Versión actual',

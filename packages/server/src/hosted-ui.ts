@@ -109,7 +109,7 @@ export async function hostedUi(directory: string): Promise<HostedUi> {
     }
     response.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://jnyeholt.io; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
     );
     response.writeHead(200, { 'Content-Type': asset.type });
     response.end(asset.content);

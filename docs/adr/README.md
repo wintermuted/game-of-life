@@ -21,6 +21,7 @@ evidence and remaining work; linked runbooks own actual operation contracts.
 | [0004](0004-record-architecture-decisions.md)                    | Record architecture decisions                    | Accepted |                                                                        |
 | [0005](0005-shared-internationalization-package.md)              | Shared internationalization package              | Proposed |                                                                        |
 | [0006](0006-move-pixel-art-builder-to-its-own-repository.md)     | Move the Pixel Art Builder to its own repository | Accepted |                                                                        |
+| [0007](0007-use-the-shared-app-switcher-element.md)              | Use the shared app switcher element              | Proposed |                                                                        |
 
 For changes, distinguish an established decision from its implementation and
 live evidence. Record alternatives and consequences; supersede a decision

@@ -47,7 +47,7 @@ export async function proxyLocalUi(
   response.removeHeader('Content-Security-Policy');
   response.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://jnyeholt.io; base-uri 'self'; frame-ancestors 'none'",
   );
   response.writeHead(upstream.status, {
     'Content-Type': upstream.headers.get('content-type') ?? 'application/octet-stream',
