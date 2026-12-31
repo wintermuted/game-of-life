@@ -14,9 +14,8 @@ describe('AppSwitcher', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   test('requests the app list only once the button is used', async () => {
-    const fetchSpy = vi.fn().mockResolvedValue(
-      Response.json([{ id: 'new-app', name: 'New App', url: 'https://new-app.jnyeholt.io/' }]),
-    );
+    const app = { id: 'new-app', name: 'New App', url: 'https://new-app.jnyeholt.io/' };
+    const fetchSpy = vi.fn().mockResolvedValue(Response.json([app]));
     vi.stubGlobal('fetch', fetchSpy);
     const switcher = renderSwitcher();
     expect(fetchSpy).not.toHaveBeenCalled();
