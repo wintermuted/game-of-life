@@ -83,7 +83,7 @@ We'll add it to Known limitations and track the fix there.
 The page checks cover these views:
 
 - **Game of Life:** landing, pattern selection, the play board in play and edit
-  modes, the keyboard shortcuts dialog, the app switcher drawer with its built-in list,
+  modes, the keyboard shortcuts dialog, the app switcher popup with its built-in list,
   Explore in card and table views, About,
   Profile, Settings with a backup to restore and a refused backup file, and the signed-out
   account, My boards and sign-out pages, and the not-found view for a path with no page.

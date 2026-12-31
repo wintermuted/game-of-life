@@ -11,15 +11,16 @@ Each jnyeholt.io app should link to the others from its footer, and a new app
 should appear without releasing every other app. jnyeholt.io publishes the live
 apps at `https://jnyeholt.io/apps.json`. wintermuted-ui provides the menu as
 `@wintermuted/ui-app-switcher`, a custom element with a built-in copy of that
-list.
+list and a popup above its grid-icon button.
 
 ## Decision
 
 The footer uses `<wm-app-switcher>` from the shared package, through the app's
-`AppSwitcher` adapter. When the reader first uses it, the element requests the
-current list from jnyeholt.io without credentials or a referrer, and keeps its
-built-in list if that fails. It accepts only https addresses on jnyeholt.io. The
-identity server's pages allow `https://jnyeholt.io` in `connect-src`.
+`AppSwitcher` adapter, as its leftmost item. When the reader first uses it, the
+element requests the current list from jnyeholt.io without credentials or a
+referrer, and keeps its built-in list if that fails. It accepts only https
+addresses on jnyeholt.io. The identity server's pages allow
+`https://jnyeholt.io` in `connect-src`.
 
 ## Alternatives considered
 
