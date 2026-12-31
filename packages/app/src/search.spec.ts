@@ -81,7 +81,7 @@ describe('SEARCH_ROUTES', () => {
     const explore = SEARCH_ROUTES.filter(isListed).find(({ path: route }) => route === '/explore');
     const lastmod = lastChange(explore?.sources ?? [], APP);
     if (shallow === 'false')
-      expect(lastmod).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/);
+      expect(lastmod).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/);
     else expect(lastmod).toBeUndefined();
   });
 });

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 defineAppSwitcher();
 
-/** Shows a button that opens a drawer of links to the other jnyeholt.io apps. */
+/** Shows a grid-icon button that opens a popup of links to the other jnyeholt.io apps. */
 function AppSwitcher(): React.JSX.Element {
   const { t } = useTranslation();
 
