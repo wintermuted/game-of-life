@@ -1,6 +1,6 @@
 import { fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import '../../i18n/config';
+import i18n from '../../i18n/config';
 import AppSwitcher from './AppSwitcher';
 
 /** Renders the switcher and returns queries for the content of its shadow root. */
@@ -37,9 +37,32 @@ describe('AppSwitcher', () => {
     window.addEventListener('keydown', shortcut);
     const button = renderSwitcher().getByRole('button', { name: 'Apps' });
 
-    fireEvent.keyDown(button, { code: 'Space', key: ' ', composed: true });
+    fireEvent.keyDown(button, { code: 'KeyK', key: 'k', composed: true });
     window.removeEventListener('keydown', shortcut);
 
     expect(shortcut).not.toHaveBeenCalled();
+  });
+
+  test('opens the drawer with a translated close button', () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const switcher = renderSwitcher();
+    const button = switcher.getByRole('button', { name: 'Apps' });
+
+    fireEvent.click(button);
+    fireEvent.click(switcher.getByRole('button', { name: 'Close' }));
+
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('uses the Spanish close label', async () => {
+    await i18n.changeLanguage('es');
+    try {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+      const switcher = renderSwitcher();
+      fireEvent.click(switcher.getByRole('button', { name: 'Aplicaciones' }));
+      expect(switcher.getByRole('button', { name: 'Cerrar' })).toBeVisible();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

@@ -15,8 +15,6 @@
 !packages/app/vite.config.mts
 !packages/app/public/
 !packages/app/public/**
-!packages/app/vendor/
-!packages/app/vendor/**
 !packages/server/migrations/
 !packages/server/migrations/**
 **/.env*

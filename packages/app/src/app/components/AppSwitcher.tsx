@@ -8,6 +8,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'wm-app-switcher': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
         label: string;
+        'close-label': string;
       };
     }
   }
@@ -15,14 +16,17 @@ declare module 'react' {
 
 defineAppSwitcher();
 
-/** Shows a button that opens a list of links to the other jnyeholt.io apps. */
+/** Shows a button that opens a drawer of links to the other jnyeholt.io apps. */
 function AppSwitcher(): React.JSX.Element {
   const { t } = useTranslation();
 
-  // The board's shortcuts skip focused buttons, but see the element rather than the button in its
-  // shadow root, so Space would run the simulation instead of opening the list.
+  // Shadow DOM retargeting hides the focused button or link from page-level shortcut handlers.
   return (
-    <wm-app-switcher label={t('footer.apps')} onKeyDown={(event) => event.stopPropagation()} />
+    <wm-app-switcher
+      label={t('footer.apps')}
+      close-label={t('dialogs.close')}
+      onKeyDown={(event) => event.stopPropagation()}
+    />
   );
 }
 

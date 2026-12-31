@@ -91,8 +91,8 @@ export const STATES = [
     // The built-in list, so the check doesn't depend on jnyeholt.io.
     open: async (page) => {
       await page.route('https://jnyeholt.io/apps.json', (route) => route.abort());
-      await page.locator('wm-app-switcher button').click();
-      await page.locator('wm-app-switcher nav').waitFor();
+      await page.locator('wm-app-switcher button[part="button"]').click();
+      await page.locator('wm-app-switcher nav').waitFor({ state: 'visible' });
     },
   },
   {

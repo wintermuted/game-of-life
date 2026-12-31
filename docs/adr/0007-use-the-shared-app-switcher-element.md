@@ -4,7 +4,6 @@
 - Date: 2026-12-30
 - Supersedes: None
 - Superseded by: None
-- Status note: The draft uses a local tarball for development; switch to the published package before merging.
 
 ## Context
 
@@ -12,7 +11,7 @@ Each jnyeholt.io app should link to the others from its footer, and a new app
 should appear without releasing every other app. jnyeholt.io publishes the live
 apps at `https://jnyeholt.io/apps.json`. wintermuted-ui provides the menu as
 `@wintermuted/ui-app-switcher`, a custom element with a built-in copy of that
-list. The package isn't published yet.
+list.
 
 ## Decision
 
@@ -32,7 +31,5 @@ identity server's pages allow `https://jnyeholt.io` in `connect-src`.
 
 - The app gains a runtime dependency on a response from another origin.
   jnyeholt.io can change which links the footer shows, within its own domain.
-- The package must be published before the app can install it without the
-  uncommitted development tarball.
 - The element renders in a shadow root, so the app's lint rules and styles
   don't reach inside it.
